@@ -18,9 +18,9 @@ y un paso automatico que fusiona en los XML generados las configuraciones de sta
 
 - T1 [S1,S2,S3,S7] Portar scripts HN a NI (cabecera, master, category) con constantes NI y CATEGORY_CODE derivado. Route: inline. Commit: c25a3f7 (slice 1, ~518 lineas: port HN mayormente copiado). Evidencia: 174 productos, 24 categorias, 331 asignaciones; 3 productos sin categoria valida (I02.9622.368, I02.9622.654, I14.7413.045).
 - T2 [S4,S5,S6] Modulo `NI/ni_staging_merge.py` + tests unitarios con fixtures. Route: inline (test-first). Commit: 0abc0a7 (slice 2, ~650 lineas; 17 tests OK).
-- T2b [S4 (L4)] Preservar custom attributes solo-staging en productos comunes + test. Route: gentle-ai-worker (context backstop). Commit: -
-- T3 [S8] Runner `NI/ni_generar.py` (genera, fusiona, reporta diff vs staging) + docs NI/CONTEXT.md. Route: inline. Commit: -
-- T4 [S1-S8] Generar con el Sheet real, comparar contra backup-ni, verificacion independiente. Route: gentle-ai-verify. Commit: -
+- T2b [S4 (L4)] Preservar custom attributes solo-staging en productos comunes + test. Route: gentle-ai-worker (context backstop). Commit: 91813bf (con T3; 27 tests OK).
+- T3 [S8] Runner `NI/ni_generar.py` (genera, fusiona, reporta diff vs staging) + docs NI/CONTEXT.md. Route: gentle-ai-worker (junto con T2b). Commit: 91813bf.
+- T4 [S1-S8] Generar con el Sheet real, comparar contra backup-ni, verificacion independiente. Route: gentle-ai-verify. Commit: n/a (sin cambios). Evidencia: PASS S1-S8; salida real en salida_ni/2026-11-27 (exit 0).
 
 ## Log
 
@@ -29,3 +29,4 @@ y un paso automatico que fusiona en los XML generados las configuraciones de sta
 - L3 (evidencia): Sheet nuevo accesible, pestanas 0-3 con nombres esperados; CATEGORY_CODE vacio en equipos; rutas fuera de arbol: accesorios-moviles/bater\u00eda, tablets, accesorios-moviles/ultra-wifi. Staging 176 productos, Sheet 174, 173 en comun; solo Sheet: I.7062.012.
 - L4 (decision usuario): ante custom attributes que el Sheet no genera (pre_/post_ precios, cen_price_include, cen_*_price_usd, cen_otherBenMessages, cen_flixmedia_url, cen_contenido_pdp, attr_promocion_corta_img, generic_attr_service_*, *Options en padres de planes): "Preservar todos (Recomendado)".
 - L5 (evidencia merge real): imagenes de staging en 73 productos (I.7062.012 sin imagenes en staging), SEO 115, classification 6; categorias agregadas apple, honor, motorola, renovacion, samsung, xiaomi, zte; fallback I02.9622.368 e I14.7413.045; I02.9622.654 queda sin categoria (no tiene asignacion en staging); marcas apple 13, honor 34, motorola 4, samsung 48, xiaomi 16, zte 9; online-flag: 14 I02 difieren (gana Sheet).
+- L6 (verify independiente): PASS S1-S8. 0 asignaciones de marca de staging perdidas; 4 asignaciones perdidas solo de productos solo-staging (I.9622.549, I02.9622.640-1); 31/31 categorias de staging presentes; orden XSD 0 violaciones; 391 atributos solo-staging copiados. No verificado: import real en BM.
