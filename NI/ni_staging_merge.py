@@ -6,7 +6,8 @@ Sheet no genera. Los productos que solo existen en staging no se agregan ni se b
 
 Lo que se toma de staging:
 - Master, por producto en comun: <images> (con alt/title), <page-attributes> (SEO) y
-  <classification-category>.
+  <classification-category>; ademas los custom attributes con valor que el generado no trae
+  (ni vacios). Si el generado trae el atributo, gana el Sheet.
 - Sales, por categoria en comun: display-names (todos los idiomas), <page-attributes> y
   custom attributes (showInMenu, cenCategoryTitle, ...). La descripcion sale del Sheet.
 - Sales: categorias que solo existen en staging (marcas, renovacion, ...) completas, y sus
@@ -114,7 +115,7 @@ def merge_master(gen_root, stg_root):
         'solo_staging': sorted(set(staging) - set(generados)),
         'solo_generado': sorted(set(generados) - set(staging)),
         'imagenes_de_staging': [], 'seo_de_staging': [], 'classification_de_staging': [],
-        'diferencias_atributos': {}, 'online_flag_distinto': [],
+        'atributos_de_staging': {}, 'diferencias_atributos': {}, 'online_flag_distinto': [],
     }
 
     for pid in sorted(set(generados) & set(staging)):
@@ -135,16 +136,46 @@ def merge_master(gen_root, stg_root):
             reemplazar(gen, clasificacion, ORDEN_PRODUCTO)
             reporte['classification_de_staging'].append(pid)
 
-        # Reporte de lo que el Sheet cambia respecto de staging (el Sheet gana)
+        for attr in completar_atributos(gen, stg):
+            reporte['atributos_de_staging'].setdefault(attr, []).append(pid)
+
+        # Reporte de lo que el Sheet cambia respecto de staging (el Sheet gana). Se calcula
+        # despues de completar, asi que solo lista atributos que el XML generado trae.
         attrs_gen, attrs_stg = custom_attrs(gen), custom_attrs(stg)
-        for attr in sorted(set(attrs_gen) | set(attrs_stg)):
+        for attr in sorted(attrs_gen):
             if attrs_gen.get(attr, '') != attrs_stg.get(attr, ''):
                 reporte['diferencias_atributos'].setdefault(attr, []).append(pid)
         flag_gen, flag_stg = gen.find(q('online-flag')), stg.find(q('online-flag'))
         if flag_gen is not None and flag_stg is not None and flag_gen.text != flag_stg.text:
             reporte['online_flag_distinto'].append(pid)
 
+    reporte['atributos_de_staging'] = {k: sorted(v) for k, v in sorted(reporte['atributos_de_staging'].items())}
     return reporte
+
+
+def completar_atributos(gen, stg):
+    """Copia a `gen` los custom attributes de `stg` con valor que `gen` no trae (ni vacios).
+
+    Si el generado trae el atributo, aunque sea vacio, gana el Sheet. Devuelve los ids copiados.
+    """
+    attrs_stg = stg.find(q('custom-attributes'))
+    if attrs_stg is None:
+        return []
+    contenedor = gen.find(q('custom-attributes'))
+    existentes = set() if contenedor is None else \
+        {c.get('attribute-id') for c in contenedor.findall(q('custom-attribute'))}
+    copiados = []
+    for attr in attrs_stg.findall(q('custom-attribute')):
+        attr_id = attr.get('attribute-id')
+        if attr_id in existentes or not texto_attr(attr).strip():
+            continue
+        if contenedor is None:
+            contenedor = ET.Element(q('custom-attributes'))
+            insertar_en_orden(gen, contenedor, ORDEN_PRODUCTO)
+        contenedor.append(copy.deepcopy(attr))
+        existentes.add(attr_id)
+        copiados.append(attr_id)
+    return copiados
 
 
 # %% Sales
@@ -317,6 +348,8 @@ def resumen(reporte):
         f"Master: solo en staging (no se tocan): {m['solo_staging']}",
         f"Master: nuevos respecto de staging: {m['solo_generado']}",
         f"Master: online-flag distinto al de staging (gana el Sheet): {m['online_flag_distinto']}",
+        f"Master: atributos completados desde staging: "
+        f"{ {k: len(v) for k, v in m['atributos_de_staging'].items()} }",
         f"Master: atributos que el Sheet cambia respecto de staging: "
         f"{ {k: len(v) for k, v in m['diferencias_atributos'].items()} }",
         f"Sales: categorias con textos de staging: {len(s['categorias_con_textos_de_staging'])}; "

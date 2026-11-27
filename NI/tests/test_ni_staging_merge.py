@@ -230,6 +230,108 @@ class MergeMasterTest(unittest.TestCase):
         self.assertIn('P1', self.report['online_flag_distinto'])
 
 
+GEN_MASTER_ATTRS = '''
+<product product-id="C1">
+  <online-flag>true</online-flag>
+  <brand>Samsung</brand>
+  <custom-attributes>
+    <custom-attribute attribute-id="cen_color">Negro</custom-attribute>
+    <custom-attribute attribute-id="cen_vacio"/>
+  </custom-attributes>
+  <store-attributes/>
+</product>
+<product product-id="C2">
+  <online-flag>true</online-flag>
+  <brand>Samsung</brand>
+  <options/>
+  <store-attributes/>
+</product>
+<product product-id="NEW2">
+  <online-flag>true</online-flag>
+  <custom-attributes/>
+</product>
+'''
+
+STG_MASTER_ATTRS = '''
+<product product-id="C1">
+  <online-flag>true</online-flag>
+  <custom-attributes>
+    <custom-attribute attribute-id="cen_color">Azul</custom-attribute>
+    <custom-attribute attribute-id="cen_vacio">Valor staging</custom-attribute>
+    <custom-attribute attribute-id="pre_price">100.00</custom-attribute>
+    <custom-attribute attribute-id="cen_sin_valor"/>
+    <custom-attribute attribute-id="planesOptions"><value>plan-a</value><value>plan-b</value></custom-attribute>
+  </custom-attributes>
+</product>
+<product product-id="C2">
+  <online-flag>true</online-flag>
+  <custom-attributes>
+    <custom-attribute attribute-id="pre_price">200.00</custom-attribute>
+    <custom-attribute attribute-id="cen_lista_vacia"><value/><value> </value></custom-attribute>
+  </custom-attributes>
+</product>
+<product product-id="ONLYSTG2">
+  <custom-attributes><custom-attribute attribute-id="pre_price">300.00</custom-attribute></custom-attributes>
+</product>
+'''
+
+
+def attrs_of(product_el):
+    contenedor = product_el.find(q('custom-attributes'))
+    if contenedor is None:
+        return None
+    return {c.get('attribute-id'): c for c in contenedor.findall(q('custom-attribute'))}
+
+
+class MergeMasterStagingAttributesTest(unittest.TestCase):
+    """S4 (L4): custom attributes que solo trae staging se copian; si el Sheet los genera, gana el Sheet."""
+
+    def setUp(self):
+        self.gen = cat(GEN_MASTER_ATTRS, 'NI_master_catalog')
+        self.stg = cat(STG_MASTER_ATTRS, 'NI_master_catalog')
+        self.report = m.merge_master(self.gen, self.stg)
+
+    def test_absent_attribute_copied_from_staging(self):
+        attrs = attrs_of(product(self.gen, 'C1'))
+        self.assertEqual(attrs['pre_price'].text, '100.00')
+
+    def test_list_attribute_copied_with_value_children(self):
+        attr = attrs_of(product(self.gen, 'C1'))['planesOptions']
+        self.assertEqual([v.text for v in attr.findall(q('value'))], ['plan-a', 'plan-b'])
+
+    def test_generated_attribute_wins_even_if_empty(self):
+        attrs = attrs_of(product(self.gen, 'C1'))
+        self.assertEqual(attrs['cen_color'].text, 'Negro')
+        self.assertIsNone(attrs['cen_vacio'].text)
+        self.assertEqual(len(product(self.gen, 'C1').findall(f"{q('custom-attributes')}/{q('custom-attribute')}")), 4)
+
+    def test_empty_staging_values_not_copied(self):
+        self.assertNotIn('cen_sin_valor', attrs_of(product(self.gen, 'C1')))
+        self.assertNotIn('cen_lista_vacia', attrs_of(product(self.gen, 'C2')))
+
+    def test_missing_container_created_in_schema_order(self):
+        c2 = product(self.gen, 'C2')
+        self.assertEqual(attrs_of(c2)['pre_price'].text, '200.00')
+        self.assertEqual(children(c2), ['online-flag', 'brand', 'custom-attributes', 'options', 'store-attributes'])
+
+    def test_products_only_in_one_side_untouched(self):
+        self.assertIsNone(product(self.gen, 'ONLYSTG2'))
+        self.assertEqual(attrs_of(product(self.gen, 'NEW2')), {})
+
+    def test_report_lists_attributes_taken_from_staging(self):
+        self.assertEqual(self.report['atributos_de_staging'],
+                         {'planesOptions': ['C1'], 'pre_price': ['C1', 'C2']})
+
+    def test_differences_only_for_attributes_in_generated(self):
+        self.assertEqual(self.report['diferencias_atributos'], {'cen_color': ['C1'], 'cen_vacio': ['C1']})
+
+    def test_resumen_includes_staging_attribute_counts(self):
+        sales = {'categorias_con_textos_de_staging': [], 'categorias_de_staging': [], 'asignaciones_de_staging': [],
+                 'fallback_staging': {}, 'marcas': {}, 'refinements_distintos': []}
+        texto = m.resumen({'master': self.report, 'sales': sales})
+        self.assertIn("atributos completados desde staging: {'planesOptions': 1, 'pre_price': 2}", texto)
+
+
 class MergeSalesTest(unittest.TestCase):
     def setUp(self):
         self.master = cat(GEN_MASTER, 'NI_master_catalog')
@@ -316,6 +418,27 @@ class MergeFilesTest(unittest.TestCase):
             self.assertIn('master', report)
             self.assertIn('sales', report)
             self.assertIsNotNone(product(ET.parse(out_m).getroot(), 'P1').find(q('page-attributes')))
+
+
+class UltimoBackupTest(unittest.TestCase):
+    def test_picks_newest_matching_xml_by_mtime(self):
+        import tempfile
+        import ni_generar as g
+        with tempfile.TemporaryDirectory() as d:
+            def touch(name, mtime):
+                ruta = os.path.join(d, name)
+                with open(ruta, 'w', encoding='utf-8') as f:
+                    f.write('<catalog/>')
+                os.utime(ruta, (mtime, mtime))
+                return ruta
+            touch('backup_viejo_master_NI.xml', 1000)
+            nuevo = touch('backup_nuevo_master_NI.xml', 3000)
+            touch('master_notas.txt', 9000)
+            storefront = touch('backup_x_storefront_NI.xml', 2000)
+            self.assertEqual(g.ultimo_backup(d, 'master'), nuevo)
+            self.assertEqual(g.ultimo_backup(d, 'storefront'), storefront)
+            with self.assertRaises(FileNotFoundError):
+                g.ultimo_backup(d, 'pricebook')
 
 
 if __name__ == '__main__':

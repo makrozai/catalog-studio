@@ -20,7 +20,7 @@ La versión de NI (`NI/`) corre en local y lee el Google Sheet directo por API:
 
 ```python
 # NI/ni_core_cabecera_master_sales.py — como es ahora
-SHEET_ID = "1a-CEDonuVejvxHig8QCn-1hGXN2GJGdYJGHhr0R-Mi4"
+SHEET_ID = os.environ.get('NI_SHEET_ID', "1rWHw_0w1R182zzNgyis7ygY5xsGX9bwT1k-mLjALceY")
 spreadsheet = conectar().open_by_key(SHEET_ID)
 df_products_master = leer_hoja(HOJA_EQUIPOS)
 ```
@@ -31,7 +31,7 @@ df_products_master = leer_hoja(HOJA_EQUIPOS)
 | Actualizar datos | Re-exportar el CSV y volver a subirlo | Editar el Sheet y volver a correr |
 | Autenticación | `auth.authenticate_user()` con tu cuenta | Cuenta de servicio (archivo JSON) |
 | Dependencias | Ya venían en el runtime | `.venv` + `requirements.txt` |
-| Salida | Archivo en el runtime, había que descargarlo | Archivo en el repo |
+| Salida | Archivo en el runtime, había que descargarlo | Carpeta `salida_ni/<fecha>/` (ver `ni_generar.py`) |
 
 El script **sigue funcionando en Colab**. La función `conectar()` prueba primero el import de `google.colab` y, si falla, cae a la cuenta de servicio local. No hay que tocar nada para cambiar de entorno.
 
@@ -40,7 +40,7 @@ El script **sigue funcionando en Colab**. La función `conectar()` prueba primer
 ## Requisitos
 
 - Python 3.12 (probado con 3.12.3)
-- Acceso de lectura al Sheet **Matrices(AVATAR)**
+- Acceso de lectura al Sheet de carga inicial de NI (`1rWHw_0w1R182zzNgyis7ygY5xsGX9bwT1k-mLjALceY`)
 - El archivo de credenciales de la cuenta de servicio (ver más abajo)
 
 ---
@@ -51,8 +51,10 @@ Desde la raíz del repo:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements.txt      # en Windows: .venv/Scripts/pip
 ```
+
+En Windows (Git Bash) el intérprete es `.venv/Scripts/python`; en Linux/macOS, `.venv/bin/python`.
 
 `requirements.txt` tiene las versiones fijadas. Las que importan son `gspread` (cliente de Google Sheets), `google-auth` (autenticación) y `pandas`.
 
@@ -93,7 +95,67 @@ RUTA_CREDENCIALES = os.path.expanduser("~/.config/gspread/service_account.json")
 
 ---
 
-## Cómo correr
+## Cómo correr (recomendado: todo en un paso)
+
+```bash
+.venv/Scripts/python NI/ni_generar.py [--salida DIR] [--backup-master PATH] [--backup-sales PATH]
+```
+
+Hace todo automático:
+
+1. Crea la carpeta de salida (por defecto `salida_ni/<YYYY-MM-DD>/`).
+2. Corre el generador del master y el de sales (cabecera + script, igual que abajo) con el mismo Python, dentro de esa carpeta. Si alguno falla, corta con código distinto de 0 y muestra el final del error.
+3. Fusiona las configuraciones de staging (por defecto el `backup-ni/*master*.xml` y el `backup-ni/*storefront*.xml` más nuevos) con `NI/ni_staging_merge.py`.
+4. Escribe en la carpeta de salida:
+
+| Archivo | Qué es |
+|---|---|
+| `NI-<fecha>-master.xml` | Master fusionado: **este se importa** en `NI_master_catalog` |
+| `NI-<fecha>-sales.xml` | Sales fusionado: **este se importa** en `NI_catalog_storefront` |
+| `NI-cargaX-master.xml`, `NI-cargaX-sales.xml` | Salida cruda del Sheet, sin merge. Quedan como evidencia; no se importan |
+| `reporte-staging.json` | Detalle del merge (qué se tomó de staging, qué cambia el Sheet) |
+| `generador.log` | Salida completa de los dos generadores (incluye los `AVISO:`) |
+| `LEEME.txt` | Orden de importación y resumen |
+
+Orden de importación en Business Manager (Import & Export):
+1. `NI-<fecha>-master.xml` → catálogo `NI_master_catalog`
+2. `NI-<fecha>-sales.xml` → catálogo `NI_catalog_storefront`
+3. Reindexar la búsqueda del sitio NI.
+
+`salida_ni/` no está en el `.gitignore`, pero los `*.xml` y `*.json` sí: solo quedaría como no versionado el `LEEME.txt` y el log. No lo subas.
+
+### Qué se preserva de staging (`ni_staging_merge.py`)
+
+Regla general: **el Sheet gana** en todo lo que genera; staging solo completa lo que el Sheet no genera.
+
+- **Productos solo en staging** (hoy `I.0004.091A`, `I.9622.549`, `I02.9622.640-1`): no se agregan ni se borran. Los productos nuevos del Sheet (hoy `I.7062.012`) salen tal cual el Sheet.
+- **Master, por producto en común**: imágenes de staging (con alt/title), `page-attributes` (SEO) y `classification-category`. Además, todo custom attribute que staging tiene con valor y que el XML generado no trae (ni siquiera vacío) se copia de staging (precios `pre_*`/`post_*`, `cen_price_include`, `cen_*_price_usd`, `cen_otherBenMessages`, `generic_attr_service_*`, `*Options` de los planes, ...). Si el generado trae el atributo, aunque sea vacío, queda el del Sheet. `online-flag` sale del Sheet.
+- **Sales, categorías en común**: display names (todos los idiomas, incl. `es-NI`), `page-attributes` y custom attributes de staging (`showInMenu`, `cenCategoryTitle`, ...). La descripción sale del Sheet.
+- **Sales, categorías solo de staging** (marcas, `renovacion`): se agregan completas, con sus asignaciones para los productos que siguen en el master.
+- **Categorías de marca automáticas por marca**: todo producto asignado cuya `<brand>` coincide con una categoría de marca de staging se asigna a ella. Si la categoría de marca no cuelga de root (por ejemplo `samsung` bajo `telefonos`), solo entran los productos ya asignados a esa categoría padre.
+- **Fallback**: un producto sin ninguna categoría válida en el generado hereda las asignaciones que tenía en staging (las que existen en el árbol fusionado).
+
+### CATEGORY_CODE
+
+En la pestaña de equipos el `CATEGORY_CODE` viene vacío: se deriva de `CATEGORIA TELV2` / `SUBCATEGORIA TELV2` / `CATEGORIA TERCER NIVEL` (un `CATEGORY_CODE` con valor se respeta). Las rutas derivadas que no existen en el árbol de `CATEGORY_SALES` no se asignan y se avisan con `AVISO:`; esos productos caen al fallback de staging.
+
+### Avisos conocidos (corrida del 27-nov contra `backup_25-11-26`)
+
+- Rutas fuera del árbol: `equipos-y-accesorios/accesorios-moviles/batería`, `.../tablets`, `.../ultra-wifi`.
+- Sin categoría en el generado: `I02.9622.368` e `I14.7413.045` (heredan las de staging) e `I02.9622.654`, que **queda sin categoría** porque tampoco tiene asignación en staging: no se verá en el storefront.
+- `I.7062.012` es nuevo y no tiene imágenes en staging: usa la convención fija de rutas.
+- `online-flag` distinto al de staging en 14 productos `I02.*`: gana el Sheet.
+- Marcas asignadas: apple 13, honor 34, motorola 4, samsung 48, xiaomi 16, zte 9.
+
+### Tests
+
+```bash
+.venv/Scripts/python -m unittest discover -s NI/tests -v
+```
+
+No usan Sheet ni red: prueban el merge con catálogos mínimos y la elección del backup más nuevo.
+
+## Cómo correr cada generador a mano
 
 Los dos scripts de NI dependen del cabecera, que es el que carga los datos. **No se importan entre sí**: comparten variables globales, así que hay que ejecutarlos juntos.
 
@@ -107,7 +169,9 @@ cat NI/ni_core_cabecera_master_sales.py NI/ni_core_master_sales.py | .venv/bin/p
 cat NI/ni_core_cabecera_master_sales.py NI/ni_core_category_sales.py | .venv/bin/python -
 ```
 
-Corré siempre desde la raíz del repo: los scripts escriben el XML en el directorio actual.
+Los scripts escriben el XML en el directorio actual (el prefijo `NI-cargaX` se cambia con la variable `NI_PREFIJO_SALIDA`). Así sale el XML crudo, **sin** el merge de staging; para importar usá `ni_generar.py`.
+
+Las imágenes usan `<internal-location base-path="/"/>` (viven dentro del catálogo, `Catalogs/NI_master_catalog/default/<ITEM_CODE>/`), igual que el export de staging; ya no se apunta a un CDN externo.
 
 **Desde VSCode**, con las celdas `# %%`: ejecutá primero todas las del cabecera y después las del master o el category, **en el mismo kernel**.
 
@@ -130,14 +194,16 @@ __pycache__/    # cache de Python
 
 ## Los datos
 
-Todo sale de un solo Sheet, **Matrices(AVATAR)**, con cuatro pestañas:
+Todo sale de un solo Sheet (`1rWHw_0w1R182zzNgyis7ygY5xsGX9bwT1k-mLjALceY`; se puede cambiar con la variable `NI_SHEET_ID`), con cuatro pestañas:
 
-| Pestaña | Contenido |
-|---|---|
-| `PRE-POS-ACC` | Equipos prepago, postpago y accesorios |
-| `PLANES-POSTPAGO` | Planes y plan fijo |
-| `RELATIONS` | Relación teléfono ↔ plan |
-| `CATEGORY_SALES` | Árbol de categorías del catálogo de ventas |
+| Pestaña | Posición | Contenido |
+|---|---|---|
+| `BASE EQUIPOS_ACC_EQUIPOS HOGAR` | 0 | Equipos prepago, postpago y accesorios |
+| `PLANES POSTPAGO` | 1 | Planes y plan fijo |
+| `price_master_claroni` | 2 | Relación teléfono ↔ plan |
+| `CATEGORY_SALES` | 3 | Árbol de categorías del catálogo de ventas |
+
+Un `ITEM_CODE` repetido en equipos o planes se descarta (queda la primera fila) y se avisa.
 
 No hay caché en disco: cada corrida trae lo último guardado en el Sheet.
 
@@ -151,5 +217,6 @@ Si alguien **renombra** una pestaña, `leer_hoja` cae a un respaldo por posició
 |---|---|
 | `FileNotFoundError: No se encontraron las credenciales en ...` | Falta el JSON en `~/.config/gspread/` |
 | `gspread.exceptions.APIError: 403` | El Sheet no está compartido con el `client_email` |
-| `ModuleNotFoundError: No module named 'gspread'` | Estás usando el Python del sistema; usá `.venv/bin/python` |
+| `ModuleNotFoundError: No module named 'gspread'` | Estás usando el Python del sistema; usá `.venv/Scripts/python` (o `.venv/bin/python`) |
+| `No hay archivos *master*.xml en .../backup-ni` | Falta el backup de staging; pasá `--backup-master` / `--backup-sales` |
 | `NameError: name 'df_products' is not defined` | Corriste el master sin el cabecera |
