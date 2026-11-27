@@ -20,9 +20,7 @@ image_settings = ET.SubElement(header, 'image-settings')
 
 
 # Crear elementos dentro de 'image-settings'
-external_location = ET.SubElement(image_settings, 'external-location')
-ET.SubElement(external_location, 'http-url').text = EXTERNAL_LOCATION_HTTP
-ET.SubElement(external_location, 'https-url').text = EXTERNAL_LOCATION_HTTPS
+agregar_ubicacion_imagenes(image_settings)
 
 
 view_types = ET.SubElement(image_settings, 'view-types')
@@ -45,23 +43,39 @@ categories = [
             {"attribute-id": "showInMenu", "value": "true"}
         ],
         "refinement-definitions": [
+            # Los 3 primeros con nombre y orden tal como estan en el export de NI_catalog_storefront
             {
                 "type": "attribute",
                 "bucket-type": "none",
                 "attribute-id": "attr_tipo_tecnologia",
-                "system": "false"
+                "system": "false",
+                "display-name": "Tipo de plan",
+                "value-set": "search-result",
+                "sort-mode": "value-count",
+                "sort-direction": "descending",
+                "cutoff-threshold": "5"
             },
             {
                 "type": "attribute",
                 "bucket-type": "none",
                 "attribute-id": "attr_conf_modalidad",
-                "system": "false"
+                "system": "false",
+                "display-name": "Modalidad",
+                "value-set": "search-result",
+                "sort-mode": "value-count",
+                "sort-direction": "descending",
+                "cutoff-threshold": "5"
             },
             {
                 "type": "attribute",
                 "bucket-type": "none",
                 "attribute-id": "attr_chars_titulo_internet",
-                "system": "false"
+                "system": "false",
+                "display-name": "Internet",
+                "value-set": "search-result",
+                "sort-mode": "value-count",
+                "sort-direction": "descending",
+                "cutoff-threshold": "5"
             },
             {
                 "type": "attribute",
@@ -179,22 +193,99 @@ for category in categories:
 
 # AMC-COMMENT: Definir estructura de árbol de categorías desde la pestana CATEGORY_SALES
 # La hoja es la fuente de verdad: cada fila declara su NAME y de quien cuelga en PARENT_CODE.
+def filas_validas_de_categorias(df):
+    """Descarta las filas cuyo CATEGORY_CODE no coincide con su ruta real en el arbol.
+
+    En la pestana de HN conviven el arbol vigente (telefonos/pospago,
+    equipos-y-accesorios/accesorios-moviles/tablets, ...) y filas de un arbol viejo
+    (prepago/celulares/apple/16promax, otros/accesorios/..., postpago/..., planserviciofijo/...)
+    que generan decenas de categorias sin productos visibles en el menu.
+    Una fila es valida si su CATEGORY_CODE es exactamente la cadena de PARENT_CODE hasta root
+    seguida de su NAME. Asi se conservan tambien las categorias vigentes aun vacias (como en NI).
+    """
+    def datos(fila):
+        nombre = str(fila['NAME']).strip()
+        codigo = str(fila['CATEGORY_CODE']).strip().strip('/')
+        padre = None if pd.isna(fila['PARENT_CODE']) else str(fila['PARENT_CODE']).strip()
+        return nombre, codigo, padre
+
+    # 1) Coherencia local: el ultimo segmento es el NAME y el anteultimo es el PARENT_CODE
+    candidatas = {}
+    for idx, fila in df.iterrows():
+        nombre, codigo, padre = datos(fila)
+        segmentos = codigo.split('/')
+        if segmentos[-1] == nombre and padre == (segmentos[-2] if len(segmentos) > 1 else None):
+            candidatas[idx] = (nombre, codigo, padre)
+    padre_de = {nombre: padre for nombre, _, padre in candidatas.values()}
+
+    # 2) Coherencia completa: subiendo por los padres hasta root se reconstruye el CATEGORY_CODE.
+    #    Un padre sin fila propia (equipos-y-accesorios, planes-pospago, ...) cuelga de root.
+    def ruta(nombre):
+        cadena, visitados = [], set()
+        while nombre and nombre not in visitados:
+            visitados.add(nombre)
+            cadena.append(nombre)
+            nombre = padre_de.get(nombre)
+        return '/'.join(reversed(cadena))
+
+    validas, descartadas = [], []
+    for idx, fila in df.iterrows():
+        nombre, codigo, _ = datos(fila)
+        if idx in candidatas and ruta(nombre) == codigo:
+            validas.append(idx)
+        else:
+            descartadas.append(f'{codigo} -> {nombre}')
+    return df.loc[validas], descartadas
+
+df_sales_categories_validas, categorias_descartadas = filas_validas_de_categorias(df_sales_categories)
+if categorias_descartadas:
+    print(f'AVISO: se descartan {len(categorias_descartadas)} filas de CATEGORY_SALES que no '
+          f'coinciden con su ruta (arbol viejo):')
+    for c in categorias_descartadas:
+        print('   ', c)
+
 category_hierarchy = {}
 category_descriptions = {}
 
-for index, category in df_sales_categories.iterrows():
-    category_name = str(category['NAME'])
+for index, category in df_sales_categories_validas.iterrows():
+    category_name = str(category['NAME']).strip()
     parent_code = category['PARENT_CODE']
-    category_hierarchy[category_name] = 'root' if pd.isna(parent_code) else str(parent_code)
+    category_hierarchy[category_name] = 'root' if pd.isna(parent_code) else str(parent_code).strip()
 
     if pd.notna(category['DESCRIPTION']):
         category_descriptions[category_name] = str(category['DESCRIPTION'])
 
 # AMC-COMMENT: Las ramas principales que solo figuran como PARENT_CODE (sin fila propia
 # en la hoja) se deducen y cuelgan de root
-for parent_code in df_sales_categories['PARENT_CODE'].dropna().unique():
-    if str(parent_code) not in category_hierarchy:
-        category_hierarchy[str(parent_code)] = 'root'
+ramas_deducidas = set()
+for parent_code in df_sales_categories_validas['PARENT_CODE'].dropna().unique():
+    if str(parent_code).strip() not in category_hierarchy:
+        category_hierarchy[str(parent_code).strip()] = 'root'
+        ramas_deducidas.add(str(parent_code).strip())
+
+# Una rama deducida que ningun producto usa (p.ej. planserviciofijo/planesclarohogar, del arbol
+# viejo pero coherente) se descarta completa. Las vacias dentro de ramas usadas se conservan, como en NI.
+ramas_usadas = set()
+for df_uso in (df_products, df_products_plan_fijo, df_products_options):
+    for codigo in df_uso['CATEGORY_CODE'].dropna():
+        for ruta in str(codigo).split('\n'):
+            segmentos = [s for s in ruta.strip().split('/') if s]
+            if segmentos:
+                ramas_usadas.add(segmentos[0])
+
+def raiz_de(categoria):
+    vistos = set()
+    while category_hierarchy.get(categoria, 'root') != 'root' and categoria not in vistos:
+        vistos.add(categoria)
+        categoria = category_hierarchy[categoria]
+    return categoria
+
+ramas_sin_uso = ramas_deducidas - ramas_usadas
+if ramas_sin_uso:
+    eliminar = [c for c in category_hierarchy if raiz_de(c) in ramas_sin_uso]
+    print(f'AVISO: se descartan ramas sin productos {sorted(ramas_sin_uso)}: {sorted(eliminar)}')
+    for c in eliminar:
+        del category_hierarchy[c]
 
 
 def profundidad_de_categoria(categoria):
@@ -269,14 +360,23 @@ def categorias_de_producto(category_code):
 
     resultado = []
     for ruta in str(category_code).split('\n'):
-        segmentos = [s for s in ruta.strip().split('/') if s]
+        segmentos = [s.strip() for s in ruta.strip().split('/') if s.strip()]
         if not segmentos:
             continue
-        for categoria in cadena_de_categorias(segmentos[-1]):
+        cadena = cadena_de_categorias(segmentos[-1])
+        # La ruta tiene que existir completa en el arbol: una hoja desconocida (bateria, tablets)
+        # o colgada de otro padre (accesorios-moviles/ultra-wifi) no se asigna y se avisa.
+        if segmentos[-1] not in category_hierarchy or cadena != segmentos:
+            rutas_fuera_del_arbol.add('/'.join(segmentos))
+            continue
+        for categoria in cadena:
             if categoria not in resultado:
                 resultado.append(categoria)
 
     return resultado
+
+
+rutas_fuera_del_arbol = set()
 
 
 def asignar_productos(df, columna_producto):
@@ -315,5 +415,18 @@ asignar_productos(df_products_options, 'ITEM_CODE')
 # %% Exportar XML
 # Crear el árbol XML y escribirlo en un archivo
 tree = ET.ElementTree(root)
-tree.write('NI-cargaX-sales.xml', encoding='utf-8', xml_declaration=True)
+ET.indent(tree, space='    ')
+archivo_sales = f'{PREFIJO_SALIDA}-sales.xml'
+tree.write(archivo_sales, encoding='utf-8', xml_declaration=True)
+
+todos_los_items = (set(df_products['ITEM_CODE'].astype(str))
+                   | set(df_products_plan_fijo['ITEM_CODE'].astype(str))
+                   | set(df_products_options['ITEM_CODE'].astype(str)))
+sin_categoria = sorted(todos_los_items - {a.get('product-id') for a in root.findall('category-assignment')})
+print(f'Generado {archivo_sales}: {len(root.findall("category"))} categorias, '
+      f'{len(root.findall("category-assignment"))} asignaciones')
+if rutas_fuera_del_arbol:
+    print(f'AVISO: rutas de CATEGORY_CODE que no existen en el arbol (no se asignan): {sorted(rutas_fuera_del_arbol)}')
+if sin_categoria:
+    print(f'AVISO: {len(sin_categoria)} productos sin categoria (no se veran en el storefront): {sin_categoria}')
 

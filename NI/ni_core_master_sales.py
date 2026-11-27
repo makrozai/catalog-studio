@@ -1,8 +1,22 @@
+import json
+import re
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
 
 # %% FUNCIONES AUXILIARES
 
 VALORES_VACIOS = {'', 'vacio', 'nan'}
+
+# Atributos "set of string" en BM: se emiten como <value> por item (como el export de NI)
+ATRIBUTOS_LISTA = {
+    'cen_otherBenMessages',
+    'cen_otherBenDataExtended',
+    'cen_outstanding_features',
+    'plan_includes',
+    'hogar_servicios_adicionales',
+}
 
 def es_vacio(valor):
     """True si el valor no tiene contenido: NaN, string vacio o el literal 'vacio'."""
@@ -17,15 +31,26 @@ def texto_atributo(valor):
     """
     return '' if es_vacio(valor) else str(valor)
 
+def formatear_precio(valor):
+    """'1,234.5' / '1234,5' / '1234.5' -> '1234.50'. None si no hay un numero valido."""
+    if es_vacio(valor):
+        return None
+    texto = str(valor).strip().replace(' ', '')
+    if ',' in texto and '.' in texto:
+        texto = texto.replace(',', '')          # coma de miles
+    else:
+        texto = texto.replace(',', '.')         # coma decimal
+    try:
+        return f'{float(texto):.2f}'
+    except ValueError:
+        return None
+
 def create_catalog_header(root):
     """Crea la cabecera del catálogo XML con configuración de imágenes"""
     header = ET.SubElement(root, 'header')
     image_settings = ET.SubElement(header, 'image-settings')
 
-    # External location
-    external_location = ET.SubElement(image_settings, 'external-location')
-    ET.SubElement(external_location, 'http-url').text = EXTERNAL_LOCATION_HTTP
-    ET.SubElement(external_location, 'https-url').text = EXTERNAL_LOCATION_HTTPS
+    agregar_ubicacion_imagenes(image_settings)
 
     # View types
     view_types = ET.SubElement(image_settings, 'view-types')
@@ -68,16 +93,141 @@ def add_product_flags(product, online=True, available=True, searchable=True):
     ET.SubElement(product, 'available-flag').text = str(available).lower()
     ET.SubElement(product, 'searchable-flag').text = str(searchable).lower()
 
-def add_product_images(product, product_code):
-    """Añade grupos de imágenes para un producto"""
+# Tamano de archivo que usa cada view-type en los grupos por color (convencion del export de NI)
+TAMANO_POR_VISTA_COLOR = {'large': '1000x1000', 'medium': '640x480', 'small': '312x400'}
+
+_cache_imagenes = None
+
+def _cargar_cache_imagenes():
+    global _cache_imagenes
+    if _cache_imagenes is None:
+        _cache_imagenes = {}
+        if IMAGE_CHECK_CACHE and os.path.exists(IMAGE_CHECK_CACHE):
+            with open(IMAGE_CHECK_CACHE, encoding='utf-8') as f:
+                _cache_imagenes = json.load(f)
+    return _cache_imagenes
+
+def _consultar_imagen(path):
+    try:
+        r = requests.get(IMAGE_CHECK_BASE_URL + path, timeout=20, stream=True)
+        r.close()
+        return r.status_code == 200
+    except requests.RequestException:
+        return None  # error de red: no se guarda en cache
+
+def verificar_imagenes(paths):
+    """Consulta en paralelo que rutas existen y actualiza la cache en disco."""
+    cache = _cargar_cache_imagenes()
+    pendientes = [p for p in set(paths) if p not in cache]
+    if pendientes:
+        print(f'Verificando {len(pendientes)} imagenes en {IMAGE_CHECK_BASE_URL} ...')
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            for path, existe in zip(pendientes, pool.map(_consultar_imagen, pendientes)):
+                if existe is not None:
+                    cache[path] = existe
+        if IMAGE_CHECK_CACHE:
+            with open(IMAGE_CHECK_CACHE, 'w', encoding='utf-8') as f:
+                json.dump(cache, f, indent=0, sort_keys=True)
+
+def imagen_existe(path):
+    return bool(_cargar_cache_imagenes().get(path))
+
+def imagenes_de_color(carpeta, vista):
+    """Rutas existentes <carpeta>/<carpeta>_<k>_<tamano>.jpg, de k=1 hasta el primer faltante."""
+    tamano = TAMANO_POR_VISTA_COLOR[vista]
+    rutas = []
+    for k in range(1, MAX_IMAGENES_POR_COLOR + 1):
+        ruta = f'{carpeta}/{carpeta}_{k}_{tamano}.jpg'
+        if not imagen_existe(ruta):
+            break
+        rutas.append(ruta)
+    return rutas
+
+def carpeta_por_color(df_children):
+    """{color: ITEM_CODE del primer variante de ese color} (asi elige la carpeta el export de NI)."""
+    carpetas = {}
+    if df_children is None or 'DEF_COLOR' not in df_children.columns:
+        return carpetas
+    for _, hijo in df_children.iterrows():
+        color = texto_atributo(hijo['DEF_COLOR'])
+        if color and color not in carpetas:
+            carpetas[color] = str(hijo['ITEM_CODE'])
+    return carpetas
+
+def candidatas_generales(carpeta, vista):
+    """Convencion de NI para el grupo general: large _1.._3_312x400, medium/small _1_210x180."""
+    if vista == 'large':
+        return [f'{carpeta}/{carpeta}_{i}_312x400.jpg' for i in range(1, 4)]
+    return [f'{carpeta}/{carpeta}_1_210x180.jpg']
+
+def rutas_generales(carpeta, vista):
+    """Grupo general (sin color).
+
+    Con verificacion activa sigue al Colab de imagenes de NI ([NI_DEV]-claro_base_product_images):
+    todas las <carpeta>_<k>_312x400.jpg existentes, iguales para small, medium y large.
+    Si no existe ninguna (o no se verifica) se usa la convencion del script original
+    (asi, si se suben despues, quedan enlazadas sin regenerar el XML).
+    """
+    if IMAGE_CHECK_BASE_URL:
+        existentes = []
+        for k in range(1, MAX_IMAGENES_POR_COLOR + 1):
+            ruta = f'{carpeta}/{carpeta}_{k}_312x400.jpg'
+            if not imagen_existe(ruta):
+                break
+            existentes.append(ruta)
+        if existentes:
+            return existentes
+    return candidatas_generales(carpeta, vista)
+
+def precargar_verificacion_imagenes(dfs_hijos):
+    """Arma todas las rutas candidatas de los grupos por color y las verifica de una vez."""
+    if not IMAGE_CHECK_BASE_URL:
+        return
+    rutas = []
+    for df_children in dfs_hijos:
+        if df_children is not None and len(df_children):
+            primera = str(df_children.iloc[0]['ITEM_CODE'])
+            rutas += [f'{primera}/{primera}_{k}_312x400.jpg' for k in range(1, MAX_IMAGENES_POR_COLOR + 1)]
+        for carpeta in carpeta_por_color(df_children).values():
+            for tamano in TAMANO_POR_VISTA_COLOR.values():
+                rutas += [f'{carpeta}/{carpeta}_{k}_{tamano}.jpg' for k in range(1, MAX_IMAGENES_POR_COLOR + 1)]
+    verificar_imagenes(rutas)
+
+def add_product_images(product, product_code, df_children=None):
+    """Añade grupos de imágenes con la misma estructura que el export de NI.
+
+    Por cada view-type (large, medium, small):
+      - un grupo general con la carpeta del primer variante
+        (large: _1.._3_312x400, medium/small: _1_210x180)
+      - un grupo por color (<variation attribute-id="cen_color">) con las imagenes que existen
+        en la carpeta del primer variante de ese color (large: 1000x1000, medium: 640x480,
+        small: 312x400). Solo se emite si hay al menos una imagen verificada.
+    """
+    grupos_color = {}
+    if IMAGE_CHECK_BASE_URL and df_children is not None:
+        carpetas = carpeta_por_color(df_children)
+        for color, carpeta in carpetas.items():
+            for vista in TAMANO_POR_VISTA_COLOR:
+                rutas = imagenes_de_color(carpeta, vista)
+                if rutas:
+                    grupos_color.setdefault(vista, []).append((color, rutas))
+            if not imagenes_de_color(carpeta, 'large'):
+                imagenes_faltantes.append(f'{carpeta} ({color})')
+
     images = ET.SubElement(product, 'images')
-    for img_type in ['small', 'medium', 'large']:
+    for img_type in ['large', 'medium', 'small']:
         image_group = ET.SubElement(images, 'image-group', {'view-type': img_type})
-        if img_type == 'large':
-            for i in range(1, 4):
-                ET.SubElement(image_group, 'image', {'path': f'{product_code}/{product_code}_{i}_312x400.jpg'})
-        else:
-            ET.SubElement(image_group, 'image', {'path': f'{product_code}/{product_code}_1_210x180.jpg'})
+        for ruta in rutas_generales(product_code, img_type):
+            ET.SubElement(image_group, 'image', {'path': ruta})
+
+        for color, rutas in grupos_color.get(img_type, []):
+            grupo = ET.SubElement(images, 'image-group', {'view-type': img_type})
+            ET.SubElement(grupo, 'variation', {'attribute-id': 'cen_color', 'value': color})
+            for ruta in rutas:
+                ET.SubElement(grupo, 'image', {'path': ruta})
+
+# Carpetas de color sin imagenes verificadas; se reporta al final
+imagenes_faltantes = []
 
 def add_store_attributes(product):
     """Añade atributos de tienda con valores por defecto"""
@@ -147,8 +297,9 @@ def convert_values_custom_attribute(custom_attrs, attr_value, _attr_id):
     """
     custom_attr = ET.SubElement(custom_attrs, 'custom-attribute', {'attribute-id': _attr_id})
 
-    # Dividir por saltos de línea o guiones que indican nuevos beneficios
-    values = [v.strip() for v in attr_value.replace('- ', '\n').split('\n') if v.strip()]
+    # Cada item empieza con un guion (o viñeta) al inicio, tras salto de linea o tras un espacio:
+    # "- a\n- b", "-a\n-b" y "a - b" se separan; "Wi-Fi" u "Octa-Core" no.
+    values = [v.strip() for v in re.split(r'(?:^|\n|(?<=\s))[-•]\s*', attr_value) if v.strip()]
 
     # Crear elementos <value> para cada beneficio
     for value in values:
@@ -499,6 +650,10 @@ def add_custom_attributes(product, row, df_columns):
                     continue
 
                 attr_value = str(row[column_name])
+                # Los valores que se mapean a codigos se comparan sin espacios sobrantes
+                # (en el Sheet de HN viene "Plan con y sin equipo " con espacio final)
+                if attr_id in ('cen_modality', 'attr_conf_modalidad', 'attr_conf_tipoproducto'):
+                    attr_value = attr_value.strip()
 
                 # Formatear modalidad
                 if attr_id == 'cen_modality':
@@ -551,9 +706,7 @@ def add_custom_attributes(product, row, df_columns):
                 attr_value = str(row[column_name])
 
                 # Formatear campos cen
-                if attr_id == 'cen_otherBenDataExtended':
-                    convert_values_custom_attribute(custom_attrs, attr_value, attr_id)
-                elif attr_id == 'cen_outstanding_features':
+                if attr_id in ATRIBUTOS_LISTA:
                     convert_values_custom_attribute(custom_attrs, attr_value, attr_id)
                 elif attr_id in ('cen_sim_analogic_support', 'cen_esim_support'):
                     convert_boolean_support(custom_attrs, attr_id, attr_value)
@@ -584,7 +737,7 @@ def add_custom_attributes(product, row, df_columns):
                     continue
 
                 attr_value = str(row[column_name])
-                if attr_id == 'plan_includes':
+                if attr_id in ATRIBUTOS_LISTA:
                     convert_values_custom_attribute(custom_attrs, attr_value, attr_id)
                 else:
                     ET.SubElement(custom_attrs, 'custom-attribute', {'attribute-id': attr_id}).text = attr_value
@@ -600,7 +753,7 @@ def add_custom_attributes(product, row, df_columns):
                     continue
 
                 attr_value = str(row[column_name])
-                if attr_id == 'hogar_servicios_adicionales':
+                if attr_id in ATRIBUTOS_LISTA:
                     convert_values_custom_attribute(custom_attrs, attr_value, attr_id)
                 else:
                     ET.SubElement(custom_attrs, 'custom-attribute', {'attribute-id': attr_id}).text = attr_value
@@ -624,7 +777,10 @@ def create_plan_options_for_phone(options, item_code, df_relations, df_plans):
     # La matriz se lee como texto, asi que el plazo se compara como texto
     unique_plans = related_plans[related_plans['PAYMENT_TERM'].astype(str).str.strip() == str(PAYMENT_TERM)]
     unique_plans = unique_plans.drop_duplicates(subset=['PLAN_CODE'], keep='first')
-    unique_plans = unique_plans.sort_values(by='DEFAULT', ascending=False, kind='stable').reset_index(drop=True)
+    # La columna DEFAULT es opcional: si la pestana no la trae, se respeta su orden
+    if 'DEFAULT' in unique_plans.columns:
+        unique_plans = unique_plans.sort_values(by='DEFAULT', ascending=False, kind='stable')
+    unique_plans = unique_plans.reset_index(drop=True)
 
     # El default lo marca la columna DEFAULT de la matriz de precios (1 = default).
     # Solo cuentan los planes que se van a emitir; si ninguno viene marcado, cae al primero.
@@ -633,6 +789,9 @@ def create_plan_options_for_phone(options, item_code, df_relations, df_plans):
                 if pd.notna(fila.get('DEFAULT')) and str(fila['DEFAULT']).strip() in ('1', '1.0')
                 and str(fila['PLAN_CODE']) in emitibles]
     plan_default = marcados[0] if marcados else (emitibles[0] if emitibles else None)
+    if not emitibles:
+        print(f"AVISO: {item_code} (POSPAGO) no tiene ningun plan de su matriz en la pestana de planes "
+              f"(PLAN_CODE: {sorted(set(unique_plans['PLAN_CODE'].astype(str)))}); quedara sin planes")
 
     # Iterar sobre planes relacionados
     for idx_plan, plan_row in unique_plans.iterrows():
@@ -645,8 +804,11 @@ def create_plan_options_for_phone(options, item_code, df_relations, df_plans):
         if PRECIO_FIJO_OPCION is not None:
             offer_price = PRECIO_FIJO_OPCION
         else:
-            # La matriz usa coma decimal; el XML necesita punto
-            offer_price = str(plan_row['OFFER_PRICE']).replace(',', '.')
+            # La matriz puede usar coma decimal; el XML necesita punto y 2 decimales (como en NI)
+            offer_price = formatear_precio(plan_row['OFFER_PRICE'])
+            if offer_price is None:
+                print(f"AVISO: {item_code} / {plan_code} sin OFFER_PRICE en la matriz; se omite el plan")
+                continue
 
         # Obtener nombre del plan
         plan_info = df_plans[df_plans['ITEM_CODE'] == plan_code]
@@ -659,6 +821,15 @@ def create_plan_options_for_phone(options, item_code, df_relations, df_plans):
         ET.SubElement(option_value, 'display-value', {'xml:lang': 'x-default'}).text = plan_name
         option_prices = ET.SubElement(option_value, 'option-value-prices')
         ET.SubElement(option_prices, 'option-value-price', {'currency': CURRENCY}).text = offer_price
+
+    # Una opcion sin valores no sirve en el storefront: no se emite
+    if len(option_values) == 0:
+        options.remove(product_option)
+        return
+
+    # Si el default se salto (p.ej. sin precio), el primero emitido pasa a ser default
+    if not any(v.get('default') == 'true' for v in option_values):
+        option_values[0].set('default', 'true')
 
 def create_phone_options_for_plan(options, plan_code, df_relations, df_phones):
     """Crea opciones de teléfonos para un plan CON EQUIPO"""
@@ -774,7 +945,7 @@ def create_product_options(parent, df_options, name):
         option = ET.SubElement(option_values, 'option-value', {'value-id': str(option_row['OPTION_CODE']), 'default': is_default})
         ET.SubElement(option, 'display-value', {'xml:lang': 'x-default'}).text = str(option_row['OPTION_NAME'])
         option_prices = ET.SubElement(option, 'option-value-prices')
-        ET.SubElement(option_prices, 'option-value-price', {'currency': CURRENCY}).text = str(option_row['OPTION_PRICE'])
+        ET.SubElement(option_prices, 'option-value-price', {'currency': CURRENCY}).text = f"{float(option_row['OPTION_PRICE']):.2f}"
 
 # %% CONSTRUCCIÓN DEL CATÁLOGO
 
@@ -808,7 +979,8 @@ def create_parent_product(root, row, df, df_children):
     add_descriptions(product, row)
 
     add_product_flags(product)
-    add_product_images(product, row['ITEM_CODE'])
+    # Carpeta general = primer variante (el mismo que va como default en <variants>)
+    add_product_images(product, str(df_children.iloc[0]['ITEM_CODE']), df_children)
 
     if 'FILT_MARCA' in row.index:
         ET.SubElement(product, 'brand').text = texto_atributo(row['FILT_MARCA'])
@@ -828,18 +1000,22 @@ def create_parent_product(root, row, df, df_children):
     add_product_variations(product, df_children)
     add_store_attributes(product)
 
-dataframes_base_codes = [df_products_base_codes, df_products_base_codes_plan_fijo, df_products_base_codes_plan]
-for df in dataframes_base_codes:
-    for _, row in df.iterrows():
-        # Obtener hijos del producto padre
-        if df is df_products_base_codes:
-            df_children = df_products[df_products['PRODUCT_CODE_TELV2'] == row['PRODUCT_CODE_TELV2']]
-        elif df is df_products_base_codes_plan_fijo:
-            df_children = df_products_plan_fijo[df_products_plan_fijo['PRODUCT_CODE'] == row['PRODUCT_CODE']]
-        else:
-            df_children = df_products_options[df_products_options['PRODUCT_CODE'] == row['PRODUCT_CODE']]
+def hijos_de(df, row):
+    """Variantes de un producto padre."""
+    if df is df_products_base_codes:
+        return df_products[df_products['PRODUCT_CODE_TELV2'] == row['PRODUCT_CODE_TELV2']]
+    if df is df_products_base_codes_plan_fijo:
+        return df_products_plan_fijo[df_products_plan_fijo['PRODUCT_CODE'] == row['PRODUCT_CODE']]
+    return df_products_options[df_products_options['PRODUCT_CODE'] == row['PRODUCT_CODE']]
 
-        create_parent_product(root, row, df, df_children)
+dataframes_base_codes = [df_products_base_codes, df_products_base_codes_plan_fijo, df_products_base_codes_plan]
+padres = [(df, row, hijos_de(df, row)) for df in dataframes_base_codes for _, row in df.iterrows()]
+
+# Verifica de una sola vez (en paralelo y con cache) que imagenes por color existen
+precargar_verificacion_imagenes([hijos for _, _, hijos in padres])
+
+for df, row, df_children in padres:
+    create_parent_product(root, row, df, df_children)
 
 
 # %% CREACIÓN DE PRODUCTOS INDIVIDUALES (HIJOS)
@@ -854,9 +1030,8 @@ def create_child_product(root, row, df_columns):
     add_descriptions(product, row)
 
     add_product_flags(product)
-    # Agregar imágenes si es PLAN, si no es variante no agrega imágenes
-    if row['ATTR_CONF_TIPOPRODUCTO'] == 'PLAN':
-        add_product_images(product, row['ITEM_CODE'])
+    # Los hijos son variantes: BM rechaza imagenes en variantes ("Images can be added to master
+    # product only"), las imagenes van solo en el padre (igual que en el export de NI).
 
     if 'FILT_MARCA' in row.index:
         ET.SubElement(product, 'brand').text = texto_atributo(row['FILT_MARCA'])
@@ -914,5 +1089,12 @@ for option_name, option_data in shared_options.items():
 
 # %% EXPORTAR XML
 tree = ET.ElementTree(root)
-tree.write('NI-cargaX-master.xml', encoding='utf-8', xml_declaration=True)
-print(tree)
+ET.indent(tree, space='    ')
+archivo_master = f'{PREFIJO_SALIDA}-master.xml'
+tree.write(archivo_master, encoding='utf-8', xml_declaration=True)
+
+print(f'Generado {archivo_master}: {len(root.findall("product"))} productos')
+if IMAGE_CHECK_BASE_URL:
+    if imagenes_faltantes:
+        print(f'AVISO: {len(imagenes_faltantes)} colores sin imagenes 1000x1000 en {IMAGE_CHECK_BASE_URL}: '
+              f'{sorted(imagenes_faltantes)}')
