@@ -1059,7 +1059,7 @@ shared_options = {
     'prepagoOptions': {
         'OPTION_CODE': ['PRLN'],
         'OPTION_NAME': ['Línea Nueva'],
-        'OPTION_PRICE': [10.00]
+        'OPTION_PRICE': [60.00]
     },
     'postpagoOptions': {
         'OPTION_CODE': ['PPLN', 'PPR'],

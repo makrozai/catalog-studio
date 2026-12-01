@@ -11,3 +11,7 @@ __pycache__/
 
 # XML generados por los scripts
 *.xml
+
+# Salidas locales
+salida_hn/
+.playwright-mcp/
