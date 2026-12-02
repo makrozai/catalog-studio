@@ -9,6 +9,13 @@ pub struct ArtifactManifest {
     pub flow: String,
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,
+    /// Optional artifact filenames (price books, inventory). Empty when the
+    /// run produced only the two catalog files.
+    #[serde(default)]
+    pub artifacts: Vec<String>,
+    /// Free-form run notes, e.g. the approved stock policy.
+    #[serde(default)]
+    pub notes: Vec<String>,
     pub created_at: String,
 }
 
@@ -24,6 +31,8 @@ mod tests {
             flow: "clean".into(),
             inputs: vec!["source.xlsx".into()],
             outputs: vec![],
+            artifacts: vec![],
+            notes: vec![],
             created_at: "2026-12-02T00:00:00Z".into(),
         };
         let json = serde_json::to_string(&manifest).unwrap();

@@ -6,7 +6,7 @@ pub mod ports;
 pub mod progress;
 pub mod template;
 
-pub use generate_clean::{CleanBundle, GenerateCleanCatalog};
+pub use generate_clean::{Artifacts, CleanBundle, GenerateCleanCatalog};
 
 pub use inspect::{InspectError, InspectWorkbook, inspect_structure};
 pub use inspection_state::{InspectionEvent, InspectionState, TransitionError, transition};

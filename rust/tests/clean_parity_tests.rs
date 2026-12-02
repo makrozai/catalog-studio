@@ -121,6 +121,8 @@ fn the_manifest_serializes_for_the_artifact_record() {
         flow: "clean".into(),
         inputs: vec!["source.xlsx".into()],
         outputs: vec!["NI-cargaX-master.xml".into()],
+        artifacts: vec![],
+        notes: vec![],
         created_at: "2026-12-02T00:00:00Z".into(),
     };
     let json = serde_json::to_string(&manifest).unwrap();
