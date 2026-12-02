@@ -1,5 +1,8 @@
-use catalog_application::ni::{PricePair, price_pair, priced_products};
-use catalog_domain::ProductRow;
+use catalog_application::ni::{
+    PricePair, build_list_pricebook, build_sale_pricebook, price_pair, priced_products,
+};
+use catalog_domain::{ProductRow, XmlDocument, to_xml_string};
+use catalog_infrastructure::canonicalize;
 
 fn product_row(pairs: &[(&str, &str)]) -> ProductRow {
     let headers: Vec<String> = pairs.iter().map(|(key, _)| (*key).to_string()).collect();
@@ -136,4 +139,66 @@ fn price_pairs_are_stable_value_objects() {
         sale: "1.00".into(),
     };
     assert_eq!(pair.list, pair.sale);
+}
+
+#[test]
+fn list_and_sale_books_match_the_reference_structure() {
+    let prices = vec![(
+        "A".to_string(),
+        PricePair {
+            list: "1000.00".into(),
+            sale: "900.00".into(),
+        },
+    )];
+    let list = to_xml_string(&XmlDocument {
+        declaration: true,
+        root: build_list_pricebook(&prices),
+    });
+    let sale = to_xml_string(&XmlDocument {
+        declaration: true,
+        root: build_sale_pricebook(&prices),
+    });
+
+    for xml in [&list, &sale] {
+        assert!(xml.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"));
+        assert!(xml.contains(
+            "<pricebooks xmlns=\"http://www.demandware.com/xml/impex/pricebook/2006-10-31\">"
+        ));
+        assert!(xml.contains("<currency>NIO</currency>"));
+        assert!(xml.contains("<online-flag>true</online-flag>"));
+        assert!(xml.contains("<price-table product-id=\"A\">"));
+        assert!(xml.contains("<amount quantity=\"1\">"));
+    }
+    assert!(list.contains("pricebook-id=\"NIO_list_price\""));
+    assert!(list.contains(">List Prices<"));
+    assert!(list.contains("<amount quantity=\"1\">1000.00</amount>"));
+    assert!(!list.contains("<parent>"));
+    assert!(sale.contains("pricebook-id=\"NIO_sale_price\""));
+    assert!(sale.contains(">Sale Prices<"));
+    assert!(sale.contains("<amount quantity=\"1\">900.00</amount>"));
+    assert!(sale.contains("<parent>NIO_list_price</parent>"));
+}
+
+#[test]
+fn sale_parent_element_follows_the_reference_order() {
+    let sale = to_xml_string(&XmlDocument {
+        declaration: true,
+        root: build_sale_pricebook(&[]),
+    });
+    let header = sale.find("<header").unwrap();
+    let parent = sale.find("<parent>").expect("parent element");
+    let tables = sale.find("<price-tables").unwrap();
+    assert!(header < parent && parent < tables);
+}
+
+#[test]
+fn an_empty_price_list_still_produces_a_well_formed_book() {
+    let xml = to_xml_string(&XmlDocument {
+        declaration: true,
+        root: build_list_pricebook(&[]),
+    });
+    // An empty price list serializes as a self-closing element, which the
+    // canonicalizer treats as equivalent to an empty one.
+    assert!(xml.contains("<price-tables/>"));
+    assert_eq!(canonicalize(&xml).unwrap().roots[0].name, "pricebooks");
 }
