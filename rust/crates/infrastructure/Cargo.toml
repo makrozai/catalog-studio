@@ -8,6 +8,7 @@ calamine = "0.39.0"
 catalog-application = { path = "../application" }
 catalog-countries = { path = "../countries" }
 catalog-domain = { path = "../domain" }
+quick-xml = "0.42.0"
 rust_xlsxwriter = "0.105.0"
 
 [dev-dependencies]

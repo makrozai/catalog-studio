@@ -79,6 +79,7 @@ dependencies = [
  "catalog-application",
  "catalog-countries",
  "catalog-domain",
+ "quick-xml",
  "rust_xlsxwriter",
  "serde_json",
 ]
