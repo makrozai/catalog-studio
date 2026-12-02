@@ -61,7 +61,9 @@ T14 | Stage 1 | inline execution | DONE | Executed all 7 spike tasks with TDD, S
 T15 | Stage 1 | user review gate | DONE | User accepted spikes/slint-material-20261202/SPIKE-REPORT.md verbatim ("si aceptado"). Stage 2 production work is now open; the Slint license already decided at L12 (Royalty-free 2.0 with an accessible AboutSlint screen) is satisfied by the spike About panel.
 T16 | Stage 2 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage2-rust-foundation.md: 7 TDD tasks covering the rust/ workspace, calamine reading pinned to the accepted fixture headers, country specs, inspection state machine, run directories, NI/HN templates, and canonical XML comparison.
 T17 | Stage 2 | inline execution | DONE | Executed all 7 Stage 2 tasks inline with TDD and per-task commits (ceabd72..724ac47): 27 passing tests plus 2 ignored maintenance tests, fmt/clippy -D warnings/release green, zero-mismatch cell-by-cell parity of the NI fixture against gspread formatted values, NI/HN templates verified opening in Excel without repair, and docs/audit/2026-12-02-stage2-verification.md recording every exit-gate verdict.
-T18 | Stage 3 | planning | PENDING | Write the Stage 3 plan for NI clean generation with the canonical XML parity gate; not started.
+T18 | Stage 3 | planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage3a-ni-clean-catalog.md (9 TDD tasks) after a read-only explorer mapped the NI Python pipeline. Stage 3 was split: this plan covers roadmap work items 1-3 and exit-gate lines 1, 3, 4, 5, 6; Stage 3B (NI price books/inventory plus the clean-result UI) covers work items 4-6 and exit-gate line 2.
+T19 | Stage 3A | user review gate | PENDING | User reviews the Stage 3A plan before execution; method stays native inline per L23.
+T20 | Stage 3A | inline execution | PENDING | Execute the Stage 3A plan task-by-task after review; parity Tasks 6-7 are the gate.
 
 ## Log
 
