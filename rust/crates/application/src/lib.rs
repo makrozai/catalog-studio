@@ -1,5 +1,6 @@
 pub mod inspect;
 pub mod inspection_state;
+pub mod ni;
 pub mod ports;
 pub mod progress;
 pub mod template;
