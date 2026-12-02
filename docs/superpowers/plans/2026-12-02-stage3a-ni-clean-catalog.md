@@ -173,9 +173,10 @@ git commit -m "feat(rust): add XML document model and serializer"
 - Consumes: `CellValue`, `Worksheet` (Task 2 of Stage 2).
 - Produces:
   - `domain::normalize::FILL_COLUMNS: [&str; 11]` — the exact eleven columns Python fills, taken from `NI/ni_core_cabecera_master_sales.py:184-194`.
-  - `domain::normalize::normalize_cell(column: &str, raw: &str) -> String` applying, **in this order**: (1) if `column` is in `FILL_COLUMNS` and the value is empty → `"vacio"`; (2) for `NAME`, `DESCRIPTION`, `EXT_*` columns replace `\n` with `-`; (3) for the same columns strip diacritics via NFKD and drop combining marks, keeping ASCII; (4) return the result.
-  - `domain::normalize::is_empty(value: &str) -> bool` → `matches!(value, "" | "vacio" | "nan")`.
-  - `domain::normalize::normalize_row(headers: &[String], row: &[CellValue]) -> Vec<String>` mapping every cell through `normalize_cell`.
+  - `domain::normalize::PANDAS_NA` (private) — pandas' default `na_values`, matched exactly. `pd.read_csv(dtype=str)` turns a cell holding one of them into NaN **before** any cleaning, so `normalize_cell` must apply that conversion first. Evidence: the NI fixture contains exactly three `N/A` cells, all in `ATTR_TECHSPECH_ENTRETENIMIENTO_CAMARA_TRASERA` (rows 64-66), which are not fill columns and must end up empty rather than as the literal text `N/A`.
+  - `domain::normalize::normalize_cell(column: &str, raw: &str) -> String` applying, **in this order**: (1) pandas NA conversion — if `raw` is an NA literal, return `"vacio"` when `column` is in `FILL_COLUMNS`, otherwise an empty string; (2) for the five `TEXT_COLUMNS` (`NAME`, `DESCRIPTION`, `ATTR_CHARS_EXT_A_DESC`, `ATTR_CHARS_EXT_B_DESC`, `ATTR_CHARS_EXT_C_DESC`) replace `\n` with `-`; (3) for those same five columns run NFKD and keep ASCII only, matching Python's `normalize('NFKD').encode('ascii', errors='ignore')`.
+  - `domain::normalize::is_empty(value: &str) -> bool` — trims, lowercases, then matches `"" | "vacio" | "nan"`, mirroring `es_vacio` at `NI/ni_core_master_sales.py:21-25`.
+  - `domain::normalize::normalize_row(headers: &[String], row: &[CellValue]) -> Vec<String>` mapping every cell through `normalize_cell`, padded or truncated to the header width.
 
 - [ ] **Step 1: Write the failing tests**
 
