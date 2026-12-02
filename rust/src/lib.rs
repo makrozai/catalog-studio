@@ -22,16 +22,163 @@ slint::include_modules!();
 
 pub mod platform;
 
+use catalog_application::{
+    InspectWorkbook, InspectionEvent, InspectionState, ProgressEvent, transition,
+};
+use catalog_infrastructure::CalamineReader;
+use slint::ComponentHandle;
+use std::{cell::RefCell, path::PathBuf, rc::Rc};
+
+/// UI-side flow state: the state machine position plus the chosen workbook.
+struct FlowState {
+    inspection: InspectionState,
+    workbook: Option<PathBuf>,
+}
+
+impl FlowState {
+    fn new() -> Self {
+        Self {
+            inspection: InspectionState::CountrySelected,
+            workbook: None,
+        }
+    }
+}
+
+fn parse_country(value: &str) -> catalog_domain::Country {
+    match value {
+        "GT" => catalog_domain::Country::Gt,
+        "HN" => catalog_domain::Country::Hn,
+        _ => catalog_domain::Country::Ni,
+    }
+}
+
+fn register_generate_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<GenerateState>().on_select_workbook(move || {
+            // Cancelling the native dialog must not advance the state.
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("Workbook", &["xlsx"])
+                .pick_file()
+            else {
+                return;
+            };
+            let next = match transition(flow.borrow().inspection, InspectionEvent::SelectWorkbook) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            {
+                let mut state = flow.borrow_mut();
+                state.inspection = next;
+                state.workbook = Some(path.clone());
+            }
+            if let Some(ui) = weak.upgrade() {
+                let generate = ui.global::<GenerateState>();
+                generate.set_selected_workbook(path.to_string_lossy().to_string().into());
+                generate.set_run_state("WorkbookSelected".into());
+                generate.set_error_code("".into());
+            }
+        });
+    }
+
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<GenerateState>().on_start_inspection(move || {
+            let path = {
+                let mut state = flow.borrow_mut();
+                match transition(state.inspection, InspectionEvent::StartInspection) {
+                    Ok(next) => state.inspection = next,
+                    Err(_) => return,
+                }
+                match state.workbook.clone() {
+                    Some(path) => path,
+                    None => return,
+                }
+            };
+
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let generate = ui.global::<GenerateState>();
+            let spec =
+                catalog_countries::spec(parse_country(generate.get_selected_country().as_str()));
+            generate.set_run_state("Inspecting".into());
+
+            let mut events: Vec<ProgressEvent> = Vec::new();
+            let outcome = InspectWorkbook::run(&CalamineReader, spec, &path, &mut events);
+            if let Some(stage) = events.last() {
+                generate.set_progress_stage(stage.stage.into());
+            }
+
+            let next = match transition(
+                InspectionState::Inspecting,
+                InspectionEvent::InspectionFinished,
+            ) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            flow.borrow_mut().inspection = next;
+
+            match outcome {
+                Ok(report) => {
+                    generate.set_run_state("ValidationReady".into());
+                    generate.set_summary_tabs(spec.required_tabs.len() as i32);
+                    generate.set_summary_errors(report.error_count() as i32);
+                    generate.set_summary_warnings(report.warning_count() as i32);
+                }
+                Err(error) => {
+                    generate.set_run_state("Failed".into());
+                    generate.set_error_code(error.code().into());
+                }
+            }
+        });
+    }
+
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<GenerateState>().on_cancel(move || {
+            let next = match transition(flow.borrow().inspection, InspectionEvent::Cancel) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            flow.borrow_mut().inspection = next;
+            if let Some(ui) = weak.upgrade() {
+                ui.global::<GenerateState>()
+                    .set_run_state("WorkbookSelected".into());
+            }
+        });
+    }
+
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<GenerateState>().on_confirm_generate(move || {
+            let next = match transition(flow.borrow().inspection, InspectionEvent::ValidGenerate) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            flow.borrow_mut().inspection = next;
+            if let Some(ui) = weak.upgrade() {
+                ui.global::<GenerateState>()
+                    .set_run_state("Generating".into());
+            }
+        });
+    }
+}
+
 /// Builds the desktop shell with its globals wired up.
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
         .set_enabled(platform::animations_enabled());
+    register_generate_callbacks(&ui, &Rc::new(RefCell::new(FlowState::new())));
     Ok(ui)
 }
 
-/// Builds and runs the event loop. Tasks 3-5 register the flow callbacks
-/// inside `ui()`; today it shows the branded window with navigation and About.
+/// Builds and runs the event loop. Tasks 4-5 add the result screen wiring.
 pub fn run() -> Result<(), slint::PlatformError> {
     ui()?.run()
 }

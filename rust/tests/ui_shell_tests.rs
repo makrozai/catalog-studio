@@ -148,3 +148,31 @@ fn the_window_declares_title_navigation_and_dark_palette() {
     assert!(!source.contains("AboutSlint"));
     assert!(source.contains("AboutPanel"));
 }
+
+#[test]
+fn the_generate_view_declares_its_state_and_callbacks() {
+    let source = ui_file("generate.slint");
+    for item in [
+        "export global GenerateState",
+        "select-workbook",
+        "start-inspection",
+        "cancel",
+        "confirm-generate",
+        "Seleccionar XLSX",
+        "summary_tabs",
+        "summary_errors",
+        "summary_warnings",
+        "progress_stage",
+    ] {
+        assert!(source.contains(item), "missing {item}");
+    }
+    // The spike faked this summary; production must read it from the report.
+    assert!(!source.contains("productos ·"));
+}
+
+#[test]
+fn the_main_window_hosts_the_generate_view() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("if Navigation.current_view == \"Generate\" : GenerateFlow {}"));
+    assert!(source.contains("import { GenerateFlow }"));
+}
