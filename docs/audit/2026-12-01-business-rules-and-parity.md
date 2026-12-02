@@ -148,6 +148,8 @@ Sources: `core_cabecera_master_sales.py:2-26`; `core_master_sales.py:572-607`; `
 
 GT has no local source fixture or baseline XML in the current working assets. Its sales generator also references an undefined `FOLDER` (`core_category_sales.py:4`). A legacy runtime value must be recovered/documented before claiming parity; do not silently invent a new path or behavior.
 
+Approved target: GT uses the common generation/validation/merge engine with a coherent GT country adapter (catalog IDs, GTQ, shared options, category rules, canonical workbook, and outputs). The legacy `FOLDER` defect is evidence of current debt, not behavior to copy.
+
 ## Validation semantics to preserve and structure
 
 The new application inserts an inspection stage but **does not silently tighten generation rules**. After the user selects “generate anyway,” output must follow current behavior unless an approved merge decision changes it.

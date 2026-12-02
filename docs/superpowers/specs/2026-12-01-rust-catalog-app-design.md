@@ -87,6 +87,7 @@ Build explicit domain/application boundaries, keep Python as a reference oracle 
 
 | Area | Decision |
 |---|---|
+| Application name | Catalog Studio |
 | UI toolkit | Native Slint + Material Design 3 components |
 | Theme | Dark mode using the user's brand palette and logo |
 | Brand palette | `#fffaca`, `#eb99ff`, `#b342e8`, `#5e1d89`, `#250d3a` |

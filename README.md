@@ -1,4 +1,6 @@
-# Carga inicial de catálogos
+# Catalog Studio
+
+Repositorio: [makrozai/catalog-studio](https://github.com/makrozai/catalog-studio)
 
 Generadores de archivos de carga para catálogos, categorías, precios e inventario de **GT, HN y NI**. El proyecto actual usa Python y archivos de entrada propios de cada país; existe una migración planificada hacia una aplicación nativa en Rust.
 

@@ -12,6 +12,8 @@ S2. Produce an improvement plan for project organization, documentation, and fut
 
 S3. Target an application that supports the existing countries and their required outputs: "el objetivo, crear una interfaz en rust, como un app en donde primero eligamos el pais que queremos trabajar, ni gt hn, por ahora pon los paises que ya trabajamos."
 
+Approved GT approach: "con respecto a GT copiemos la misma logica que tenemos para los demas paises pero con configuracion que sea coherente para GT". Use the common generation/validation/merge engine with a GT country adapter and coherent GT catalog, currency, option, category, and output configuration; do not copy the broken legacy FOLDER behavior.
+
 S4. Provide local document input, processing visibility, useful validation, output delivery, and a catalog validation UI: "nos permita primero introducir el sheet el enlace o si es posible en documento que seria mejor, y que genere los xml necesarios. que me diga en la interfaz la informacion encesaria como errores que tiene el sheet que datos faltan, que se vea que carga el archivo correcto y que se esta procesando. al finalizar que entregue los xml y que me diga si hay algunos errores que sucedan. tambien quisiera ver en ui el xml que genero pero ordenado tipo el producto con sus valores, ver el catalogo para validar mas que todo la data."
 
 Approved validation gate: "deberia generar todo como ahora, sin embargo debemos agregar una etapa intermedia en la cual motremos al usuario los errores que existen, falta de informacion capas a ciertos productos o categorias, data faltante o mal puesta en el excel y darle la opcion de cancelar el proceso de generado para que lo vuelva a subir corregido o generar de todas formas". Inspection does not generate XML; the user can cancel to correct/reupload or explicitly continue with current output behavior.
@@ -151,5 +153,15 @@ L23 (2026-12-02, execution-method approval verbatim): "si el native entonces eje
 Decision: use inline/native execution for both approved plans, starting with Stage 0 and then Stage 1. Implement task-by-task with TDD, verification-before-completion, a persistent SDD ledger, and one whole-branch fresh review at the end.
 
 L24 (2026-12-02, Stage 0 execution evidence): Tasks 1-6 completed inline from docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md. Fixture tool tests 12/12 PASS; existing NI tests 27/27 PASS; NI/HN source and output fixtures frozen with 5 manifests verifying; root scratch XML ignored while fixture XML/JSON tracked; no credential file tracked. Rulings recorded in the SDD ledger for raw-vs-formatted XLSX, mixed artifact kinds, broad ignore rules, and baseline XML whitespace. GT Task 7 remains blocked on user-supplied source.
+
+L25 (2026-12-02, application naming decision verbatim): "eñ 2 esta érfectp". Context: selected option 2, **Catalog Studio**, from the three proposed application/repository names.
+
+L26 (2026-12-02, GT architecture decision verbatim): "con respecto a GT copiemos la misma logica que tenemos para los demas paises pero con configuracion que sea coherente para GT. preguntame si es necesario"
+
+Decision: the application is named Catalog Studio. New GitHub repository: `makrozai/catalog-studio`, created privately with `gh`. GT uses the common generation/validation/merge engine with a coherent GT country adapter; the broken legacy FOLDER behavior is not copied.
+
+L27 (2026-12-02, repository history correction verbatim): "usa gh y conserva el historial actual"
+
+Decision: the new repository must contain the current branch history, not an isolated initial commit. Replace the temporary remote root commit with a safe forced push of the current local branch to `refs/heads/main`, then verify remote HEAD equals local HEAD with `gh`.
 
 Next: user accepts NI/HN fixtures and either supplies GT source or confirms GT remains explicitly blocked; only then may the Stage 1 Slint/Material spike begin.
