@@ -127,25 +127,30 @@ fn code_maps_rewrite_modality_and_product_type() {
         ("ATTR_CONF_TIPOPRODUCTO", "OTRO"),
     ]);
     let attributes = collect_attributes(&row);
+    let find = |id: &str| {
+        attributes
+            .iter()
+            .find(|(found, _)| found == id)
+            .map(|(_, value)| value.clone())
+            .unwrap_or_else(|| panic!("missing {id} in {attributes:?}"))
+    };
+    assert_eq!(find("cen_modality"), AttributeValue::Text("Prepago".into()));
     assert_eq!(
-        attributes[0],
-        (
-            "cen_modality".into(),
-            AttributeValue::Text("Prepago".into())
-        )
+        find("attr_conf_modalidad"),
+        AttributeValue::Text("PLANCONEQUIPOPLANSINEQUIPO".into())
     );
     assert_eq!(
-        attributes[1],
-        (
-            "attr_conf_modalidad".into(),
-            AttributeValue::Text("PLANCONEQUIPOPLANSINEQUIPO".into())
-        )
+        find("attr_conf_tipoproducto"),
+        AttributeValue::Text("ACCESORIOS".into())
     );
+    // Prefix order, not column order: ATTR_CONF_ is scanned before CEN_MODALITY.
+    let ids: Vec<&str> = attributes.iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(
-        attributes[2],
-        (
-            "attr_conf_tipoproducto".into(),
-            AttributeValue::Text("ACCESORIOS".into())
-        )
+        ids,
+        vec![
+            "attr_conf_tipoproducto",
+            "cen_modality",
+            "attr_conf_modalidad"
+        ]
     );
 }

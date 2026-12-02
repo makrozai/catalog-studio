@@ -18,8 +18,11 @@ fn embedded_datasheet_matches_the_python_reference() {
         .map(|offset| body_start + offset)
         .expect("datasheet closing marker");
 
-    // Python compiles with universal newlines, and Git may check the Rust
-    // source out with CRLF: normalize both sides before comparing.
+    // `rustc` normalises CRLF in source literals to LF, while the Python
+    // slice keeps whatever newline style the checkout uses; both sides are
+    // compared as repository text (LF), the same way the master parity test
+    // reads the baseline.
     let python = source[body_start..body_end].replace("\r\n", "\n");
-    assert_eq!(datasheet_html(), python);
+    let embedded = datasheet_html().replace("\r\n", "\n");
+    assert_eq!(embedded, python);
 }

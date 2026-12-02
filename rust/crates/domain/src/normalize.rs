@@ -42,6 +42,16 @@ pub fn is_empty(value: &str) -> bool {
     matches!(normalized.as_str(), "" | "vacio" | "nan")
 }
 
+/// pandas NA conversion only, for sheets the reference reads but never cleans
+/// (`price_master_claroni` and `CATEGORY_SALES`).
+pub fn na_only(raw: &str) -> String {
+    if is_pandas_na(raw) {
+        String::new()
+    } else {
+        raw.to_string()
+    }
+}
+
 /// Applies the NI cleaning pipeline to one cell, in Python's order:
 /// pandas NA conversion, then `fillna('vacio')` for fill columns, then
 /// `\n -> -` and NFKD/ASCII stripping for the five text columns.

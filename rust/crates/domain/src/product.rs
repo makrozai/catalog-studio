@@ -42,6 +42,23 @@ impl ProductRow {
     pub fn has(&self, column: &str) -> bool {
         self.index.contains_key(column)
     }
+
+    /// Updates an existing column or appends a new one, keeping cells aligned
+    /// with `columns`. Used for the derived `CEN_*` columns.
+    pub fn set(&mut self, column: &str, value: impl Into<String>) {
+        match self.index.get(column).copied() {
+            Some(position) => self.cells[position] = value.into(),
+            None => {
+                while self.cells.len() < self.columns.len() {
+                    self.cells.push(String::new());
+                }
+                self.columns.push(column.to_string());
+                self.cells.push(value.into());
+                self.index
+                    .insert(column.to_string(), self.columns.len() - 1);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

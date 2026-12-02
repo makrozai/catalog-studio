@@ -1,13 +1,15 @@
 pub mod attributes;
 pub mod datasheet;
+pub mod master;
 pub mod options;
 pub mod rows;
 
 pub use attributes::{AttributeValue, collect_attributes};
 pub use datasheet::datasheet_html;
+pub use master::{GenerateError, build_master};
 pub use options::{
     OptionEntry, OptionValue, ProductOption, SharedOptionGroup, effective_option_price,
     format_price, phone_options_for_plan, plan_options_for_phone, product_options_for,
     shared_options,
 };
-pub use rows::{dedup_by, derive_category_code};
+pub use rows::{dedup_by, derive_category_code, rows_na_only, rows_normalized};

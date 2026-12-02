@@ -20,78 +20,43 @@ pub enum AttributeValue {
 pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
     let mut attributes = Vec::new();
 
-    for column in &row.columns {
-        if !ni_rules::ATTR_PREFIXES
-            .iter()
-            .any(|p| column.starts_with(p))
-        {
-            continue;
-        }
-        let id = column.to_lowercase();
-        if ni_rules::SKIP_ATTRIBUTES.contains(&id.as_str()) {
-            continue;
-        }
-        if is_empty(row.get(column)) {
-            attributes.push((id, AttributeValue::BareTag));
-            continue;
-        }
-        let mut value = row.get(column).to_string();
-        if matches!(
-            id.as_str(),
-            "cen_modality" | "attr_conf_modalidad" | "attr_conf_tipoproducto"
-        ) {
-            value = value.trim().to_string();
-        }
-        value = map_attr_value(&id, &value);
-        attributes.push((id, AttributeValue::Text(value)));
-    }
-
-    for column in &row.columns {
-        if !ni_rules::CEN_PREFIXES.iter().any(|p| column.starts_with(p)) {
-            continue;
-        }
-        let mut id = column.clone();
-        if id == "c_cen_esim_support" {
-            id = "cen_esim_support".to_string();
-        }
-        if ni_rules::SUPPRESSED_CEN.contains(&id.as_str()) {
-            continue;
-        }
-        if is_empty(row.get(column)) {
-            attributes.push((id, AttributeValue::BareTag));
-            continue;
-        }
-        let value = row.get(column);
-        if ni_rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
-            attributes.push((id, AttributeValue::List(split_list(value))));
-        } else if ni_rules::BOOLEAN_ATTRIBUTES.contains(&id.as_str()) {
-            attributes.push((id, AttributeValue::Bool(is_yes(value))));
-        } else {
-            attributes.push((id, AttributeValue::Text(value.to_string())));
-        }
-    }
-
-    for column in &row.columns {
-        if !ni_rules::DESCRIPCION_PREFIXES
-            .iter()
-            .any(|p| column.starts_with(p))
-        {
-            continue;
-        }
-        let id = column.to_lowercase();
-        if is_empty(row.get(column)) {
-            attributes.push((id, AttributeValue::BareTag));
-        } else {
-            attributes.push((id, AttributeValue::Text(row.get(column).to_string())));
-        }
-    }
-
-    for prefix_group in [ni_rules::PLAN_PREFIXES, ni_rules::HOGAR_PREFIXES] {
+    for prefix in ni_rules::ATTR_PREFIXES {
         for column in &row.columns {
-            if !prefix_group.iter().any(|p| column.starts_with(p)) {
+            if !column.starts_with(prefix) {
                 continue;
             }
             let id = column.to_lowercase();
+            if ni_rules::SKIP_ATTRIBUTES.contains(&id.as_str()) {
+                continue;
+            }
+            if is_empty(row.get(column)) {
+                attributes.push((id, AttributeValue::BareTag));
+                continue;
+            }
+            let mut value = row.get(column).to_string();
+            if matches!(
+                id.as_str(),
+                "cen_modality" | "attr_conf_modalidad" | "attr_conf_tipoproducto"
+            ) {
+                value = value.trim().to_string();
+            }
+            value = map_attr_value(&id, &value);
+            attributes.push((id, AttributeValue::Text(value)));
+        }
+    }
+
+    for prefix in ni_rules::CEN_PREFIXES {
+        for column in &row.columns {
+            if !column.starts_with(prefix) {
+                continue;
+            }
+            let mut id = column.clone();
+            if id == "c_cen_esim_support" {
+                id = "cen_esim_support".to_string();
+            }
+            if ni_rules::SUPPRESSED_CEN.contains(&id.as_str()) {
+                continue;
+            }
             if is_empty(row.get(column)) {
                 attributes.push((id, AttributeValue::BareTag));
                 continue;
@@ -99,8 +64,45 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
             let value = row.get(column);
             if ni_rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
                 attributes.push((id, AttributeValue::List(split_list(value))));
+            } else if ni_rules::BOOLEAN_ATTRIBUTES.contains(&id.as_str()) {
+                attributes.push((id, AttributeValue::Bool(is_yes(value))));
             } else {
                 attributes.push((id, AttributeValue::Text(value.to_string())));
+            }
+        }
+    }
+
+    for prefix in ni_rules::DESCRIPCION_PREFIXES {
+        for column in &row.columns {
+            if !column.starts_with(prefix) {
+                continue;
+            }
+            let id = column.to_lowercase();
+            if is_empty(row.get(column)) {
+                attributes.push((id, AttributeValue::BareTag));
+            } else {
+                attributes.push((id, AttributeValue::Text(row.get(column).to_string())));
+            }
+        }
+    }
+
+    for prefix_group in [ni_rules::PLAN_PREFIXES, ni_rules::HOGAR_PREFIXES] {
+        for prefix in prefix_group {
+            for column in &row.columns {
+                if !column.starts_with(prefix) {
+                    continue;
+                }
+                let id = column.to_lowercase();
+                if is_empty(row.get(column)) {
+                    attributes.push((id, AttributeValue::BareTag));
+                    continue;
+                }
+                let value = row.get(column);
+                if ni_rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
+                    attributes.push((id, AttributeValue::List(split_list(value))));
+                } else {
+                    attributes.push((id, AttributeValue::Text(value.to_string())));
+                }
             }
         }
     }

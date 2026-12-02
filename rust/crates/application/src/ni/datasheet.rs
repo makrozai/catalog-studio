@@ -1,12 +1,10 @@
 //! Datasheet HTML emitted as the always-present `cenDataSheet` custom attribute.
 //!
-//! Extracted verbatim from `NI/ni_core_master_sales.py` (`datasheet_html`); the
-//! test in `datasheet_tests.rs` re-extracts the Python string and asserts equality,
-//! so this constant cannot drift from the reference implementation.
+//! Extracted verbatim from `NI/ni_core_master_sales.py` (`datasheet_html`), keeping
+//! that file's line endings; `datasheet_tests.rs` re-extracts the Python literal and
+//! asserts byte equality, so this constant cannot drift from the reference.
 
-/// The constant as stored in this source file. Git may check the file out with
-/// CRLF endings, which would leak into the literal, so always emit
-/// [`datasheet_html`] instead of this raw value.
+/// Re-extracted from the Python source on every run of the datasheet test.
 pub const DATASHEET_HTML_RAW: &str = r#"<style type="text/css">
     .data-sheet-container {
         display: grid;
@@ -280,7 +278,9 @@ pub const DATASHEET_HTML_RAW: &str = r#"<style type="text/css">
     </div>
 </div>"#;
 
-/// The datasheet HTML with normalized line endings, ready to embed.
-pub fn datasheet_html() -> String {
-    DATASHEET_HTML_RAW.replace("\r\n", "\n")
+/// The datasheet HTML exactly as the reference emits it, including line endings:
+/// the Python source and this file share the repository's newline settings, so
+/// generated XML and the frozen baseline agree.
+pub fn datasheet_html() -> &'static str {
+    DATASHEET_HTML_RAW
 }

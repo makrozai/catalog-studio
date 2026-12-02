@@ -1,5 +1,39 @@
-use catalog_domain::ProductRow;
+use catalog_domain::{ProductRow, Worksheet, normalize_row};
 use std::collections::HashSet;
+
+/// Rows of a sheet with the full NI cleaning pipeline applied, as the
+/// reference does for the equipment, plan, and relation sheets.
+pub fn rows_normalized(sheet: &Worksheet) -> Vec<ProductRow> {
+    let headers = sheet.header();
+    sheet
+        .rows
+        .iter()
+        .skip(1)
+        .map(|cells| {
+            let normalized = normalize_row(&headers, cells);
+            ProductRow::from_cells(&headers, &normalized)
+        })
+        .collect()
+}
+
+/// Rows of a sheet with only the pandas NA conversion applied. The reference
+/// never runs its cleaning loop over `CATEGORY_SALES`, so its `NAME` and
+/// `DESCRIPTION` keep newlines and diacritics.
+pub fn rows_na_only(sheet: &Worksheet) -> Vec<ProductRow> {
+    let headers = sheet.header();
+    sheet
+        .rows
+        .iter()
+        .skip(1)
+        .map(|cells| {
+            let values: Vec<String> = cells
+                .iter()
+                .map(|cell| catalog_domain::na_only(cell.as_str()))
+                .collect();
+            ProductRow::from_cells(&headers, &values)
+        })
+        .collect()
+}
 
 /// Keeps the first row per `key` value and returns the dropped values sorted,
 /// mirroring `sin_duplicados` at `NI/ni_core_cabecera_master_sales.py:123-129`.

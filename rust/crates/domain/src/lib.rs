@@ -12,7 +12,7 @@ pub mod xml;
 pub use compare::{AllowedDifference, ComparisonReport, DifferenceKind};
 pub use country::Country;
 pub use findings::{Severity, ValidationFinding, ValidationReport};
-pub use normalize::{FILL_COLUMNS, is_empty, normalize_cell, normalize_row};
+pub use normalize::{FILL_COLUMNS, is_empty, na_only, normalize_cell, normalize_row};
 pub use product::ProductRow;
 pub use read::ReadError;
 pub use run::ArtifactManifest;
