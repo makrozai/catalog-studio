@@ -79,6 +79,14 @@ pub fn canonicalize(xml: &str) -> Result<CanonicalDocument, CanonicalError> {
                     current.text.push_str(&decoded);
                 }
             }
+            Event::GeneralRef(reference) => {
+                // quick-xml 0.42 emits entity references as their own event,
+                // so `&lt;` never arrives inside a Text event.
+                let value = resolve_reference(&reference);
+                if let Some(current) = stack.last_mut() {
+                    current.text.push_str(&value);
+                }
+            }
             Event::CData(text) => {
                 if let Some(current) = stack.last_mut() {
                     current.text.push_str(text.as_ref());
@@ -86,7 +94,6 @@ pub fn canonicalize(xml: &str) -> Result<CanonicalDocument, CanonicalError> {
             }
             Event::Comment(_) | Event::PI(_) | Event::Decl(_) | Event::DocType(_) => {}
             Event::Eof => break,
-            _ => {}
         }
     }
 
@@ -124,6 +131,30 @@ fn attach(node: CanonicalNode, stack: &mut [CanonicalNode], roots: &mut Vec<Cano
     } else {
         roots.push(node);
     }
+}
+
+/// Resolves `Event::GeneralRef` payloads: the event carries the reference
+/// body without `&` and `;` (`amp`, `#60`, `x1F`).
+fn resolve_reference(reference: &str) -> String {
+    match reference {
+        "amp" => "&".to_string(),
+        "lt" => "<".to_string(),
+        "gt" => ">".to_string(),
+        "quot" => "\"".to_string(),
+        "apos" => "'".to_string(),
+        numeric if numeric.starts_with('#') => decode_numeric(&numeric[1..]),
+        other => format!("&{other};"),
+    }
+}
+
+fn decode_numeric(body: &str) -> String {
+    let code = match body.strip_prefix('x') {
+        Some(hex) => u32::from_str_radix(hex, 16).ok(),
+        None => body.parse::<u32>().ok(),
+    };
+    code.and_then(char::from_u32)
+        .map(String::from)
+        .unwrap_or_else(|| format!("&#{body};"))
 }
 
 /// Depth-first comparison producing one [`AllowedDifference`] per divergence.
