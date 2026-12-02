@@ -45,7 +45,10 @@ export component MainWindow inherits MaterialWindow {
 
     in-out property <bool> show_about: false;
 
-    width: 720px;
+    // Six navigation tabs (the five approved views plus Result) need more
+    // room than the spike's five: at 720px Deletion was clipped, and 880px
+    // still overflowed the viewport's 816px of content width.
+    width: 960px;
     height: 720px;
     background: BrandColors.background;
     default-font-family: BrandFonts.body;
