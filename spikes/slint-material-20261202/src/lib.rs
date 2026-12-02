@@ -1,10 +1,18 @@
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
+use slint::ComponentHandle;
+use state::View;
+
+pub mod state;
+
 slint::include_modules!();
 
 fn ui() -> MainWindow {
-    MainWindow::new().unwrap()
+    let ui = MainWindow::new().unwrap();
+    ui.global::<Navigation>()
+        .set_current_view(View::Generate.as_str().into());
+    ui
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen(start))]

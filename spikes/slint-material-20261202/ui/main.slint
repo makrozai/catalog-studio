@@ -1,9 +1,13 @@
-import { FilledButton, MaterialWindow } from "@material";
-import { VerticalBox } from "std-widgets.slint";
+import { FilledButton, MaterialWindow, TextButton } from "@material";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
 import { AboutPanel } from "about.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
 
 export { MaterialWindowAdapter } from "@material";
+
+export global Navigation {
+    in-out property <string> current_view: "Generate";
+}
 
 export component MainWindow inherits MaterialWindow {
     in-out property <bool> show_about: false;
@@ -38,6 +42,38 @@ export component MainWindow inherits MaterialWindow {
             color: BrandColors.action;
             font-family: BrandFonts.body;
             font-size: 16px;
+        }
+
+        HorizontalBox {
+            spacing: 8px;
+
+            TextButton {
+                text: "Generate";
+                clicked => { Navigation.current_view = "Generate"; }
+            }
+            TextButton {
+                text: "Merge";
+                clicked => { Navigation.current_view = "Merge"; }
+            }
+            TextButton {
+                text: "Catalog";
+                clicked => { Navigation.current_view = "Catalog"; }
+            }
+            TextButton {
+                text: "Templates";
+                clicked => { Navigation.current_view = "Templates"; }
+            }
+            TextButton {
+                text: "Deletion";
+                clicked => { Navigation.current_view = "Deletion"; }
+            }
+        }
+
+        Text {
+            text: "View: \{Navigation.current_view}";
+            color: BrandColors.text;
+            font-family: BrandFonts.mono;
+            font-size: 15px;
         }
 
         FilledButton {
