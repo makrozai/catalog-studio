@@ -261,6 +261,9 @@ def verify_manifest(manifest_path: Path) -> None:
     if not manifest_path.exists():
         raise FileNotFoundError(manifest_path)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema") == "fixture-directory-manifest/v1":
+        verify_directory_manifest(manifest_path)
+        return
     if manifest.get("schema") != "fixture-manifest/v1":
         raise ValueError(f"unsupported manifest schema: {manifest.get('schema')}")
     for entry in manifest.get("files", []):
@@ -423,21 +426,30 @@ def write_directory_manifest(
     country: str,
     source_path: str,
     artifact_kind: str,
+    artifact_kinds: dict[str, str] | None = None,
 ) -> None:
     if not directory.exists():
         raise FileNotFoundError(directory)
+    artifact_kinds = artifact_kinds or {}
     manifest_resolved = manifest_path.resolve()
     files = []
+    relative_paths = set()
     for path in sorted(item for item in directory.rglob("*") if item.is_file()):
         if path.resolve() == manifest_resolved:
             continue
+        relative_path = path.relative_to(directory).as_posix()
+        relative_paths.add(relative_path)
         files.append(
             {
-                "path": path.relative_to(directory).as_posix(),
+                "path": relative_path,
+                "artifact_kind": artifact_kinds.get(relative_path, artifact_kind),
                 "bytes": path.stat().st_size,
                 "sha256": _sha256_file(path),
             }
         )
+    unknown_kinds = set(artifact_kinds) - relative_paths
+    if unknown_kinds:
+        raise ValueError(f"artifact kind references missing files: {sorted(unknown_kinds)}")
     payload = {
         "schema": "fixture-directory-manifest/v1",
         "country": country,

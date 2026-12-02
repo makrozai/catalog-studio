@@ -160,6 +160,50 @@ class CaptureSheetFixtureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capture_sheet_fixture.verify_directory_manifest(manifest_path)
 
+    def test_directory_manifest_records_per_file_kinds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "clean.xml").write_bytes(b"<clean/>")
+            (directory / "merged.xml").write_bytes(b"<merged/>")
+            manifest_path = directory / "manifest.json"
+
+            capture_sheet_fixture.write_directory_manifest(
+                directory=directory,
+                manifest_path=manifest_path,
+                country="NI",
+                source_path="salida_ni",
+                artifact_kind="mixed",
+                artifact_kinds={
+                    "clean.xml": "generated-clean",
+                    "merged.xml": "generated-merged",
+                },
+            )
+
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            kinds = {entry["path"]: entry["artifact_kind"] for entry in manifest["files"]}
+            self.assertEqual(
+                kinds,
+                {
+                    "clean.xml": "generated-clean",
+                    "merged.xml": "generated-merged",
+                },
+            )
+
+    def test_verify_manifest_accepts_directory_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "baseline.xml").write_bytes(b"<catalog/>")
+            manifest_path = directory / "manifest.json"
+            capture_sheet_fixture.write_directory_manifest(
+                directory=directory,
+                manifest_path=manifest_path,
+                country="HN",
+                source_path="salida_hn",
+                artifact_kind="generated-clean",
+            )
+
+            capture_sheet_fixture.verify_manifest(manifest_path)
+
     @staticmethod
     def _write_minimal_xlsx(path, sheets):
         content_types = """<?xml version="1.0" encoding="UTF-8"?>
