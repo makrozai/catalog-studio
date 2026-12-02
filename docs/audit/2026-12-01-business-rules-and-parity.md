@@ -83,6 +83,8 @@ Sources: `NI/ni_staging_merge.py:111-178,214-340`.
 
 **Approved future extension:** NI, GT, and HN all expose clean and merge flows. Merge review supports global/entity/attribute approval and rejection. Approving everything must reproduce the current merge result. Manual decisions require a traceable decision report and are a deliberate output variant.
 
+**Approved NI extension:** generate NI price books and inventory from Sheet-covered products only. Merge with the current baseline updates Sheet-covered values, adds new Sheet products, and preserves baseline products not covered by the Sheet. Master/sales behavior is unchanged. Stock policy: clean generation does not invent stock when `ATTR_LIMITE_INVENTARIO` is empty; merge preserves baseline allocation until the Sheet provides a stock value and updates it when present.
+
 ### HN
 
 | Concern | Current behavior |

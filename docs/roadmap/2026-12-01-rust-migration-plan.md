@@ -83,11 +83,14 @@ Every stage produces a small reviewable work unit with its tests and documentati
 - Port shared product/category transformations and NI category derivation.
 - Preserve exact shared options, NIO currency, PRLN 60.00, and the separate 666.00 plan-option policy.
 - Preserve duplicate handling, category paths, empty values, image conventions, and warning consequences.
+- Implement NI price books and inventory as separate optional artifacts from Sheet-covered products only; do not include baseline-only products in clean generation.
+- Never invent inventory allocation when Sheet stock is empty; record a structured finding and leave clean generation without an invented value.
 - Implement raw artifact manifest and clean result UI.
 
 ### Exit gate
 
-- Exactly two clean importable XML files are produced: `NI-cargaX-master.xml` and `NI-cargaX-sales.xml`.
+- Exactly two clean catalog XML files are produced: `NI-cargaX-master.xml` and `NI-cargaX-sales.xml`.
+- NI price books/inventory, when enabled, contain only Sheet-covered products and match the approved NI auxiliary baseline/mapping; absent stock values are not invented.
 - Raw master/sales match the approved NI baseline using the XML equivalence contract.
 - Validation findings and output consequences match the baseline.
 - No staging attribute appears through the clean path.
@@ -109,6 +112,7 @@ Every stage produces a small reviewable work unit with its tests and documentati
 
 - Exactly two merged importable XML files are produced: `NI-<fecha>-master.xml` and `NI-<fecha>-sales.xml`; auxiliary reports are not BM imports.
 - Approve-all merged master/sales match the approved current NI merge baseline.
+- Merged price books/inventory update Sheet-covered values, add new Sheet products, preserve baseline-only records, and preserve baseline stock when the Sheet stock is empty.
 - Entity and attribute decisions, overrides, and pending behavior match expected fixtures.
 - No pending change is silently applied.
 - Decision reports explain every output difference.

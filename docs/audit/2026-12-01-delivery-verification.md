@@ -18,6 +18,7 @@ Final user approval of the design is still required before scaffolding, installi
 | S6 — Separate clean and staging merge flows | PASS (design) | Independent clean/merge use cases for every country, global/entity/attribute review and decision reports |
 | S7 — All Rust with per-stage behavior preservation | PASS (design + baseline) | Staged all-Rust strategy; HN/NI baseline generation and comparisons; 27/27 NI tests; no production Python dependency in the target |
 | S8 — Unified local XLSX and downloadable templates | PASS (design) | Canonical four-tab contract, GT unification, per-country synthetic valid template round-trip requirement |
+| S9 — NI pricebooks/inventory from Sheet with merge update/add/preserve and non-fabricated stock | PASS (design + baseline) | Five provided NI XMLs analyzed; IDs/coverage/anomalies documented; stock policy approved |
 
 “PASS (design)” means the requirement is specified with acceptance evidence, not implemented.
 
@@ -35,7 +36,7 @@ Final user approval of the design is still required before scaffolding, installi
 
 - Root/NI/HN/current historical documents read back after editing.
 - Audit/design/roadmap read back after editing.
-- Markdown files checked: **9** at the time of this verification.
+- Markdown files checked: **10** at the time of this verification.
 - Broken relative Markdown links: **0**.
 - `git diff --check`: no whitespace errors; only Git LF/CRLF warnings.
 - No application source was changed by the audit except the previously committed NI PRLN correction.
@@ -46,6 +47,7 @@ Final user approval of the design is still required before scaffolding, installi
 - Final user approval of the design.
 - Local canonical XLSX snapshots and complete run manifests for all fixtures.
 - GT baseline and legacy `FOLDER` resolution.
+- NI price-selection mapping and approval of the two inverse-price baseline cases.
 - Demandware XSD sources/version validation.
 - GT and HN merge approve-all baselines (new behavior, not preservation of an existing merge implementation).
 - macOS build/signing/notarization and runtime verification.

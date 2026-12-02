@@ -22,6 +22,7 @@ Generadores de archivos de carga para catálogos, categorías, precios e inventa
 | [Plan de migración](docs/roadmap/2026-12-01-rust-migration-plan.md) | Etapas con gates de aceptación y comparación |
 | [Limpieza propuesta](docs/audit/2026-12-01-repository-cleanup.md) | Orden, ignore rules y política de artifacts sin borrado destructivo |
 | [Verificación de baselines HN/NI](docs/audit/2026-12-01-baseline-verification.md) | Generación actual, hashes, valores, diferencias y limitaciones |
+| [Baseline NI pricebooks/inventario](docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md) | IDs, cobertura, anomalies y política de stock aprobada |
 | [Verificación de entrega](docs/audit/2026-12-01-delivery-verification.md) | Veredicto por spec, checks realizados y pendientes |
 | [Specs de la iniciativa](odd/tasks/project-audit-rust-migration.md) | Requisitos aprobados, decisiones y seguimiento |
 | [Contexto NI](NI/CONTEXT.md) | Instalación, ejecución y merge actual de NI |

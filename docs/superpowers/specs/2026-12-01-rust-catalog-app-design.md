@@ -31,9 +31,17 @@ Each selected flow produces **exactly two importable XML files**, with the curre
 | Clean generation | `NI-cargaX-master.xml`, `NI-cargaX-sales.xml` |
 | Staging merge | `NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml` |
 
-There is no NI pricebook or inventory XML. Validation reports, run manifests, logs, and merge-decision reports are auxiliary non-XML artifacts and are not intended for Business Manager import. Running both flows creates two separate bundles, not a four-XML delivery.
+The table above defines the **catalog** contract. NI price books and inventory are **separate optional artifacts**, not additional catalog XML and not part of the two-file master/sales contract. Validation reports, run manifests, logs, and merge-decision reports are auxiliary non-XML artifacts and are not intended for Business Manager import. Running both flows creates separate bundles, never a combined catalog XML.
 
-Clean output matches the current clean generator. Approve-all merge output matches the current merge. Only a changed input snapshot or an explicit manual merge decision can intentionally change business content.
+Approved NI extension:
+
+- Clean NI price books/inventory include only products present in the Sheet.
+- Merge starts from the user's current baseline and updates values for products covered by the Sheet.
+- Merge adds Sheet products missing from the baseline.
+- Baseline products not covered by the Sheet are preserved.
+- Master and sales behavior remains unchanged.
+
+Clean output matches the current clean generator. Approve-all merge output matches the current merge. Only a changed input snapshot or an explicit manual merge decision can intentionally change catalog business content.
 
 ## Non-goals
 
@@ -88,6 +96,8 @@ Build explicit domain/application boundaries, keep Python as a reference oracle 
 | Merge review | Global, product/category, and attribute-level approval/rejection with overrides and counters |
 | Migration | Staged rewrite with XML parity at every stage |
 | Image settings | Per-run for every country: internal by default; optional external with URLs and explicit verification settings |
+| NI pricebooks/inventory | Separate optional artifacts: clean covers Sheet products only; merge updates/adds Sheet-covered records and preserves baseline-only records |
+| NI stock | Never invent stock in clean generation when the Sheet is empty; merge preserves baseline allocation until the Sheet provides a value |
 
 ## Architecture
 
@@ -148,7 +158,7 @@ A country adapter provides:
 - Catalog IDs, currency, payment terms, image mode, shared-option constants, output descriptors.
 - Required tabs, columns, value normalization, and validation rules.
 - Product/category transformation policies.
-- Additional artifact generators such as HN pricebooks, inventory, PhonePricingMatrix, and deletion.
+- Additional artifact generators such as NI/HN pricebooks, inventory, HN PhonePricingMatrix, and sales deletion.
 - Merge-policy configuration and country-specific rules.
 
 Use small interfaces only for behavior that truly varies. Shared XML construction, merge traversal, validation reporting, and comparison logic stay in common modules. Do not create one crate per country or a large trait full of pass-through methods.
@@ -326,6 +336,7 @@ These are deliberately not presented as user approvals:
 - Final legacy retirement and repository reorganization after parity.
 - Slint/Material compatible dependency versions and native packaging details.
 - Expected approve-all merge baselines for HN and GT, which have no current merge implementation.
+- NI price-selection mapping by product type and explicit treatment of the two inverse-price baseline cases; these must be approved during the NI pricebook slice.
 
 ## Builder-check decisions resolved
 
