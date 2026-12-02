@@ -2,8 +2,10 @@ import { FilledButton, MaterialWindow, TextButton } from "@material";
 import { HorizontalBox, VerticalBox } from "std-widgets.slint";
 import { AboutPanel } from "about.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
+import { GenerateFlow } from "generate.slint";
 
 export { MaterialWindowAdapter } from "@material";
+export { GenerateState } from "generate.slint";
 
 export global Navigation {
     in-out property <string> current_view: "Generate";
@@ -69,12 +71,7 @@ export component MainWindow inherits MaterialWindow {
             }
         }
 
-        Text {
-            text: "View: \{Navigation.current_view}";
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 15px;
-        }
+        if Navigation.current_view == "Generate" : GenerateFlow {}
 
         FilledButton {
             text: root.show_about ? "Cerrar acerca de" : "Acerca de";

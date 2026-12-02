@@ -1,17 +1,96 @@
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
+use generate::xlsx_filter;
 use slint::ComponentHandle;
-use state::View;
+use state::{transition, RunEvent, RunState, View};
 
+pub mod generate;
 pub mod state;
 
 slint::include_modules!();
+
+fn run_state_from_label(value: &str) -> Option<RunState> {
+    match value {
+        "Idle" => Some(RunState::Idle),
+        "Inspecting" => Some(RunState::Inspecting),
+        "ValidationReady" => Some(RunState::ValidationReady),
+        "Generating" => Some(RunState::Generating),
+        "Completed" => Some(RunState::Completed),
+        "Failed" => Some(RunState::Failed),
+        _ => None,
+    }
+}
+
+fn run_state_label(state: RunState) -> &'static str {
+    match state {
+        RunState::Idle => "Idle",
+        RunState::Inspecting => "Inspecting",
+        RunState::ValidationReady => "ValidationReady",
+        RunState::Generating => "Generating",
+        RunState::Completed => "Completed",
+        RunState::Failed => "Failed",
+    }
+}
+
+fn register_generate_callbacks(ui: &MainWindow) {
+    let (filter_name, filter_extensions) = xlsx_filter();
+    let weak = ui.as_weak();
+    ui.global::<GenerateState>().on_select_workbook(move || {
+        let selection = rfd::FileDialog::new()
+            .add_filter(filter_name, filter_extensions)
+            .pick_file();
+
+        if let Some(path) = selection {
+            if let Some(ui) = weak.upgrade() {
+                let state = ui.global::<GenerateState>();
+                state.set_selected_workbook(path.to_string_lossy().into_owned().into());
+                state.set_run_state("Inspecting".into());
+                state.set_summary_tabs(0);
+                state.set_summary_products(0);
+                state.set_summary_warnings(0);
+            }
+        }
+    });
+
+    let weak = ui.as_weak();
+    ui.global::<GenerateState>().on_cancel_run(move || {
+        let next = weak.upgrade().and_then(|ui| {
+            let state = ui.global::<GenerateState>();
+            let current = run_state_from_label(state.get_run_state().as_str())?;
+            transition(current, RunEvent::Cancel).ok()
+        });
+
+        if let (Some(ui), Some(next)) = (weak.upgrade(), next) {
+            let state = ui.global::<GenerateState>();
+            state.set_run_state(run_state_label(next).into());
+            state.set_selected_workbook("".into());
+            state.set_summary_tabs(0);
+            state.set_summary_products(0);
+            state.set_summary_warnings(0);
+        }
+    });
+
+    let weak = ui.as_weak();
+    ui.global::<GenerateState>().on_confirm_run(move || {
+        let next = weak.upgrade().and_then(|ui| {
+            let state = ui.global::<GenerateState>();
+            let current = run_state_from_label(state.get_run_state().as_str())?;
+            transition(current, RunEvent::ConfirmGenerate).ok()
+        });
+
+        if let (Some(ui), Some(next)) = (weak.upgrade(), next) {
+            ui.global::<GenerateState>()
+                .set_run_state(run_state_label(next).into());
+        }
+    });
+}
 
 fn ui() -> MainWindow {
     let ui = MainWindow::new().unwrap();
     ui.global::<Navigation>()
         .set_current_view(View::Generate.as_str().into());
+    register_generate_callbacks(&ui);
     ui
 }
 

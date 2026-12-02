@@ -13,6 +13,7 @@ path = "src/main.rs"
 name = "makrozai_catalog_spike"
 
 [dependencies]
+rfd = "0.18.0"
 slint = { version = "1.19" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
