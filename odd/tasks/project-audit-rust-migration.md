@@ -1,0 +1,119 @@
+# Project audit and Rust migration
+
+Objective: audit and document the current project, align specs with observed behavior, and design a staged all-Rust, multi-country desktop application without losing current XML behavior.
+Branch: feat/ni-sheet-staging-merge | Baseline: 9ebb65f | Delivery: ask-on-risk | Verification: source-backed structural review, documentation readback, and per-stage Python/Rust XML parity gates.
+
+## Specs
+
+S1. Perform a complete project audit and documentation pass: "ok ahora necesito que hagas una auditoria completa de este proyecto. porque tenemos creo mucha logica regada y desperdicieda tambien no esta limpio el repositorio. quiero que documentes todo completamente.estemos alineado con specs."
+
+S2. Produce an improvement plan for project organization, documentation, and future work: "y en base a tu auditoria a que hacer un plan de mejora del proyecto, orden, doc, trabajo, a futuro incluiremos mas paises asi que debemos estar adaptados a eso."
+
+S3. Target an application that supports the existing countries and their required outputs: "el objetivo, crear una interfaz en rust, como un app en donde primero eligamos el pais que queremos trabajar, ni gt hn, por ahora pon los paises que ya trabajamos."
+
+S4. Provide local document input, processing visibility, useful validation, output delivery, and a catalog validation UI: "nos permita primero introducir el sheet el enlace o si es posible en documento que seria mejor, y que genere los xml necesarios. que me diga en la interfaz la informacion encesaria como errores que tiene el sheet que datos faltan, que se vea que carga el archivo correcto y que se esta procesando. al finalizar que entregue los xml y que me diga si hay algunos errores que sucedan. tambien quisiera ver en ui el xml que genero pero ordenado tipo el producto con sus valores, ver el catalogo para validar mas que todo la data."
+
+Approved validation gate: "deberia generar todo como ahora, sin embargo debemos agregar una etapa intermedia en la cual motremos al usuario los errores que existen, falta de informacion capas a ciertos productos o categorias, data faltante o mal puesta en el excel y darle la opcion de cancelar el proceso de generado para que lo vuelva a subir corregido o generar de todas formas". Inspection does not generate XML; the user can cancel to correct/reupload or explicitly continue with current output behavior.
+
+S5. Research an existing UI library/design system and visual direction: "quiero que en ui uses un design system como este https://ui.eindev.ir/ o parecido." and "me gustaria una elegante limpia minimalista y sobre todo moderna con animaciones que se vea fluido"; later clarified as "a ui primero busca una libreria o design system que podamos usar similar o mejor para el tipo de interfaz que quiero. asi no reaces todo."
+
+Approved native UI and branding: "prefiero nativo, hagamoslo asi nativo usemos material design si es posible. componentes modernos. y utilicemos mi logo en el app y mi paleta de colores de mi marca \"C:\\Users\\marco\\OneDrive\\Pictures\\makrozai - marca\" tiene que ser modo noche. esa es la ruta entrevistame si es necesario". Use native Slint + Material Design, dark mode, the user's logo, and the verified brand palette #fffaca, #eb99ff, #b342e8, #5e1d89, #250d3a.
+
+Approved typography: Outfit for headings/brand, Work Sans for UI/body/tables, and JetBrains Mono only for technical IDs and XML. Initial scale: Outfit SemiBold 28-32px main titles, Outfit Medium 20-24px section titles, Work Sans Regular 16px body, Work Sans Medium 14px buttons/labels, Work Sans Regular 14px dense tables, JetBrains Mono Regular 13-14px technical content. Bundle the fonts and their SIL OFL licenses with the app.
+
+S6. Keep raw generation and staging merge as separate flows for every country: "en ni hiciste primero la carga normal de xml en un sheet y luego hiciste el merge con la data de staging que te mande, estos son flujos aparte. y quiero que se queden aparte si es posible"; expanded to "para todos los paises, una opcion para generar limpio y en base a eso otra opcion para subir data de staging y que haga el merge con la data de staging. en la ui debe notificar que fusionara tipo para aprobar o denegar merges manualmente o todo".
+
+Provide clean generation for NI/GT/HN and a separate staging-upload/merge flow. Before writing merged XML, show what will be merged and support manual/global approval or rejection. Approving all changes must preserve current merge output behavior; manual decisions are an intentional user-controlled variant and must be represented in the output/report contract.
+
+Approved review granularity: "ambos". Support entity-level review (product/category) with old/new values and nested attribute-level review. Entity actions apply to child attributes, with explicit per-attribute overrides, global actions, and pending/approved/rejected counters. Final confirmation must expose any unresolved changes rather than silently applying them.
+
+S7. Use Rust for the whole new application, including UI, and verify each migration stage without changing current business behavior: "todo rust es mejor" and "quiero que cada etapa evalues y compares para que quede funcional correctamente. ya que el producto actual funciona y las salidas de xml deben sercomo estan ahora. al logica de negocio no se debe perder."
+
+S8. Simplify normal input to a local workbook without Google credentials, and retain the approved separated/staged comparison approach: "para el nuevo proyecto solo sera importante subir el archivo sheet no? dem anera local, ya no generar keys de google o cosas asi. esto para simplificar el proceso., lo que recomiendas de separado comparacion etc todo si esta bien como dices"
+
+Approved GT unification and downloadable templates: "si unifiquemos, deberia ser igual que en hn y ni, que creo que usan ambos el mismo formato gt deberia hacer lo mismo. mantengamos uniformidad y tambien desde el app permitamos descargar una plantilla con data falsa pero ok para poder tomarlo de ejemplo y hacer que mi cliente la llene". GT adopts the same canonical four-tab XLSX format used by HN/NI; verified shared tab names are BASE EQUIPOS_ACC_EQUIPOS HOGAR, PLANES POSTPAGO, price_master_claroni, CATEGORY_SALES. Offer a downloadable per-country template containing synthetic valid data that passes inspection and demonstrates the canonical format; preserve documented country-specific columns/rules.
+
+Assumptions explicitly marked by the parent (not user requirements): the audit/documentation/plan is authorized now, but application implementation is not; repository cleanup is documented rather than executed; no country, file-format, severity-policy, packaging, or UI toolkit decision is final unless recorded as approved.
+
+## Tasks
+
+T1 | S1-S8 | initial delegated explorer + inline validation | DONE | Mapped all country flows, exact NI/HN diffs, current business rules, validation/docs/test gaps, working assets, output baselines, and missing fixtures; material claims were checked against source or bounded read-only summaries.
+T2 | S1-S6 | inline | DONE | Delivered docs/audit/2026-12-01-current-state.md and docs/audit/2026-12-01-business-rules-and-parity.md; both were read back structurally and include evidence, parity rules, and blind spots.
+T3 | S4-S5,S7 | inline primary-source research | DONE | User selected native Slint + Material Design with dark branded UI; official component/theme sources and brand assets were inspected. A future implementation spike must still verify catalog virtualization, file selection, animations, packaging, and version compatibility.
+T4 | S2-S8 | inline interview | DONE | Approved native Slint Material, dark brand theme, typography, local unified XLSX/templates, validation gate, clean/merge flows for all countries, and two-level merge review. Platform packaging is a builder assumption to validate later, not a user promise.
+T5 | S1-S8 | inline | DONE | Delivered docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md after builder check and all six follow-up decisions; final user approval remains a separate gate.
+T6 | S1-S2,S6-S8 | inline | DONE | Added root README, aligned NI/HN/current historical docs, delivered docs/audit/2026-12-01-repository-cleanup.md, and updated the NI historical spec with the PRLN 60 baseline; no assets deleted or moved.
+T7 | S1-S8 | inline verification | DONE | docs/audit/2026-12-01-delivery-verification.md records a verdict per S#, 27/27 tests, baseline comparisons, 9 Markdown files with 0 broken links, and all pending checks. Design is ready to present for user approval.
+T8 | S7 | inline baseline generation | DONE | Generated HN/NI verification outputs; NI four XML files are byte-identical to the previous build, HN all artifacts except sales are byte-identical, and HN sales differs only by three removed categories with identical 228 assignments. Report: docs/audit/2026-12-01-baseline-verification.md; NI tests 27/27 passed.
+
+## Log
+
+L1 (2026-12-01, original audit request verbatim): "ok ahora necesito que hagas una auditoria completa de este proyecto. porque tenemos creo mucha logica regada y desperdicieda tambien no esta limpio el repositorio. quiero que documentes todo completamente.estemos alineado con specs. y en base a tu auditoria a que hacer un plan de mejora del proyecto, orden, doc, trabajo, a futuro incluiremos mas paises asi que debemos estar adaptados a eso. el objetivo, crear una interfaz en rust, como un app en donde primero eligamos el pais que queremos trabajar, ni gt hn, por ahora pon los paises que ya trabajamos. y nos permita primero introducir el sheet el enlace o si es posible en documento que seria mejor, y que genere los xml necesarios. que me diga en la interfaz la informacion encesaria como errores que tiene el sheet que datos faltan, que se vea que carga el archivo correcto y que se esta procesando. al finalizar que entregue los xml y que me diga si hay algunos errores que sucedan. tambien quisiera ver en ui el xml que genero pero ordenado tipo el producto con sus valores, ver el catalogo para validar mas que todo la data. quiero que en ui uses un design system como este https://ui.eindev.ir/ o parecido. si es posible entrevistame, en el caso de la ui es un ejemploi pero me gustaria una elegante limpia minimalista y sobre todo moderna con animaciones que se vea fluido"
+
+L2 (2026-12-01, flow correction verbatim): "algo importante, en ni hiciste primero la carga normal de xml en un sheet y luego hiciste el merge con la data de staging que te mande, estos son flujos aparte. y quiero que se queden aparte si es posible"
+
+L3 (2026-12-01, research/checkpoint request verbatim): "investiga y recomiendame cual es lo mejor, creo que lo mas limpio seria reescribir todo. antes que nada recuerda hacer commit de lo actual para tenerlo guardado"
+
+L4 (2026-12-01, all-Rust/local-workbook decision verbatim): "todo rust es mejor, sin embargo a ui primero busca una libreria o design system que podamos usar similar o mejor para el tipo de interfaz que quiero. asi no reaces todo. quiero que cada etapa evalues y compares para que quede funcional correctamente. ya que el producto actual funciona y las salidas de xml deben sercomo estan ahora. al logica de negocio no se debe perder. pregunta: para el nuevo proyecto solo sera importante subir el archivo sheet no? dem anera local, ya no generar keys de google o cosas asi. esto para simplificar el proceso., lo que recomiendas de separado comparacion etc todo si esta bien como dices"
+
+Evidence: checkpoint commit 9ebb65f preserves the pre-audit source/docs state; generated backups/output artifacts were not committed. Initial architecture exploration found independent NI raw/merge capabilities coupled only by the convenience runner, warning-only validation with successful exits, duplicated NI/HN generator structure, only 27 NI merge/runner-selection tests, stale documentation, and a suspected undefined GT FOLDER variable. These claims require parent spot checks before the final audit.
+
+Decision: the user selected all Rust including UI after evaluating the earlier Rust-core/React alternative. Local XLSX is the normal input and requires no Google keys; exact workbook value/format parity remains a migration risk to test, not an assumption of equivalence.
+
+L5 (2026-12-01, validation-gate decision verbatim): "deberia generar todo como ahora, sin embargo debemos agregar una etapa intermedia en la cual motremos al usuario los errores que existen, falta de informacion capas a ciertos productos o categorias, data faltante o mal puesta en el excel y darle la opcion de cancelar el proceso de generado para que lo vuelva a subir corregido o generar de todas formas"
+
+Decision: add a non-generating inspection/confirmation stage before XML generation. Show workbook, product, category, missing-data, and malformed-data findings; offer cancel-to-correct/reupload and generate-anyway actions. Generation after confirmation preserves current output behavior.
+
+Evidence limitation: the delegated business-rule deep-dive and Rust UI research both returned provider monthly-usage-limit errors. No findings from those failed runs are claimed; the parent continues with bounded direct source reads and official documentation.
+
+UI research evidence (proposal, not yet user-approved): Dioxus + Dioxus Components is the closest all-Rust fit to the shadcn/EinUI direction. Official sources document Rust RSX with HTML/CSS/Tailwind, first-party shadcn/Radix-style primitives, accessible components (sidebar, tabs, dialogs, toast, progress, skeleton), VirtualList for large catalogs, native file dialogs through rfd, and MIT/Apache licensing. Dioxus Motion provides spring/tween animations. Desktop uses Wry/Tao WebView on Windows/macOS/Linux; this is not a native non-WebView renderer. Slint + Material is the fallback if native non-WebView UI is preferred: it has Material components, animated properties and virtualized ListView, but its visual component model is farther from EinUI and its proprietary/GPL licensing options require explicit review. egui and iced offer no comparably complete ready-made design system for this brief. Sources: https://github.com/DioxusLabs/dioxus, https://github.com/DioxusLabs/dioxus-components, https://dioxuslabs.github.io/dioxus-components/, https://slint.dev/, https://material.slint.dev/, https://slint.dev/pricing.html.
+
+L6 (2026-12-01, native UI/branding decision verbatim): "prefiero nativo, hagamoslo asi nativo usemos material design si es posible. componentes modernos. y utilicemos mi logo en el app y mi paleta de colores de mi marca \"C:\\Users\\marco\\OneDrive\\Pictures\\makrozai - marca\" tiene que ser modo noche. esa es la ruta entrevistame si es necesario"
+
+Decision: native Slint + Material Design, not Dioxus/WebView. Slint Material 1.1 requires Slint 1.18+ and provides MaterialSchemes light/dark plus a configurable MaterialPalette. Brand assets were inspected read-only. Palette from the supplied image: #fffaca, #eb99ff, #b342e8, #5e1d89, #250d3a. Preferred vector logo candidate: Recurso 14.svg (#b342e8 on transparency); 6.png is the corresponding raster-on-dark alternative.
+
+Accessibility evidence: on #250d3a, #fffaca has 16.52:1 contrast and #eb99ff has 8.80:1. #b342e8 on #250d3a is 4.06:1, and white on #b342e8 is 4.32:1, so those combinations must not be used for normal-size text requiring 4.5:1. Proposed primary action: #eb99ff background with #250d3a text (8.80:1). #5e1d89 is a subtle surface/accent, not body text on the base. Error/warning/success semantics remain separate from brand colors.
+
+L7 (2026-12-01, typography approval verbatim): "si". Context: the user approved the immediately preceding proposal of Outfit for headings, Work Sans for UI/body, and JetBrains Mono only for IDs/XML, including the proposed scale and bundled OFL licenses.
+
+L8 (2026-12-01, GT workbook unification and template decision verbatim): "si unifiquemos, deberia ser igual que en hn y ni, que creo que usan ambos el mismo formato gt deberia hacer lo mismo. mantengamos uniformidad y tambien desde el app permitamos descargar una plantilla con data falsa pero ok para poder tomarlo de ejemplo y hacer que mi cliente la llene"
+
+Decision: unify GT into the same canonical four-tab XLSX input model as HN/NI. Verified the four tab names match; HN uses positions 3-6 and NI 0-3, so tab name—not position—is the contract. The app will offer a downloadable per-country synthetic valid template. The full column-level schema and genuine country-specific rules remain audit work, not assumptions of complete schema identity.
+
+L9 (2026-12-01, staging merge scope/review decision verbatim): "para todos los paises, una opcion para generar limpio y en base a eso otra opcion para subir data de staging y que haga el merge con la data de staging. en la ui debe notificar que fusionara tipo para aprobar o denegar merges manualmente o todo"
+
+Decision: clean generation and staging merge are explicit separate options for NI, GT, and HN. The merge UI presents a preview and supports individual/global approval or rejection before writing final XML. Approve-all must reproduce current merge behavior; manual selections need a traceable decision report and intentional output variant.
+
+L10 (2026-12-01, merge review granularity decision verbatim): "ambos". Context: the user approved review at both entity level (product/category) and nested attribute level. Entity actions apply to children with per-attribute overrides, global actions, and visible pending/approved/rejected counters.
+
+Audit evidence: NI/HN master files are both 1,100 lines and differ only in PRLN price; category files differ only in NI full-path validation/warnings and small normalization. Archify analyzed 14 Python files with no parse errors and six findings; add_custom_attributes has cyclomatic complexity 49 in GT/HN/NI. Existing tests: 27/27 passing, all NI merge/backup selection. No local XLSX/XLSM/XLS/CSV fixtures or GT baseline XML were found. Current output summaries: NI raw/final master 174 products, raw sales 24 categories/331 assignments, merged sales 31/461; HN master 155 products, sales 32/228, each pricebook 79, inventory 79, PhonePricingMatrix 6. HN DOCX guide was extracted read-only with ZIP/XML because pandoc is unavailable; its historical counts represent another snapshot and must not be treated as current baseline.
+
+Builder check (fresh gentle-ai-explore, completed): five user decisions remain before design approval: authoritative fixture/parity approval ownership, Slint licensing/distribution, release granularity, HN auxiliary-operation scope/ownership, and supported/editable environment presets. No builder implementation should start until these are resolved and the design is approved.
+
+L11 (2026-12-01, parity acceptance-owner decision verbatim): "yo". Context: after clarifying that reference fixtures include input, settings, and expected XML, the user confirmed they have final authority to approve reference snapshots, baselines, and intentional differences. The agent prepares evidence and comparisons; the user approves them.
+
+L12 (2026-12-01, license approval and platform question verbatim): "aprobado. el planm incluye tener un app para windows solamente o podemos exportarlo tambien para mac?"
+
+Decision: use Slint Royalty-free 2.0 with an accessible AboutSlint screen/notices. Initial delivery targets are Windows and macOS. Validation starts on Windows; macOS requires its own build, signing/notarization, and runtime evidence on macOS or a macOS CI runner. Linux is not an initial target.
+
+L13 (2026-12-01, vertical releases and baseline-test authorization verbatim): "ok si haz las pruebas tu, actualmente ya sabes el enlace de hn y ni que hicimos las cargas anteriormente, usalas para comprobar y generar los xml correctos"
+
+Decision: independent vertical-slice releases are approved after their parity gates. The user authorized current-baseline generation/testing using the existing HN and NI Sheets. This does not authorize Rust scaffolding or BM import; HN auxiliary-product scope and environment presets remain design questions.
+
+Baseline verification evidence: HN outputs in salida_hn/verification-20261201-191345 and NI outputs in salida_ni/verification-20261201-191345. NI raw/merged XML are byte-identical to salida_ni/2026-12-01. HN master, both pricebooks, inventory, and PhonePricingMatrix are byte-identical to previous artifacts. HN sales only removes claro-hogar-doble, claro-hogar-triple, and internet-fijo-inalambrico from the previous tree; all 228 assignments and all other content are identical. PRLN verified at 60.00 NIO for NI and 10.00 HNL for HN. Full evidence: docs/audit/2026-12-01-baseline-verification.md.
+
+L14 (2026-12-01, HN auxiliary approval and deletion-scope question verbatim): "si, en cuanto a eliminacion se puede hacer tambien para todos los paises?"
+
+Decision: include optional provisional PhonePricingMatrix and separate guarded sales-deletion generation in the initial app. Generalize sales deletion (categories and assignments) to NI/GT/HN with per-country fixtures and dependency checks. It remains outside clean bundles, requires explicit confirmation, never imports/deletes in BM, and does not include master-product deletion.
+
+L15 (2026-12-01, environment-agnostic requirement verbatim): "no, el app solo debe generar los xml limpios y cuando quiera mergear se mergeara con los archivos que yo le pase, esos archivos son independientes a develop staging o produccion, ya que el formato en cualquiera no cambiara, para todos esos deberia ser igual. el app debe ser agnostico a eso"
+
+Decision: remove environment presets, environment selection, and editable environment configuration from the target design. Clean generation and merge are environment-agnostic; merge uses only the files selected by the user. Remaining compatibility decision: HN's current development external-image URL versus staging/prod internal location needs one explicit canonical choice to achieve that agnosticism.
+
+L16 (2026-12-01, per-run image-configuration decision verbatim): "podemos agregar esa configuracion a todos? que por default este internal como ni, pero external si lo prefiero como en caso de hn y pedir los datos necesarios para que funcione external"
+
+Decision: all countries support per-run image configuration, not environment presets. Internal catalog location `/` is the default. Optional external mode requests HTTP/HTTPS base URL and explicit verification settings. External link generation can be offline; network is needed only for enabled URL existence verification. All six builder-check decisions are now resolved; final design approval is still required before implementation.
+
+Delivery verification: docs/audit/2026-12-01-delivery-verification.md records S1-S8 verdicts and all remaining limitations. Nine Markdown files were checked with zero broken links. git diff --check found no whitespace errors. Local analysis, backup, and output directories are ignored without deletion. Final user design approval is the next gate; no Rust implementation has started.
+
+Next: commit the documentation work unit and request user approval of docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md.

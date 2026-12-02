@@ -4,6 +4,17 @@ Cómo dejar andando la generación de catálogos de **NI** en tu máquina, sin C
 
 ---
 
+## Flujos de negocio independientes
+
+NI tiene dos flujos separados, aunque exista un runner que los encadena:
+
+1. **Generación limpia:** Google Sheet → `NI-cargaX-master.xml` + `NI-cargaX-sales.xml`, sin ningún atributo de staging.
+2. **Merge con staging:** XML generados + backups de staging → XML fusionados y reporte. Se ejecuta con `ni_staging_merge.py` y sus seis rutas de entrada/salida.
+
+Si solo necesitás la carga limpia, los XML crudos son el resultado final. Si necesitás preservar configuraciones de staging, el merge es un paso posterior explícito. `ni_generar.py` es solamente una conveniencia opcional para ejecutar ambos en secuencia; no define una dependencia entre los flujos de negocio.
+
+---
+
 ## Qué cambió respecto a Colab
 
 La versión de GT (los scripts en la raíz del repo) corría en Google Colab: montaba Drive y leía CSVs exportados a mano, con la fecha en el nombre del archivo.
@@ -95,13 +106,13 @@ RUTA_CREDENCIALES = os.path.expanduser("~/.config/gspread/service_account.json")
 
 ---
 
-## Cómo correr (recomendado: todo en un paso)
+## Cómo correr el runner combinado (opcional)
 
 ```bash
 .venv/Scripts/python NI/ni_generar.py [--salida DIR] [--backup-master PATH] [--backup-sales PATH]
 ```
 
-Hace todo automático:
+Encadena la generación limpia y el merge:
 
 1. Crea la carpeta de salida (por defecto `salida_ni/<YYYY-MM-DD>/`).
 2. Corre el generador del master y el de sales (cabecera + script, igual que abajo) con el mismo Python, dentro de esa carpeta. Si alguno falla, corta con código distinto de 0 y muestra el final del error.
@@ -112,7 +123,7 @@ Hace todo automático:
 |---|---|
 | `NI-<fecha>-master.xml` | Master fusionado: **este se importa** en `NI_master_catalog` |
 | `NI-<fecha>-sales.xml` | Sales fusionado: **este se importa** en `NI_catalog_storefront` |
-| `NI-cargaX-master.xml`, `NI-cargaX-sales.xml` | Salida cruda del Sheet, sin merge. Quedan como evidencia; no se importan |
+| `NI-cargaX-master.xml`, `NI-cargaX-sales.xml` | Salida limpia del Sheet, sin merge. Si no necesitás staging, estos son los XML finales; el runner también los conserva como evidencia |
 | `reporte-staging.json` | Detalle del merge (qué se tomó de staging, qué cambia el Sheet) |
 | `generador.log` | Salida completa de los dos generadores (incluye los `AVISO:`) |
 | `LEEME.txt` | Orden de importación y resumen |
@@ -138,6 +149,13 @@ Regla general: **el Sheet gana** en todo lo que genera; staging solo completa lo
 ### CATEGORY_CODE
 
 En la pestaña de equipos el `CATEGORY_CODE` viene vacío: se deriva de `CATEGORIA TELV2` / `SUBCATEGORIA TELV2` / `CATEGORIA TERCER NIVEL` (un `CATEGORY_CODE` con valor se respeta). Las rutas derivadas que no existen en el árbol de `CATEGORY_SALES` no se asignan y se avisan con `AVISO:`; esos productos caen al fallback de staging.
+
+### Precios de opciones compartidas
+
+- `prepagoOptions` / `PRLN` (“Línea Nueva”): **60.00 NIO**, definido en `ni_core_master_sales.py`.
+- Opciones de planes postpago: el valor temporal actual es **666.00 NIO**, configurado aparte en `PRECIO_FIJO_OPCION` dentro de `ni_core_cabecera_master_sales.py`.
+
+Son valores y responsabilidades distintas: el precio PRLN no debe cambiar el precio de las opciones de planes ni viceversa.
 
 ### Avisos conocidos (corrida del 27-nov contra `backup_25-11-26`)
 
@@ -169,7 +187,7 @@ cat NI/ni_core_cabecera_master_sales.py NI/ni_core_master_sales.py | .venv/bin/p
 cat NI/ni_core_cabecera_master_sales.py NI/ni_core_category_sales.py | .venv/bin/python -
 ```
 
-Los scripts escriben el XML en el directorio actual (el prefijo `NI-cargaX` se cambia con la variable `NI_PREFIJO_SALIDA`). Así sale el XML crudo, **sin** el merge de staging; para importar usá `ni_generar.py`.
+Los scripts escriben el XML en el directorio actual (el prefijo `NI-cargaX` se cambia con la variable `NI_PREFIJO_SALIDA`). Así sale el XML limpio, **sin** merge de staging. Si no necesitás staging, importá esos archivos; si necesitás el merge, ejecutá `ni_staging_merge.py` después o usá el runner combinado `ni_generar.py`.
 
 Las imágenes usan `<internal-location base-path="/"/>` (viven dentro del catálogo, `Catalogs/NI_master_catalog/default/<ITEM_CODE>/`), igual que el export de staging; ya no se apunta a un CDN externo.
 

@@ -12,6 +12,11 @@ __pycache__/
 # XML generados por los scripts
 *.xml
 
-# Salidas locales
+# Salidas y artefactos locales
 salida_hn/
+salida_ni/
+backup/
+backup-ni/
+STAGINGSTORE/
+.archify/
 .playwright-mcp/

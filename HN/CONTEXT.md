@@ -10,6 +10,7 @@ Desde una carpeta de salida (los XML se escriben en el directorio actual):
 cat HN/hn_core_cabecera_master_sales.py HN/hn_core_master_sales.py        | .venv/Scripts/python -   # HN-cargaX-master.xml
 cat HN/hn_core_cabecera_master_sales.py HN/hn_core_category_sales.py      | .venv/Scripts/python -   # HN-cargaX-sales.xml
 cat HN/hn_core_cabecera_master_sales.py HN/hn_core_pricebook_inventory.py | .venv/Scripts/python -   # price books + inventario
+cat HN/hn_core_cabecera_master_sales.py HN/hn_core_phone_pricing.py       | .venv/Scripts/python -   # PhonePricingMatrix provisional (opcional)
 ```
 
 Orden de importación en Business Manager (Import & Export):
@@ -17,16 +18,17 @@ Orden de importación en Business Manager (Import & Export):
 2. `HN-cargaX-sales.xml` → catálogo `HN_catalog_storefront`
 3. `HN-cargaX-pricebook-HNL_list_price.xml` y `HN-cargaX-pricebook-HNL_sale_price.xml` → Price Books
 4. `HN-cargaX-inventory.xml` → Inventory (`HN_ecomm_inventory`)
-5. Reindexar búsqueda del sitio HN.
+5. Opcional y solo si no se usa Vlocity: `HN-cargaX-phonepricingmatrix.xml` → Custom Objects `PhonePricingMatrix` (scope del sitio HN)
+6. Reindexar búsqueda del sitio HN.
 
 ## Diferencias con NI
 
 | | NI | HN |
 |---|---|---|
-| Sheet | `12be1y…` | `1zk55tfu…` (las 4 pestañas de datos están en las posiciones 3 a 6) |
+| Sheet | `1rWHw_…` (pestañas 0 a 3) | `1zk55tfu…` (las 4 pestañas de datos están en las posiciones 3 a 6) |
 | Moneda | NIO | HNL |
 | Catálogos | `NI_master_catalog` / `NI_catalog_storefront` | `HN_master_catalog` / `HN_catalog_storefront` |
-| Imágenes | `<internal-location base-path="/"/>` | igual (antes el script emitía `external-location` a un CDN) |
+| Imágenes | `<internal-location base-path="/"/>` | Development: `external-location` a imágenes de staging + verificación URL. Staging/producción: `<internal-location base-path="/"/>` (ver guía DOCX) |
 | Precio de las opciones de plan | 666.00 de prueba | `OFFER_PRICE` de `price_master` |
 | Price books / inventario | se cargaron a mano en BM | se generan: `HNL_list_price`, `HNL_sale_price`, `HN_ecomm_inventory` |
 
@@ -38,9 +40,11 @@ Convención (la misma del export de NI), dentro de `Catalogs/HN_master_catalog/d
 - Un grupo por color (`<variation attribute-id="cen_color">`, carpeta del primer variante de ese color):
   large `_k_1000x1000`, medium `_k_640x480`, small `_k_312x400`.
 
-El script verifica contra `IMAGE_CHECK_BASE_URL` qué archivos existen y solo referencia esos
+En development, el script verifica contra `IMAGE_CHECK_BASE_URL` qué archivos existen y solo referencia esos
 (cache en `HN-imagenes-cache.json`; borrarlo para volver a verificar). Hoy las imágenes de HN
 están subidas en **staging**; en otra instancia hay que subirlas con las mismas rutas.
+
+El código actual de development tiene `IMAGE_EXTERNAL_BASE_URL` con la URL pública de staging. Para staging/producción, la guía DOCX indica cambiarlo a `None` para emitir `<internal-location base-path="/"/>`. No es un comportamiento universal para todas las ejecuciones: depende de la configuración elegida.
 
 ## Reglas de precios (hn_core_pricebook_inventory.py)
 
@@ -56,7 +60,7 @@ los arma con `product.c_dataVlocity`, que el backend llena desde el Custom Objec
 **`PhonePricingMatrix`** (site-scoped). Campos: `ID` (`<SKU>-<tmcode>-<meses>-<flujo>`),
 `TIPO_FLUJO` (PCELN…), `SKU`, `SKUPLAN`, `TERM`, `LISTPRICE`, `OFFERPRICE`, `FINANCED_PRICE`,
 `FINAL_PLAN_PRICE`, `TOTAL_PRICE_EQUIPMENT`. Sin registros para un postpago, el PDP muestra
-"Precio prima L" vacío y el selector de plan vacío. Este repo todavía no genera esos registros.
+"Precio prima L" vacío y el selector de plan vacío. Este repo **sí genera** esos registros con `hn_core_phone_pricing.py` como opción provisional desde `price_master`; la fuente oficial preferida es Vlocity. El campo `FINAL_PLAN_PRICE` está marcado como supuesto y debe validarse con integración.
 
 ## Errores conocidos al importar el master en development
 
