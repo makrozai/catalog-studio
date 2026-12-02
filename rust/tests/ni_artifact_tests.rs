@@ -148,3 +148,65 @@ fn the_inventory_and_price_books_agree_on_which_products_exist() {
     price_ids.sort();
     assert_eq!(inventory_ids, price_ids);
 }
+
+#[test]
+fn no_staging_text_reaches_any_artifact() {
+    for (name, content) in run(Artifacts::Enabled).artifacts {
+        assert!(
+            !content.to_lowercase().contains("staging"),
+            "{name} leaked staging content"
+        );
+    }
+}
+
+#[test]
+fn findings_stay_inside_the_allowed_clean_set() {
+    let allowed = [
+        "ROW_DUPLICATE_ITEM",
+        "CATEGORY_ROW_INVALID",
+        "CATEGORY_PATH_UNMATCHED",
+        "OPTION_PRICE_MISSING",
+        "IMAGE_UNVERIFIED",
+        "INVENTORY_ALLOCATION_ABSENT",
+        "PRICE_NOT_COVERED",
+    ];
+    let codes = run(Artifacts::Enabled).findings.codes();
+    assert!(
+        codes.iter().all(|code| allowed.contains(code)),
+        "unexpected codes: {codes:?}"
+    );
+}
+
+#[test]
+fn the_manifest_still_records_only_the_two_catalog_outputs() {
+    let bundle = run(Artifacts::Enabled);
+    assert_eq!(
+        bundle.manifest.outputs,
+        vec![
+            "NI-cargaX-master.xml".to_string(),
+            "NI-cargaX-sales.xml".to_string()
+        ]
+    );
+}
+
+#[test]
+fn generated_price_books_carry_only_sheet_products() {
+    let bundle = run(Artifacts::Enabled);
+    let sheet_ids: Vec<String> = sheet_product_rows()
+        .iter()
+        .map(|row| row.get("ITEM_CODE").to_string())
+        .collect();
+    assert!(!sheet_ids.is_empty());
+
+    for (name, content) in &bundle.artifacts {
+        if !name.contains("pricebook") {
+            continue;
+        }
+        for id in product_ids_in(content) {
+            assert!(
+                sheet_ids.contains(&id),
+                "{name} contains non-Sheet product {id}"
+            );
+        }
+    }
+}
