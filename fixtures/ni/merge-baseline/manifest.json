@@ -1,0 +1,27 @@
+{
+  "schema": "fixture-directory-manifest/v1",
+  "country": "NI",
+  "source_path": "backup-ni, salida_ni/verification-20261201-191345",
+  "artifact_kind": "merge-baseline",
+  "captured_at": "2026-12-02T23:40:10.202032+00:00",
+  "files": [
+    {
+      "path": "backup_25-11-26_master_NI.xml",
+      "artifact_kind": "merge-input",
+      "bytes": 2725530,
+      "sha256": "f8bc52c3fb6e7c2762c5ea3ddec0b6a84ad3c7a7c8d0d3eee97592e94c0d5e37"
+    },
+    {
+      "path": "backup_25-11-26_storefront_NI.xml",
+      "artifact_kind": "merge-input",
+      "bytes": 65980,
+      "sha256": "6c9c1137ff9bb399d8cdb976d90ed5fc6e41287b0e599630ea23fd0315ac87ed"
+    },
+    {
+      "path": "reporte-staging.json",
+      "artifact_kind": "merge-input",
+      "bytes": 22662,
+      "sha256": "826fe0ede3ab50ca94308035167c4f6a0545a9f2ce7edabc3fd5fd013b01ce76"
+    }
+  ]
+}

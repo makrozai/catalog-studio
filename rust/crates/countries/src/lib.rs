@@ -2,6 +2,7 @@ pub mod canonical;
 pub mod gt;
 pub mod hn;
 pub mod ni;
+pub mod ni_order;
 pub mod ni_rules;
 
 use catalog_domain::{Country, TemplateSheet, TemplateSpec};

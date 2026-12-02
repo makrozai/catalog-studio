@@ -8,6 +8,7 @@ pub mod run;
 pub mod template;
 pub mod workbook;
 pub mod xml;
+pub mod xml_tree;
 
 pub use compare::{AllowedDifference, ComparisonReport, DifferenceKind};
 pub use country::Country;
