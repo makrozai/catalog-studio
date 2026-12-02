@@ -2,6 +2,7 @@
 
 Objective: audit and document the current project, align specs with observed behavior, and design a staged all-Rust, multi-country desktop application without losing current XML behavior.
 Branch: feat/ni-sheet-staging-merge | Baseline: 9ebb65f | Delivery: ask-on-risk | Verification: source-backed structural review, documentation readback, and per-stage Python/Rust XML parity gates.
+Work-unit evidence: f7fba22 holds the complete T1-T8 audit, business-rule inventory, native design, roadmap, cleanup proposal, baseline report, and requirement verification.
 
 ## Specs
 
@@ -116,4 +117,6 @@ Decision: all countries support per-run image configuration, not environment pre
 
 Delivery verification: docs/audit/2026-12-01-delivery-verification.md records S1-S8 verdicts and all remaining limitations. Nine Markdown files were checked with zero broken links. git diff --check found no whitespace errors. Local analysis, backup, and output directories are ignored without deletion. Final user design approval is the next gate; no Rust implementation has started.
 
-Next: commit the documentation work unit and request user approval of docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md.
+Native assessment: f7fba22 assessed medium/under_budget with review_due=false; no native review required. The worktree was clean after that commit. Final user design approval is still pending and is not represented as granted by task checkboxes.
+
+Next: request user approval of docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md.
