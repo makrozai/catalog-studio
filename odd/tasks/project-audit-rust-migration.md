@@ -59,6 +59,8 @@ T12 | S1-S9 | user review gate | DONE | User approved native inline execution fr
 T13 | Stage 0 | inline execution | DONE | Tasks 1-6 verified and accepted by user: 12/12 fixture-tool tests, 27/27 existing NI tests, 5 valid manifests, 0 tracked credential files. Task 7 GT remains explicitly blocked with no fabricated substitute, as recorded in fixtures/gt/STATUS.md.
 T14 | Stage 1 | inline execution | DONE | Executed all 7 spike tasks with TDD, SDD ledger and per-task commits (6f94414..c2b87ef): 21/21 tests plus cargo check, fmt, clippy -D warnings and release build green; Windows process smoke test and UI Automation checks pass; SPIKE-REPORT.md written with versions, commands, screenshots, licenses and blockers.
 T15 | Stage 1 | user review gate | DONE | User accepted spikes/slint-material-20261202/SPIKE-REPORT.md verbatim ("si aceptado"). Stage 2 production work is now open; the Slint license already decided at L12 (Royalty-free 2.0 with an accessible AboutSlint screen) is satisfied by the spike About panel.
+T16 | Stage 2 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage2-rust-foundation.md: 7 TDD tasks covering the rust/ workspace, calamine reading pinned to the accepted fixture headers, country specs, inspection state machine, run directories, NI/HN templates, and canonical XML comparison.
+T17 | Stage 2 | inline execution | PENDING | Execute docs/superpowers/plans/2026-12-02-stage2-rust-foundation.md task-by-task after the user reviews the plan; method already fixed as native inline per L23.
 
 ## Log
 
@@ -179,3 +181,7 @@ L30 (2026-12-02, Stage 1 acceptance verbatim): "si aceptado"
 Decision: SPIKE-REPORT.md is accepted, so the Stage 1 gate closes and Stage 2 production work is authorized. The spike workspace stays throwaway and is not promoted; the production rust/ workspace is created fresh under the approved design. Slint licensing stays as approved at L12 (Royalty-free 2.0 with an accessible AboutSlint screen/notices), which the spike About panel already provides.
 
 Next: plan and execute Stage 2 against docs/roadmap/2026-12-01-rust-migration-plan.md, keeping the NI/HN parity gates and the accepted fixture baselines as the reference.
+
+L31 (2026-12-02, Stage 2 plan): Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage2-rust-foundation.md using the writing-plans skill. Seven TDD tasks: workspace/domain types, calamine reading verified cell-by-cell against fixtures/ni/source/formatted-values.json, country specs with the four canonical tabs and pinned required columns, inspection state machine plus ordered progress events, atomic run directories, NI/HN synthetic templates with committed expected matrices, and quick-xml canonical comparison plus the Stage 2 exit-gate verification report. Layering is domain <- countries <- application <- infrastructure <- root, so application tests use in-memory workbooks and fixture tests live in the root package. GT template generation is explicitly deferred to Stage 6 because GT source files do not exist.
+
+Next: user reviews the Stage 2 plan; execution method stays native inline as approved at L23.
