@@ -58,7 +58,7 @@ rust/
       src/country.rs              # Country
       src/workbook.rs             # Workbook, Worksheet, CellValue, SourceLocation
       src/findings.rs             # Severity, ValidationFinding, ValidationReport
-      src/run.rs                  # RunSpec, ImageSettings, ArtifactManifest
+      src/run.rs                  # ArtifactManifest (RunSpec/ImageSettings arrive with Stage 3)
       src/compare.rs              # ComparisonReport, AllowedDifference, DifferenceKind
     countries/
       Cargo.toml
@@ -283,7 +283,7 @@ Expected: PASS. If `reader_matches_every_displayed_value_in_the_fixture` reports
 
 - [ ] **Step 5: Run gates and commit**
 
-Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml`
+Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml --workspace`
 Expected: PASS.
 
 ```bash
@@ -419,7 +419,7 @@ Expected: PASS for both.
 
 - [ ] **Step 5: Run gates and commit**
 
-Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml`
+Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml --workspace`
 Expected: PASS.
 
 ```bash
@@ -513,7 +513,7 @@ Expected: PASS, including an added test asserting `InspectWorkbook::run` on the 
 
 - [ ] **Step 5: Run gates and commit**
 
-Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml`
+Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml --workspace`
 Expected: PASS.
 
 ```bash
@@ -598,7 +598,7 @@ Expected: PASS
 
 - [ ] **Step 5: Run gates and commit**
 
-Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml`
+Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml --workspace`
 Expected: PASS.
 
 ```bash
@@ -678,7 +678,7 @@ Open `rust/fixtures/templates/ni.json`'s generated workbook in Excel or LibreOff
 
 - [ ] **Step 6: Run gates and commit**
 
-Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml`
+Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml --workspace`
 Expected: PASS.
 
 ```bash
@@ -766,7 +766,7 @@ Expected: PASS
 
 - [ ] **Step 5: Run the full Stage 2 gate battery**
 
-Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml && cargo build --manifest-path rust/Cargo.toml --release`
+Run: `cargo fmt --manifest-path rust/Cargo.toml --check && cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path rust/Cargo.toml --workspace && cargo build --manifest-path rust/Cargo.toml --release`
 Expected: PASS. Record the exact test count in the SDD ledger.
 
 - [ ] **Step 6: Write `docs/audit/2026-12-02-stage2-verification.md`**

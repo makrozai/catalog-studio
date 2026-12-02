@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [".", "crates/domain"]
+
+[package]
+name = "catalog-studio"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+catalog-domain = { path = "crates/domain" }
