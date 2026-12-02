@@ -162,6 +162,6 @@ Decision: the application is named Catalog Studio. New GitHub repository: `makro
 
 L27 (2026-12-02, repository history correction verbatim): "usa gh y conserva el historial actual"
 
-Decision: the new repository must contain the current branch history, not an isolated initial commit. Replace the temporary remote root commit with a safe forced push of the current local branch to `refs/heads/main`, then verify remote HEAD equals local HEAD with `gh`.
+Decision: the new repository must contain the current branch history, not only an isolated initial commit. A runtime security policy rejected force push, so the implementation creates a temporary merge commit whose parents are the current local HEAD and the remote bootstrap commit, with the current local tree, then pushes it as a fast-forward to `refs/heads/main`. Verification requires `gh` to confirm remote HEAD and checks that current history is an ancestor and the trees match.
 
 Next: user accepts NI/HN fixtures and either supplies GT source or confirms GT remains explicitly blocked; only then may the Stage 1 Slint/Material spike begin.
