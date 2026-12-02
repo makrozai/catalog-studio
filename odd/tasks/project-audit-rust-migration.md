@@ -56,7 +56,8 @@ T9 | S9 | inline | DONE | Delivered docs/audit/2026-12-02-ni-pricebook-inventory
 T10 | Stage 0 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md with fixture capture, manifests, ignore rules, acceptance, and blocked GT acquisition.
 T11 | Stage 1 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage1-slint-material-spike.md with pinned toolchain/template/assets, state/catalog/merge tests, motion, and Windows acceptance.
 T12 | S1-S9 | user review gate | DONE | User approved native inline execution from the beginning of the plans; no subagent implementation path selected.
-T13 | Stage 0 | inline execution | BLOCKED | Tasks 1-6 complete with 12/12 fixture-tool tests, 27/27 existing NI tests, 5 valid manifests, and 0 tracked credential files. Awaiting user acceptance of NI/HN fixtures; Task 7 GT remains blocked until real source input arrives. Rust Stage 2 must not start before acceptance.
+T13 | Stage 0 | inline execution | DONE | Tasks 1-6 verified and accepted by user: 12/12 fixture-tool tests, 27/27 existing NI tests, 5 valid manifests, 0 tracked credential files. Task 7 GT remains explicitly blocked with no fabricated substitute, as recorded in fixtures/gt/STATUS.md.
+T14 | Stage 1 | inline execution | IN_PROGRESS | Execute docs/superpowers/plans/2026-12-02-stage1-slint-material-spike.md task-by-task with TDD, verification, ledger, and per-task commits.
 
 ## Log
 
@@ -164,4 +165,8 @@ L27 (2026-12-02, repository history correction verbatim): "usa gh y conserva el 
 
 Decision: the new repository must contain the current branch history, not only an isolated initial commit. A runtime security policy rejected force push, so the implementation creates a temporary merge commit whose parents are the current local HEAD and the remote bootstrap commit, with the current local tree, then pushes it as a fast-forward to `refs/heads/main`. Verification requires `gh` to confirm remote HEAD and checks that current history is an ancestor and the trees match.
 
-Next: user accepts NI/HN fixtures and either supplies GT source or confirms GT remains explicitly blocked; only then may the Stage 1 Slint/Material spike begin.
+L28 (2026-12-02, Stage 0 acceptance and Stage 1 start verbatim): "si aceptado iniciemos"
+
+Decision: user accepts the frozen NI/HN fixtures. GT remains explicitly blocked with no fabricated source. Start the Stage 1 native Slint/Material spike now, using its own SDD workspace and executing-plans task loop.
+
+Next: execute Stage 1 Tasks 1-7 continuously; stop only for a genuine security/irreversible/external blocker or final user acceptance of SPIKE-REPORT.md.
