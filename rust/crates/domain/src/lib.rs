@@ -18,4 +18,4 @@ pub use read::ReadError;
 pub use run::ArtifactManifest;
 pub use template::{TemplateSheet, TemplateSpec};
 pub use workbook::{CellValue, SourceLocation, Workbook, Worksheet};
-pub use xml::{XmlDocument, XmlNode};
+pub use xml::{XmlDocument, XmlNode, to_xml_string};

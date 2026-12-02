@@ -12,3 +12,6 @@ catalog-application = { path = "crates/application" }
 catalog-countries = { path = "crates/countries" }
 catalog-domain = { path = "crates/domain" }
 catalog-infrastructure = { path = "crates/infrastructure" }
+
+[dev-dependencies]
+serde_json = "1.0.154"

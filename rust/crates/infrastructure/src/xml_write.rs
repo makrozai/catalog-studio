@@ -1,64 +1,6 @@
-use catalog_domain::XmlDocument;
 use std::path::{Component, Path, PathBuf};
 
-/// Serializes a document with an optional declaration and two-space
-/// indentation. Escaping is the only rewriting: element and attribute text
-/// must survive a `canonicalize` round trip unchanged.
-pub fn to_xml_string(document: &XmlDocument) -> String {
-    let mut out = String::new();
-    if document.declaration {
-        out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    }
-    write_node(&mut out, &document.root, 0);
-    out
-}
-
-fn write_node(out: &mut String, node: &catalog_domain::XmlNode, depth: usize) {
-    out.push_str(&"  ".repeat(depth));
-    out.push('<');
-    out.push_str(&node.name);
-    for (key, value) in &node.attributes {
-        out.push(' ');
-        out.push_str(key);
-        out.push_str("=\"");
-        out.push_str(&escape(value, true));
-        out.push('"');
-    }
-
-    if node.children.is_empty() && node.text.is_empty() {
-        out.push_str("/>\n");
-        return;
-    }
-
-    out.push('>');
-    if node.text.is_empty() {
-        out.push('\n');
-        for child in &node.children {
-            write_node(out, child, depth + 1);
-        }
-        out.push_str(&"  ".repeat(depth));
-    } else {
-        out.push_str(&escape(&node.text, false));
-    }
-    out.push_str("</");
-    out.push_str(&node.name);
-    out.push_str(">\n");
-}
-
-fn escape(value: &str, attribute: bool) -> String {
-    let mut out = String::with_capacity(value.len());
-    for character in value.chars() {
-        match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' if attribute => out.push_str("&quot;"),
-            '\'' if attribute => out.push_str("&apos;"),
-            other => out.push(other),
-        }
-    }
-    out
-}
+pub use catalog_domain::to_xml_string;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WriteError {
@@ -118,7 +60,7 @@ mod tests {
     use super::*;
     use crate::xml_canonical::CanonicalNode;
     use crate::{CanonicalDocument, canonicalize, compare};
-    use catalog_domain::XmlNode;
+    use catalog_domain::{XmlDocument, XmlNode};
 
     fn sample_document() -> XmlDocument {
         let mut root = XmlNode::new("product");

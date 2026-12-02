@@ -93,6 +93,7 @@ dependencies = [
  "catalog-countries",
  "catalog-domain",
  "catalog-infrastructure",
+ "serde_json",
 ]
 
 [[package]]

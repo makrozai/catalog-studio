@@ -1,9 +1,12 @@
+pub mod generate_clean;
 pub mod inspect;
 pub mod inspection_state;
 pub mod ni;
 pub mod ports;
 pub mod progress;
 pub mod template;
+
+pub use generate_clean::{CleanBundle, GenerateCleanCatalog};
 
 pub use inspect::{InspectError, InspectWorkbook, inspect_structure};
 pub use inspection_state::{InspectionEvent, InspectionState, TransitionError, transition};
