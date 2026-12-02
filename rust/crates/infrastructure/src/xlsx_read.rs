@@ -1,6 +1,8 @@
-use calamine::{Data, Reader, Xlsx};
+use calamine::Reader;
 use catalog_domain::{CellValue, Workbook, Worksheet};
 use std::path::Path;
+
+pub use catalog_domain::ReadError;
 
 /// Reads `.xlsx` workbooks into the domain `Workbook`.
 ///
@@ -9,35 +11,8 @@ use std::path::Path;
 /// difference for catalog parity.
 pub struct CalamineReader;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReadError {
-    code: &'static str,
-    message: String,
-}
-
-impl ReadError {
-    fn new(code: &'static str, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-        }
-    }
-
-    pub fn code(&self) -> &'static str {
-        self.code
-    }
-}
-
-impl std::fmt::Display for ReadError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.code, self.message)
-    }
-}
-
-impl std::error::Error for ReadError {}
-
-impl CalamineReader {
-    pub fn read(&self, path: &Path) -> Result<Workbook, ReadError> {
+impl catalog_application::WorkbookReader for CalamineReader {
+    fn read(&self, path: &Path) -> Result<Workbook, ReadError> {
         if !path.exists() {
             return Err(ReadError::new(
                 "FILE_NOT_FOUND",
@@ -45,7 +20,7 @@ impl CalamineReader {
             ));
         }
 
-        let mut source: Xlsx<_> =
+        let mut source: calamine::Xlsx<_> =
             calamine::open_workbook(path).map_err(|err: calamine::XlsxError| {
                 ReadError::new("NOT_A_WORKBOOK", err.to_string())
             })?;
@@ -74,14 +49,16 @@ impl CalamineReader {
     }
 }
 
-fn cell_value(data: &Data) -> CellValue {
+fn cell_value(data: &calamine::Data) -> CellValue {
     match data {
-        Data::String(value) => CellValue::Text(value.clone()),
-        Data::Int(value) => CellValue::Text(value.to_string()),
-        Data::Float(value) => CellValue::Text(value.to_string()),
-        Data::Bool(value) => CellValue::Text(value.to_string()),
-        Data::DateTime(value) => CellValue::Text(value.to_string()),
-        Data::DateTimeIso(value) | Data::DurationIso(value) => CellValue::Text(value.clone()),
-        Data::Empty | Data::Error(_) => CellValue::Empty,
+        calamine::Data::String(value) => CellValue::Text(value.clone()),
+        calamine::Data::Int(value) => CellValue::Text(value.to_string()),
+        calamine::Data::Float(value) => CellValue::Text(value.to_string()),
+        calamine::Data::Bool(value) => CellValue::Text(value.to_string()),
+        calamine::Data::DateTime(value) => CellValue::Text(value.to_string()),
+        calamine::Data::DateTimeIso(value) | calamine::Data::DurationIso(value) => {
+            CellValue::Text(value.clone())
+        }
+        calamine::Data::Empty | calamine::Data::Error(_) => CellValue::Empty,
     }
 }

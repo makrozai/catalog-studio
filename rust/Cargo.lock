@@ -49,6 +49,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "catalog-application"
+version = "0.1.0"
+dependencies = [
+ "catalog-countries",
+ "catalog-domain",
+]
+
+[[package]]
+name = "catalog-countries"
+version = "0.1.0"
+dependencies = [
+ "catalog-domain",
+]
+
+[[package]]
 name = "catalog-domain"
 version = "0.1.0"
 dependencies = [
@@ -61,6 +76,7 @@ name = "catalog-infrastructure"
 version = "0.1.0"
 dependencies = [
  "calamine",
+ "catalog-application",
  "catalog-domain",
  "serde_json",
 ]
@@ -69,7 +85,10 @@ dependencies = [
 name = "catalog-studio"
 version = "0.1.0"
 dependencies = [
+ "catalog-application",
+ "catalog-countries",
  "catalog-domain",
+ "catalog-infrastructure",
 ]
 
 [[package]]

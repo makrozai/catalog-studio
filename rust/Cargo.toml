@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = [".", "crates/domain", "crates/infrastructure"]
+members = [".", "crates/domain", "crates/countries", "crates/application", "crates/infrastructure"]
 
 [package]
 name = "catalog-studio"
@@ -8,4 +8,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+catalog-application = { path = "crates/application" }
+catalog-countries = { path = "crates/countries" }
 catalog-domain = { path = "crates/domain" }
+catalog-infrastructure = { path = "crates/infrastructure" }

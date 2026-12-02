@@ -207,7 +207,7 @@ git commit -m "feat(rust): scaffold workspace and domain types"
 - Consumes: `Workbook`, `Worksheet`, `CellValue` from Task 1.
 - Produces:
   - `infrastructure::CalamineReader` with an inherent `fn read(&self, path: &Path) -> Result<Workbook, ReadError>`. No trait yet: `application::ports::WorkbookReader` is introduced in Task 3 and implemented for `CalamineReader` there.
-  - `ReadError` with stable codes `FILE_NOT_FOUND`, `FILE_UNREADABLE`, `NOT_A_WORKBOOK`, `NO_SHEETS`, exposed through `fn code(&self) -> &'static str`.
+  - `ReadError` with stable codes `FILE_NOT_FOUND`, `FILE_UNREADABLE`, `NOT_A_WORKBOOK`, `NO_SHEETS`, exposed through `fn code(&self) -> &'static str`. It lives in `catalog-domain` (`domain::read`) and is re-exported by `infrastructure`, because Task 3's `WorkbookReader` port needs an error type neither crate can own.
   - Cell conversion rule: `Data::String(s) -> Text(s)`, `Data::Int(i) -> Text(i.to_string())`, `Data::Float(f) -> Text(f.to_string())`, `Data::Bool(b) -> Text(b.to_string())`, `Data::Empty | Data::Error(_) -> Empty`, `Data::DateTime(dt) -> Text(dt.to_string())`.
 
 - [ ] **Step 1: Write the failing test**

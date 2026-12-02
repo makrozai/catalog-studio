@@ -1,3 +1,4 @@
+use catalog_application::WorkbookReader;
 use catalog_infrastructure::CalamineReader;
 use std::path::Path;
 

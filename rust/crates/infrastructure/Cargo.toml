@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 calamine = "0.39.0"
+catalog-application = { path = "../application" }
 catalog-domain = { path = "../domain" }
 
 [dev-dependencies]
