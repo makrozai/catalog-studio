@@ -1,10 +1,12 @@
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
-use generate::xlsx_filter;
-use slint::ComponentHandle;
+use catalog::{filter_catalog, synthetic_catalog};
+use generate::{clamp_selected, xlsx_filter};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use state::{transition, RunEvent, RunState, View};
 
+pub mod catalog;
 pub mod generate;
 pub mod state;
 
@@ -90,6 +92,30 @@ fn ui() -> MainWindow {
     let ui = MainWindow::new().unwrap();
     ui.global::<Navigation>()
         .set_current_view(View::Generate.as_str().into());
+
+    let catalog_model = synthetic_catalog(2000);
+    let all_rows: Vec<CatalogRow> = (0..catalog_model.row_count())
+        .map(|index| catalog_model.row_data(index).unwrap())
+        .collect();
+    ui.set_catalog_count(catalog_model.row_count() as i32);
+    ui.set_catalog(ModelRc::new(catalog_model));
+
+    let weak = ui.as_weak();
+    ui.on_filter_catalog(move |query| {
+        if let Some(ui) = weak.upgrade() {
+            let filtered = filter_catalog(&all_rows, query.as_str());
+            let count = filtered.len();
+            let model = VecModel::default();
+            for row in filtered {
+                model.push(row);
+            }
+
+            ui.set_catalog_count(count as i32);
+            ui.set_catalog(ModelRc::new(model));
+            ui.set_selected_row(clamp_selected(0, count) as i32);
+        }
+    });
+
     register_generate_callbacks(&ui);
     ui
 }

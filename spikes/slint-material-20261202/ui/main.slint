@@ -3,6 +3,7 @@ import { HorizontalBox, VerticalBox } from "std-widgets.slint";
 import { AboutPanel } from "about.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
 import { GenerateFlow } from "generate.slint";
+import { CatalogFlow, CatalogRow } from "catalog.slint";
 
 export { MaterialWindowAdapter } from "@material";
 export { GenerateState } from "generate.slint";
@@ -13,9 +14,14 @@ export global Navigation {
 
 export component MainWindow inherits MaterialWindow {
     in-out property <bool> show_about: false;
+    in-out property <[CatalogRow]> catalog;
+    in-out property <int> selected_row: 0;
+    in-out property <int> catalog_count: 0;
+    in-out property <string> catalog_query: "";
+    callback filter_catalog(string);
 
     width: 720px;
-    height: 600px;
+    height: 720px;
     background: BrandColors.background;
     default-font-family: BrandFonts.body;
 
@@ -72,6 +78,14 @@ export component MainWindow inherits MaterialWindow {
         }
 
         if Navigation.current_view == "Generate" : GenerateFlow {}
+
+        if Navigation.current_view == "Catalog" : CatalogFlow {
+            catalog <=> root.catalog;
+            selected_row <=> root.selected_row;
+            catalog_count <=> root.catalog_count;
+            catalog_query <=> root.catalog_query;
+            filter-catalog(query) => { root.filter_catalog(query); }
+        }
 
         FilledButton {
             text: root.show_about ? "Cerrar acerca de" : "Acerca de";
