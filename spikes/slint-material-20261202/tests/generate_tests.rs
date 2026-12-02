@@ -1,4 +1,4 @@
-use makrozai_catalog_spike_lib::generate::{clamp_selected, xlsx_filter, WorkbookSummary};
+use makrozai_catalog_spike_lib::generate::{WorkbookSummary, clamp_selected, xlsx_filter};
 
 #[test]
 fn xlsx_filter_only_accepts_workbooks() {

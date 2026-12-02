@@ -1,4 +1,4 @@
-use makrozai_catalog_spike_lib::catalog::{filter_catalog, synthetic_catalog, CatalogRow};
+use makrozai_catalog_spike_lib::catalog::{CatalogRow, filter_catalog, synthetic_catalog};
 use makrozai_catalog_spike_lib::generate::clamp_selected;
 use slint::Model;
 
@@ -36,12 +36,16 @@ fn galaxy_query_is_case_insensitive_and_matches_only_names() {
 
     assert!(!filtered.is_empty());
     assert!(filtered.len() < rows.len());
-    assert!(filtered
-        .iter()
-        .all(|row| row.name.to_lowercase().contains("galaxy")));
-    assert!(filtered
-        .iter()
-        .all(|row| !row.sku.to_lowercase().contains("galaxy")));
+    assert!(
+        filtered
+            .iter()
+            .all(|row| row.name.to_lowercase().contains("galaxy"))
+    );
+    assert!(
+        filtered
+            .iter()
+            .all(|row| !row.sku.to_lowercase().contains("galaxy"))
+    );
 }
 
 #[test]

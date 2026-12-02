@@ -1,6 +1,6 @@
 use makrozai_catalog_spike_lib::merge::{
-    apply_attribute_action, apply_entity_action, apply_global_action, can_finalize, counters,
-    MergeChange, MergeDecision,
+    MergeChange, MergeDecision, apply_attribute_action, apply_entity_action, apply_global_action,
+    can_finalize, counters,
 };
 
 fn change(entity: &str, attribute: &str) -> MergeChange {
@@ -84,9 +84,11 @@ fn global_approval_clears_every_override() {
 
     apply_global_action(&mut changes, true);
 
-    assert!(changes
-        .iter()
-        .all(|change| change.decision == MergeDecision::Approved));
+    assert!(
+        changes
+            .iter()
+            .all(|change| change.decision == MergeDecision::Approved)
+    );
     assert!(changes.iter().all(|change| !change.overridden));
     assert!(can_finalize(&changes));
 }

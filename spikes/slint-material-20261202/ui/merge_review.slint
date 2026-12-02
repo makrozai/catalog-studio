@@ -1,6 +1,6 @@
 import { FilledButton, ListView, TextButton } from "@material";
 import { HorizontalBox, VerticalBox } from "std-widgets.slint";
-import { BrandColors, BrandFonts } from "brand.slint";
+import { BrandColors, BrandFonts, Motion } from "brand.slint";
 
 export struct MergeChangeRow {
     entity: string,
@@ -113,6 +113,11 @@ export component MergeReviewFlow inherits VerticalBox {
                             : row.decision == 2
                                 ? #ff8a80
                                 : BrandColors.text;
+                        animate color {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
                         font-family: BrandFonts.body;
                         font-size: 13px;
                         font-weight: 600;

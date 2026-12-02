@@ -65,10 +65,7 @@ impl StateError {
     }
 }
 
-pub fn transition(
-    state: RunState,
-    event: RunEvent,
-) -> Result<RunState, StateError> {
+pub fn transition(state: RunState, event: RunEvent) -> Result<RunState, StateError> {
     use RunEvent::*;
     use RunState::*;
 

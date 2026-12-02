@@ -4,16 +4,17 @@ use wasm_bindgen::prelude::*;
 use catalog::{filter_catalog, synthetic_catalog};
 use generate::{clamp_selected, xlsx_filter};
 use merge::{
-    apply_attribute_action, apply_entity_action, apply_global_action, can_finalize, counters,
-    MergeChange, MergeDecision,
+    MergeChange, MergeDecision, apply_attribute_action, apply_entity_action, apply_global_action,
+    can_finalize, counters,
 };
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
-use state::{transition, RunEvent, RunState, View};
+use state::{RunEvent, RunState, View, transition};
 use std::{cell::RefCell, rc::Rc};
 
 pub mod catalog;
 pub mod generate;
 pub mod merge;
+pub mod platform;
 pub mod state;
 
 slint::include_modules!();
@@ -49,15 +50,15 @@ fn register_generate_callbacks(ui: &MainWindow) {
             .add_filter(filter_name, filter_extensions)
             .pick_file();
 
-        if let Some(path) = selection {
-            if let Some(ui) = weak.upgrade() {
-                let state = ui.global::<GenerateState>();
-                state.set_selected_workbook(path.to_string_lossy().into_owned().into());
-                state.set_run_state("Inspecting".into());
-                state.set_summary_tabs(0);
-                state.set_summary_products(0);
-                state.set_summary_warnings(0);
-            }
+        if let Some(path) = selection
+            && let Some(ui) = weak.upgrade()
+        {
+            let state = ui.global::<GenerateState>();
+            state.set_selected_workbook(path.to_string_lossy().into_owned().into());
+            state.set_run_state("Inspecting".into());
+            state.set_summary_tabs(0);
+            state.set_summary_products(0);
+            state.set_summary_warnings(0);
         }
     });
 
@@ -94,12 +95,7 @@ fn register_generate_callbacks(ui: &MainWindow) {
     });
 }
 
-fn merge_change(
-    entity: &str,
-    attribute: &str,
-    old_value: &str,
-    new_value: &str,
-) -> MergeChange {
+fn merge_change(entity: &str, attribute: &str, old_value: &str, new_value: &str) -> MergeChange {
     MergeChange {
         entity: entity.to_string(),
         attribute: attribute.to_string(),
@@ -155,16 +151,17 @@ fn sync_merge_state(ui: &MainWindow, changes: &[MergeChange]) {
 fn register_merge_callbacks(ui: &MainWindow, changes: &Rc<RefCell<Vec<MergeChange>>>) {
     let shared = Rc::clone(changes);
     let weak = ui.as_weak();
-    ui.global::<MergeReviewState>().on_global_approve(move |approve| {
-        let snapshot = {
-            let mut changes = shared.borrow_mut();
-            apply_global_action(&mut changes, approve);
-            changes.clone()
-        };
-        if let Some(ui) = weak.upgrade() {
-            sync_merge_state(&ui, &snapshot);
-        }
-    });
+    ui.global::<MergeReviewState>()
+        .on_global_approve(move |approve| {
+            let snapshot = {
+                let mut changes = shared.borrow_mut();
+                apply_global_action(&mut changes, approve);
+                changes.clone()
+            };
+            if let Some(ui) = weak.upgrade() {
+                sync_merge_state(&ui, &snapshot);
+            }
+        });
 
     let shared = Rc::clone(changes);
     let weak = ui.as_weak();
@@ -241,6 +238,9 @@ fn ui() -> MainWindow {
     let merge_changes = Rc::new(RefCell::new(synthetic_merge_changes()));
     sync_merge_state(&ui, &merge_changes.borrow());
     register_merge_callbacks(&ui, &merge_changes);
+
+    ui.global::<Motion>()
+        .set_enabled(platform::animations_enabled());
 
     register_generate_callbacks(&ui);
     ui

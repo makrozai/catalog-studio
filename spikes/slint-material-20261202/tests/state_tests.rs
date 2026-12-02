@@ -1,4 +1,4 @@
-use makrozai_catalog_spike_lib::state::{transition, RunEvent, RunState, StateError, View};
+use makrozai_catalog_spike_lib::state::{RunEvent, RunState, StateError, View, transition};
 
 #[test]
 fn valid_run_transitions_follow_the_approved_flow() {

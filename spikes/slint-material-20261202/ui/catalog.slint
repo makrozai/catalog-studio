@@ -1,6 +1,6 @@
 import { ListView } from "@material";
 import { HorizontalBox, LineEdit, VerticalBox } from "std-widgets.slint";
-import { BrandColors, BrandFonts } from "brand.slint";
+import { BrandColors, BrandFonts, Motion } from "brand.slint";
 
 export struct CatalogRow {
     sku: string,
@@ -44,6 +44,11 @@ export component CatalogFlow inherits VerticalBox {
             background: i == root.selected_row
                 ? BrandColors.surface
                 : BrandColors.background;
+            animate background {
+                duration: 220ms;
+                easing: ease-out;
+                enabled: Motion.enabled;
+            }
 
             TouchArea {
                 clicked => { root.selected_row = i; }
