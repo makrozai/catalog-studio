@@ -20,7 +20,7 @@
 - Findings must carry, when available: country, flow, sheet, row, column, entity ID, raw value, consequence, remediation. Stable error codes are separate from user-facing text.
 - Canonical tabs are exactly `BASE EQUIPOS_ACC_EQUIPOS HOGAR`, `PLANES POSTPAGO`, `price_master_claroni`, `CATEGORY_SALES`. Tab **name** is the identifier; tab position is not (NI vs HN positions differ).
 - Cell values are read as displayed strings. `24` and `24.0` are a meaningful difference; blanket numeric normalization is forbidden.
-- `fixtures/` is read-only. Tests reference it through `env!("CARGO_MANIFEST_DIR")` plus `../fixtures/...`; never a working-directory-relative path.
+- `fixtures/` is read-only. Tests reach it through `env!("CARGO_MANIFEST_DIR")` plus a relative climb — `/../fixtures/...` from the root package (`rust/`), `/../../fixtures/...` for files under `rust/fixtures/`, and `/../../../fixtures/...` from a nested crate (`rust/crates/<name>/`) — never a working-directory-relative path.
 - Test scratch state goes to `std::env::temp_dir()`, outside the worktree. Never commit `rust/target/` or run directories.
 - GT has no real source files. GT specs are declared but GT template generation is deferred to Stage 6; never fabricate GT source data.
 - Cancel must never create final output. Final artifacts are written to a temporary run directory and moved atomically only after all required outputs exist.
@@ -215,8 +215,14 @@ git commit -m "feat(rust): scaffold workspace and domain types"
 `rust/crates/infrastructure/tests/reader_fixture_tests.rs`:
 
 ```rust
-const NI_SOURCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/ni/source/source.xlsx");
-const NI_EXPECTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/ni/source/formatted-values.json");
+const NI_SOURCE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../fixtures/ni/source/source.xlsx"
+);
+const NI_EXPECTED: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../fixtures/ni/source/formatted-values.json"
+);
 
 #[test]
 fn ni_source_has_the_four_canonical_tabs_with_exact_headers() {
@@ -646,7 +652,7 @@ fn generated_template_matrix_matches_the_committed_expectation() {
     XlsxTemplateWriter.write(&countries::template_spec(Country::Hn).unwrap(), &path).unwrap();
     let workbook = CalamineReader.read(&path).unwrap();
     let expected: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/templates/hn.json")).unwrap(),
+        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/templates/hn.json")).unwrap(),
     ).unwrap();
     assert_eq!(matrix_json(&workbook), expected, "template matrix drifted from hn.json");
     let _ = std::fs::remove_file(&path);
@@ -711,7 +717,7 @@ git commit -m "feat(rust): generate per-country synthetic XLSX templates"
 #[test]
 fn identical_ni_baseline_compares_equal_to_itself() {
     let xml = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/ni/current-generated/NI-cargaX-master.xml")).unwrap();
+        "/../../../fixtures/ni/current-generated/NI-cargaX-master.xml")).unwrap();
     let left = canonicalize(&xml).unwrap();
     let right = canonicalize(&xml).unwrap();
     let report = compare(&left, &right);
