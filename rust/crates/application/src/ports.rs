@@ -1,5 +1,6 @@
 use crate::progress::ProgressEvent;
-use catalog_domain::{ReadError, Workbook};
+use crate::template::TemplateError;
+use catalog_domain::{ReadError, TemplateSpec, Workbook};
 use std::path::Path;
 
 /// Input port: how the application gets a workbook without depending on a
@@ -17,4 +18,10 @@ impl ProgressSink for Vec<ProgressEvent> {
     fn emit(&mut self, event: ProgressEvent) {
         self.push(event);
     }
+}
+
+/// Output port: how templates reach a file without the application owning a
+/// spreadsheet writer.
+pub trait TemplateWriter {
+    fn write(&self, spec: &TemplateSpec, path: &Path) -> Result<(), TemplateError>;
 }
