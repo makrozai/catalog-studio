@@ -1,8 +1,6 @@
-use catalog_application::{
-    GenerateCleanCatalog, WorkbookReader, ni::build_master, ni::build_sales,
-};
-use catalog_domain::{ArtifactManifest, Country, ValidationReport, XmlDocument};
-use catalog_infrastructure::{CalamineReader, canonicalize, to_xml_string};
+use catalog_application::{CleanBundle, GenerateCleanCatalog};
+use catalog_domain::{ArtifactManifest, Country};
+use catalog_infrastructure::{CalamineReader, canonicalize};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
@@ -22,37 +20,14 @@ const ALLOWED_CLEAN_CODES: &[&str] = &[
     "IMAGE_UNVERIFIED",
 ];
 
-fn generate_clean() -> TestBundle {
-    let workbook = CalamineReader.read(Path::new(NI_SOURCE)).unwrap();
-    let spec = catalog_countries::spec(Country::Ni);
-    let (master, master_findings) = build_master(&workbook, spec).unwrap();
-    let (sales, sales_findings) = build_sales(&workbook, spec).unwrap();
-    let mut findings = master_findings;
-    findings.findings.extend(sales_findings.findings);
-    TestBundle {
-        files: vec![
-            (
-                "NI-cargaX-master.xml".to_string(),
-                to_xml_string(&XmlDocument {
-                    declaration: true,
-                    root: master,
-                }),
-            ),
-            (
-                "NI-cargaX-sales.xml".to_string(),
-                to_xml_string(&XmlDocument {
-                    declaration: true,
-                    root: sales,
-                }),
-            ),
-        ],
-        findings,
-    }
-}
-
-struct TestBundle {
-    files: Vec<(String, String)>,
-    findings: ValidationReport,
+fn generate_clean() -> CleanBundle {
+    GenerateCleanCatalog::run(
+        &CalamineReader,
+        catalog_countries::spec(Country::Ni),
+        Path::new(NI_SOURCE),
+        "run-1",
+    )
+    .unwrap()
 }
 
 fn canonical_hashes(files: &[(String, String)]) -> Vec<u64> {
