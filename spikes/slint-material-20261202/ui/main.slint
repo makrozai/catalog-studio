@@ -1,18 +1,52 @@
-import { FilledButton, ElevatedCard } from "@material";
+import { FilledButton, MaterialWindow } from "@material";
+import { VerticalBox } from "std-widgets.slint";
+import { AboutPanel } from "about.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+
 export { MaterialWindowAdapter } from "@material";
 
-export component MainWindow inherits Window {
-    property <int> count: 0;
+export component MainWindow inherits MaterialWindow {
+    in-out property <bool> show_about: false;
 
-    ElevatedCard {
-        width: 90%;
-        height: 90%;
+    width: 720px;
+    height: 600px;
+    background: BrandColors.background;
+    default-font-family: BrandFonts.body;
+
+    VerticalBox {
+        alignment: start;
+        padding: 32px;
+        spacing: 16px;
+
+        Image {
+            source: @image-url("../assets/brand/Recurso 14.svg");
+            width: 72px;
+            height: 72px;
+            horizontal-alignment: left;
+        }
+
+        Text {
+            text: "Catalog Studio";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 32px;
+            font-weight: 600;
+        }
+
+        Text {
+            text: "Native catalog generation and validation";
+            color: BrandColors.action;
+            font-family: BrandFonts.body;
+            font-size: 16px;
+        }
+
         FilledButton {
-            text: "Count: " + count;
-            icon: @image-url("slint-logo.svg");
+            text: root.show_about ? "Cerrar acerca de" : "Acerca de";
             clicked => {
-                count += 1;
+                root.show_about = !root.show_about;
             }
         }
+
+        if root.show_about : AboutPanel {}
     }
 }

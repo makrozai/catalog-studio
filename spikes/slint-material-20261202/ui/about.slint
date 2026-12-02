@@ -1,0 +1,19 @@
+import { AboutSlint, VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+
+export component AboutPanel inherits VerticalBox {
+    alignment: start;
+    spacing: 12px;
+
+    Text {
+        text: "Acerca de Catalog Studio";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 22px;
+        font-weight: 600;
+    }
+
+    AboutSlint {
+        preferred-height: 170px;
+    }
+}

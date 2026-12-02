@@ -1,0 +1,47 @@
+{
+  "schema": "spike-assets/v1",
+  "files": [
+    {
+      "path": "brand/Recurso 14.svg",
+      "role": "brand-logo",
+      "source": "makrozai brand asset",
+      "sha256": "79ddb5e8b209c6e36636cabc0b822032a400856e1ef763b998a3d47edb838041"
+    },
+    {
+      "path": "fonts/Outfit.ttf",
+      "role": "font",
+      "source": "https://github.com/google/fonts/blob/main/ofl/outfit/Outfit%5Bwght%5D.ttf",
+      "sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade"
+    },
+    {
+      "path": "fonts/WorkSans.ttf",
+      "role": "font",
+      "source": "https://github.com/google/fonts/blob/main/ofl/worksans/WorkSans%5Bwght%5D.ttf",
+      "sha256": "f50f61f2ba738e239442d40bf1069adb195c224b6a5a73a581fc2f3ed62a9f63"
+    },
+    {
+      "path": "fonts/JetBrainsMono.ttf",
+      "role": "font",
+      "source": "https://github.com/google/fonts/blob/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+      "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda"
+    },
+    {
+      "path": "fonts/OFL-Outfit.txt",
+      "role": "license",
+      "source": "https://github.com/google/fonts/blob/main/ofl/outfit/OFL.txt",
+      "sha256": "c676351bf8576b9aba743cd5eaa8c0e7ee0d51f805d720447b4df4ddb6a2e416"
+    },
+    {
+      "path": "fonts/OFL-WorkSans.txt",
+      "role": "license",
+      "source": "https://github.com/google/fonts/blob/main/ofl/worksans/OFL.txt",
+      "sha256": "749aca05078664ce682dce1b1b10096ac397cb088c1a6df4e1bb56f0092a9272"
+    },
+    {
+      "path": "fonts/OFL-JetBrainsMono.txt",
+      "role": "license",
+      "source": "https://github.com/google/fonts/blob/main/ofl/jetbrainsmono/OFL.txt",
+      "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d"
+    }
+  ]
+}
