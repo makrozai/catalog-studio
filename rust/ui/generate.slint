@@ -8,9 +8,16 @@ export global GenerateState {
     in-out property <string> run_state: "CountrySelected";
     in-out property <string> progress_stage: "";
     in-out property <string> error_code: "";
+    in-out property <bool> include_artifacts: false;
     in-out property <int> summary_tabs: 0;
     in-out property <int> summary_errors: 0;
     in-out property <int> summary_warnings: 0;
+    in-out property <int> master_bytes: 0;
+    in-out property <int> sales_bytes: 0;
+    in-out property <int> artifact_count: 0;
+    in-out property <int> finding_error_count: 0;
+    in-out property <int> finding_warning_count: 0;
+    in-out property <int> finding_info_count: 0;
 
     callback select-workbook();
     callback start-inspection();
@@ -113,6 +120,14 @@ export component GenerateFlow inherits VerticalBox {
             spacing: 8px;
 
             TextButton {
+                text: GenerateState.include_artifacts
+                    ? "Artefactos: sí"
+                    : "Artefactos: no";
+                clicked => {
+                    GenerateState.include_artifacts = !GenerateState.include_artifacts;
+                }
+            }
+            TextButton {
                 text: "Cancelar";
                 clicked => { GenerateState.cancel(); }
             }
@@ -143,11 +158,28 @@ export component GenerateFlow inherits VerticalBox {
         }
     }
 
-    if GenerateState.run_state == "Completed" : Text {
-        text: "Generación completada";
-        color: BrandColors.action;
-        font-family: BrandFonts.body;
-        font-size: 14px;
+    if GenerateState.run_state == "Completed" : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "Generación completada";
+            color: BrandColors.action;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+        }
+        Text {
+            text: "master \{GenerateState.master_bytes} B · sales \{GenerateState.sales_bytes} B · artefactos \{GenerateState.artifact_count}";
+            color: BrandColors.text;
+            font-family: BrandFonts.mono;
+            font-size: 12px;
+        }
+        Text {
+            text: "\{GenerateState.finding_error_count} errores · \{GenerateState.finding_warning_count} advertencias · \{GenerateState.finding_info_count} avisos";
+            color: BrandColors.text;
+            font-family: BrandFonts.body;
+            font-size: 13px;
+        }
     }
 
     if GenerateState.run_state == "Failed" : VerticalBox {

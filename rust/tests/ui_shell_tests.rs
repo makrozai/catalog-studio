@@ -176,3 +176,32 @@ fn the_main_window_hosts_the_generate_view() {
     assert!(source.contains("if Navigation.current_view == \"Generate\" : GenerateFlow {}"));
     assert!(source.contains("import { GenerateFlow }"));
 }
+
+#[test]
+fn the_generate_state_exposes_the_fields_the_result_screen_needs() {
+    let source = ui_file("generate.slint");
+    for field in [
+        "include_artifacts",
+        "master_bytes",
+        "sales_bytes",
+        "artifact_count",
+        "finding_error_count",
+        "finding_warning_count",
+        "finding_info_count",
+    ] {
+        assert!(source.contains(field), "missing {field}");
+    }
+}
+
+#[test]
+fn the_generator_is_invoked_from_exactly_one_callback() {
+    // Guard for the cancel path: Cancel must only transition state, so the
+    // use case may appear once in the whole wiring — the confirm callback.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let calls = source.matches("GenerateCleanCatalog::run").count();
+    assert_eq!(
+        calls, 1,
+        "expected the use case exactly once, found {calls}"
+    );
+}

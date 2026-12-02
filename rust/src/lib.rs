@@ -23,7 +23,8 @@ slint::include_modules!();
 pub mod platform;
 
 use catalog_application::{
-    InspectWorkbook, InspectionEvent, InspectionState, ProgressEvent, transition,
+    Artifacts, CleanBundle, GenerateCleanCatalog, InspectWorkbook, InspectionEvent,
+    InspectionState, ProgressEvent, transition,
 };
 use catalog_infrastructure::CalamineReader;
 use slint::ComponentHandle;
@@ -33,6 +34,7 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 struct FlowState {
     inspection: InspectionState,
     workbook: Option<PathBuf>,
+    run_counter: u32,
 }
 
 impl FlowState {
@@ -40,6 +42,7 @@ impl FlowState {
         Self {
             inspection: InspectionState::CountrySelected,
             workbook: None,
+            run_counter: 0,
         }
     }
 }
@@ -52,7 +55,11 @@ fn parse_country(value: &str) -> catalog_domain::Country {
     }
 }
 
-fn register_generate_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
+fn register_generate_callbacks(
+    ui: &MainWindow,
+    flow: &Rc<RefCell<FlowState>>,
+    result: &Rc<RefCell<Option<CleanBundle>>>,
+) {
     {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
@@ -155,15 +162,68 @@ fn register_generate_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
     {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
+        let result = Rc::clone(result);
         ui.global::<GenerateState>().on_confirm_generate(move || {
-            let next = match transition(flow.borrow().inspection, InspectionEvent::ValidGenerate) {
-                Ok(next) => next,
-                Err(_) => return,
+            let (path, run_id) = {
+                let mut state = flow.borrow_mut();
+                let next = match transition(state.inspection, InspectionEvent::ValidGenerate) {
+                    Ok(next) => next,
+                    Err(_) => return,
+                };
+                state.inspection = next;
+                let Some(path) = state.workbook.clone() else {
+                    return;
+                };
+                state.run_counter += 1;
+                let stem = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().to_string())
+                    .unwrap_or_else(|| "workbook".to_string());
+                (path, format!("{stem}-{}", state.run_counter))
             };
-            flow.borrow_mut().inspection = next;
-            if let Some(ui) = weak.upgrade() {
-                ui.global::<GenerateState>()
-                    .set_run_state("Generating".into());
+
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let generate = ui.global::<GenerateState>();
+            generate.set_run_state("Generating".into());
+
+            let country = match generate.get_selected_country().as_str() {
+                "GT" => catalog_domain::Country::Gt,
+                "HN" => catalog_domain::Country::Hn,
+                _ => catalog_domain::Country::Ni,
+            };
+            let artifacts = if generate.get_include_artifacts() {
+                Artifacts::Enabled
+            } else {
+                Artifacts::Disabled
+            };
+
+            match GenerateCleanCatalog::run_with(
+                &CalamineReader,
+                catalog_countries::spec(country),
+                &path,
+                &run_id,
+                artifacts,
+            ) {
+                Ok(bundle) => {
+                    generate.set_master_bytes(bundle.files[0].1.len() as i32);
+                    generate.set_sales_bytes(bundle.files[1].1.len() as i32);
+                    generate.set_artifact_count(bundle.artifacts.len() as i32);
+                    let errors = bundle.findings.error_count();
+                    let warnings = bundle.findings.warning_count();
+                    generate.set_finding_error_count(errors as i32);
+                    generate.set_finding_warning_count(warnings as i32);
+                    generate.set_finding_info_count(
+                        (bundle.findings.findings.len() - errors - warnings) as i32,
+                    );
+                    generate.set_run_state("Completed".into());
+                    *result.borrow_mut() = Some(bundle);
+                }
+                Err(error) => {
+                    generate.set_run_state("Failed".into());
+                    generate.set_error_code(error.code().into());
+                }
             }
         });
     }
@@ -174,7 +234,11 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
         .set_enabled(platform::animations_enabled());
-    register_generate_callbacks(&ui, &Rc::new(RefCell::new(FlowState::new())));
+    register_generate_callbacks(
+        &ui,
+        &Rc::new(RefCell::new(FlowState::new())),
+        &Rc::new(RefCell::new(None)),
+    );
     Ok(ui)
 }
 
