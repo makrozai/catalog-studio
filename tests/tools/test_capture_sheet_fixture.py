@@ -198,5 +198,81 @@ class CaptureSheetFixtureTests(unittest.TestCase):
             archive.writestr("xl/worksheets/sheet1.xml", worksheet)
 
 
+    def test_write_values_xlsx_round_trips_formatted_values(self):
+        values = {
+            "BASE EQUIPOS": [["ITEM_CODE", "PRECIO"], ["I-1", "20616,9"]],
+            "CATEGORY_SALES": [["NAME"], ["telefonos"]],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx = Path(tmp) / "source.xlsx"
+            capture_sheet_fixture.write_values_xlsx(xlsx, values)
+            mismatches = capture_sheet_fixture.compare_xlsx_to_formatted_values(
+                xlsx_path=xlsx, formatted_values=values
+            )
+
+        self.assertEqual(mismatches, [])
+
+    def test_write_values_xlsx_escapes_markup(self):
+        values = {"A&B": [["<tag> & \"quoted\""]]}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx = Path(tmp) / "source.xlsx"
+            capture_sheet_fixture.write_values_xlsx(xlsx, values)
+            mismatches = capture_sheet_fixture.compare_xlsx_to_formatted_values(
+                xlsx_path=xlsx, formatted_values=values
+            )
+
+        self.assertEqual(mismatches, [])
+
+    def test_manifest_includes_original_and_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp)
+            canonical = destination / "source.xlsx"
+            original = destination / "source-original.xlsx"
+            canonical.write_bytes(b"canonical")
+            original.write_bytes(b"original")
+            comparison = {"total": 1, "by_sheet": {"SHEET": 1}}
+            values = {"SHEET": [["A"]]}
+
+            capture_sheet_fixture.write_manifest(
+                destination=destination,
+                country="NI",
+                sheet_id="sheet-123",
+                formatted_values=values,
+                xlsx_path=canonical,
+                original_xlsx_path=original,
+                original_comparison=comparison,
+            )
+
+            manifest = json.loads(
+                (destination / "manifest.json").read_text(encoding="utf-8")
+            )
+            paths = {entry["path"] for entry in manifest["files"]}
+            self.assertEqual(manifest["xlsx_relative_path"], "source.xlsx")
+            self.assertEqual(manifest["original_xlsx_relative_path"], "source-original.xlsx")
+            self.assertEqual(
+                manifest["original_comparison_path"],
+                "original-vs-formatted.json",
+            )
+            self.assertIn("source-original.xlsx", paths)
+            self.assertIn("original-vs-formatted.json", paths)
+
+    def test_comparison_report_groups_mismatches(self):
+        mismatches = [
+            capture_sheet_fixture.CellMismatch("SHEET", 1, 1, "1.0", "1"),
+            capture_sheet_fixture.CellMismatch("SHEET", 2, 2, "20616.9", "20616,9"),
+            capture_sheet_fixture.CellMismatch("SHEET", 3, 3, "46295.0", "30/9/2026"),
+        ]
+
+        report = capture_sheet_fixture.summarize_cell_mismatches(mismatches)
+
+        self.assertEqual(report["total"], 3)
+        self.assertEqual(report["by_sheet"], {"SHEET": 3})
+        self.assertEqual(report["classes"]["trailing_zero"], 1)
+        self.assertEqual(report["classes"]["decimal_separator"], 1)
+        self.assertEqual(report["classes"]["value_difference"], 1)
+        self.assertEqual(len(report["examples"]), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
