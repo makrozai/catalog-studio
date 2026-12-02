@@ -1,0 +1,23 @@
+[package]
+name = "makrozai_catalog_spike"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["lib", "cdylib"]
+path = "src/lib.rs"
+name = "makrozai_catalog_spike_lib"
+
+[[bin]]
+path = "src/main.rs"
+name = "makrozai_catalog_spike"
+
+[dependencies]
+slint = { version = "1.19" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "0.2" }
+console_error_panic_hook = "0.1.5"
+
+[build-dependencies]
+slint-build = { version = "1.19" }
