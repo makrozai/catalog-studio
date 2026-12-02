@@ -205,3 +205,35 @@ fn the_generator_is_invoked_from_exactly_one_callback() {
         "expected the use case exactly once, found {calls}"
     );
 }
+
+#[test]
+fn the_result_view_renders_every_bundle_section() {
+    let source = ui_file("result.slint");
+    for item in [
+        "export global ResultState",
+        "catalog_files",
+        "artifact_files",
+        "notes",
+        "error_count",
+        "warning_count",
+        "info_count",
+        "finding_codes",
+    ] {
+        assert!(source.contains(item), "missing {item}");
+    }
+    // The stock-policy note is produced by the use case, never by the UI.
+    let use_case = std::fs::read_to_string(format!(
+        "{}/crates/application/src/generate_clean.rs",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    assert!(use_case.contains("inventory-allocation=absent-when-sheet-empty"));
+}
+
+#[test]
+fn the_main_window_hosts_the_result_view_and_the_tab() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("if Navigation.current_view == \"Result\" : ResultFlow {}"));
+    assert!(source.contains("ResultFlow"));
+    assert!(source.contains("\"Result\""));
+}

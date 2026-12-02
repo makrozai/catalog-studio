@@ -1,0 +1,129 @@
+import { VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+
+export global ResultState {
+    in-out property <string> run_id: "";
+    in-out property <string> country: "";
+    in-out property <string> flow: "";
+    in-out property <string> created_at: "";
+    in-out property <[string]> catalog_files: [];
+    in-out property <[string]> artifact_files: [];
+    in-out property <[string]> notes: [];
+    in-out property <int> error_count: 0;
+    in-out property <int> warning_count: 0;
+    in-out property <int> info_count: 0;
+    in-out property <[string]> finding_codes: [];
+}
+
+export component ResultFlow inherits VerticalBox {
+    alignment: start;
+    spacing: 10px;
+
+    Text {
+        text: "Resultado de la generación";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    Text {
+        text: "\{ResultState.country} · \{ResultState.flow} · \{ResultState.run_id}";
+        color: BrandColors.action;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: "Archivos del catálogo";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    for file in ResultState.catalog_files : Text {
+        text: file;
+        color: BrandColors.action;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: "Artefactos opcionales";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    if ResultState.artifact_files.length == 0 : Text {
+        text: "No se generaron artefactos";
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 13px;
+    }
+
+    for file in ResultState.artifact_files : Text {
+        text: file;
+        color: BrandColors.accent;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: "\{ResultState.error_count} errores · \{ResultState.warning_count} advertencias · \{ResultState.info_count} avisos";
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+    }
+
+    if ResultState.finding_codes.length > 0 : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "Códigos de hallazgo";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        for code in ResultState.finding_codes : Text {
+            text: code;
+            color: BrandColors.action;
+            font-family: BrandFonts.mono;
+            font-size: 13px;
+        }
+    }
+
+    if ResultState.notes.length > 0 : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "Notas de la corrida";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        for note in ResultState.notes : Text {
+            text: note;
+            color: BrandColors.text;
+            font-family: BrandFonts.mono;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+
+    Text {
+        text: "Generado: \{ResultState.created_at}";
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 12px;
+    }
+}

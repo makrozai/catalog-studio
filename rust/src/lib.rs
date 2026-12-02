@@ -27,7 +27,7 @@ use catalog_application::{
     InspectionState, ProgressEvent, transition,
 };
 use catalog_infrastructure::CalamineReader;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 /// UI-side flow state: the state machine position plus the chosen workbook.
@@ -53,6 +53,44 @@ fn parse_country(value: &str) -> catalog_domain::Country {
         "HN" => catalog_domain::Country::Hn,
         _ => catalog_domain::Country::Ni,
     }
+}
+
+fn string_list<I: Iterator<Item = String>>(items: I) -> ModelRc<SharedString> {
+    let model = VecModel::default();
+    for item in items {
+        model.push(item.into());
+    }
+    ModelRc::new(model)
+}
+
+/// Copies a finished bundle into the result screen. Every value shown there
+/// comes from the bundle; nothing is derived or invented here.
+fn push_result(ui: &MainWindow, bundle: &CleanBundle) {
+    let state = ui.global::<ResultState>();
+    state.set_run_id(bundle.manifest.run_id.clone().into());
+    state.set_country(bundle.manifest.country.code().into());
+    state.set_flow(bundle.manifest.flow.clone().into());
+    state.set_created_at(bundle.manifest.created_at.clone().into());
+    state.set_catalog_files(string_list(
+        bundle.files.iter().map(|(name, _)| name.clone()),
+    ));
+    state.set_artifact_files(string_list(
+        bundle.artifacts.iter().map(|(name, _)| name.clone()),
+    ));
+    state.set_notes(string_list(bundle.manifest.notes.iter().cloned()));
+
+    let errors = bundle.findings.error_count();
+    let warnings = bundle.findings.warning_count();
+    state.set_error_count(errors as i32);
+    state.set_warning_count(warnings as i32);
+    state.set_info_count((bundle.findings.findings.len() - errors - warnings) as i32);
+    state.set_finding_codes(string_list(
+        bundle
+            .findings
+            .codes()
+            .into_iter()
+            .map(|code| code.to_string()),
+    ));
 }
 
 fn register_generate_callbacks(
@@ -218,6 +256,7 @@ fn register_generate_callbacks(
                         (bundle.findings.findings.len() - errors - warnings) as i32,
                     );
                     generate.set_run_state("Completed".into());
+                    push_result(&ui, &bundle);
                     *result.borrow_mut() = Some(bundle);
                 }
                 Err(error) => {
