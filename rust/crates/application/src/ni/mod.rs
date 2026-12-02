@@ -1,5 +1,6 @@
 pub mod attributes;
 pub mod datasheet;
+pub mod inventory;
 pub mod master;
 pub mod options;
 pub mod pricebook;
@@ -9,6 +10,9 @@ pub mod sales;
 
 pub use attributes::{AttributeValue, collect_attributes};
 pub use datasheet::datasheet_html;
+pub use inventory::{
+    INVENTORY_LIST_ID, INVENTORY_NAMESPACE, InventoryRecord, build_inventory, inventory_records,
+};
 pub use master::{GenerateError, build_master};
 pub use options::{
     OptionEntry, OptionValue, ProductOption, SharedOptionGroup, effective_option_price,
