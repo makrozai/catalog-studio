@@ -53,7 +53,8 @@ T8 | S7 | inline baseline generation | DONE | Generated HN/NI verification outpu
 T9 | S9 | inline | DONE | Delivered docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md, updated design/roadmap/business rules, and recorded approved stock behavior: no invented clean stock, merge preserves baseline allocation until Sheet provides a value.
 T10 | Stage 0 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md with fixture capture, manifests, ignore rules, acceptance, and blocked GT acquisition.
 T11 | Stage 1 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage1-slint-material-spike.md with pinned toolchain/template/assets, state/catalog/merge tests, motion, and Windows acceptance.
-T12 | S1-S9 | user review gate | PENDING | User reviews both plans and chooses subagent-driven or native execution before any implementation task starts.
+T12 | S1-S9 | user review gate | DONE | User approved native inline execution from the beginning of the plans; no subagent implementation path selected.
+T13 | Stage 0 | inline execution | IN_PROGRESS | Execute docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md task-by-task with TDD, verification, ledger, and per-task commits.
 
 ## Log
 
@@ -145,4 +146,8 @@ L21 (2026-12-02, final design approval verbatim): "ok si aprobado". Context: app
 
 L22 (2026-12-02, planning progress): Installed the official `obra/superpowers/writing-plans` skill for OpenCode, used it after design approval, and produced two self-reviewed plans: Stage 0 NI/HN fixtures and Stage 1 native Slint/Material spike. No implementation code has started.
 
-Next: user reviews both plans and chooses subagent-driven or native execution; then implement task-by-task with TDD and parity/acceptance gates.
+L23 (2026-12-02, execution-method approval verbatim): "si el native entonces ejecuta el plan desde el principio"
+
+Decision: use inline/native execution for both approved plans, starting with Stage 0 and then Stage 1. Implement task-by-task with TDD, verification-before-completion, a persistent SDD ledger, and one whole-branch fresh review at the end.
+
+Next: execute Stage 0 Tasks 1-6 continuously; Task 7 GT remains blocked until real source input arrives. Then execute the Stage 1 spike plan.
