@@ -58,7 +58,7 @@ T11 | Stage 1 | inline planning | DONE | Wrote and self-reviewed docs/superpower
 T12 | S1-S9 | user review gate | DONE | User approved native inline execution from the beginning of the plans; no subagent implementation path selected.
 T13 | Stage 0 | inline execution | DONE | Tasks 1-6 verified and accepted by user: 12/12 fixture-tool tests, 27/27 existing NI tests, 5 valid manifests, 0 tracked credential files. Task 7 GT remains explicitly blocked with no fabricated substitute, as recorded in fixtures/gt/STATUS.md.
 T14 | Stage 1 | inline execution | DONE | Executed all 7 spike tasks with TDD, SDD ledger and per-task commits (6f94414..c2b87ef): 21/21 tests plus cargo check, fmt, clippy -D warnings and release build green; Windows process smoke test and UI Automation checks pass; SPIKE-REPORT.md written with versions, commands, screenshots, licenses and blockers.
-T15 | Stage 1 | user review gate | IN_PROGRESS | User acceptance of spikes/slint-material-20261202/SPIKE-REPORT.md before any production rust/ workspace exists. The Slint GPLv3-vs-commercial license decision belongs to this gate.
+T15 | Stage 1 | user review gate | DONE | User accepted spikes/slint-material-20261202/SPIKE-REPORT.md verbatim ("si aceptado"). Stage 2 production work is now open; the Slint license already decided at L12 (Royalty-free 2.0 with an accessible AboutSlint screen) is satisfied by the spike About panel.
 
 ## Log
 
@@ -173,3 +173,9 @@ Decision: user accepts the frozen NI/HN fixtures. GT remains explicitly blocked 
 Next: execute Stage 1 Tasks 1-7 continuously; stop only for a genuine security/irreversible/external blocker or final user acceptance of SPIKE-REPORT.md.
 
 L29 (2026-12-02, Stage 1 spike execution complete): Tasks 1-7 executed and closed in .superpowers/sdd/2026-12-02-stage1-slint-material-spike/progress.md with per-task commits 6f94414..c2b87ef. Evidence: 21/21 tests, cargo fmt --check, clippy --all-targets -D warnings and release build all green; release binary 16,708,608 bytes stayed alive 3s with no startup panic; UI Automation verified window name, Catalog/Merge/Generate navigation, About open/close, native .xlsx picker cancel leaving state at idle, catalog keyboard search plus detail-panel selection, and Tab focus traversal with a visible Material state layer. Defects found and fixed during the spike: default blue Material palette replaced by the brand palette in MainWindow.init (Slint globals cannot declare init, MaterialScheme fields are camelCase), window title set to Catalog Studio, content clipping at 720px fixed with an outer ScrollView, and the About screen given a visible license block. Report: spikes/slint-material-20261202/SPIKE-REPORT.md. Open for the acceptance gate: Slint GPLv3 vs commercial license decision, GT still blocked on real source files, validation summary still synthetic, catalog rows expose no UIA roles.
+
+L30 (2026-12-02, Stage 1 acceptance verbatim): "si aceptado"
+
+Decision: SPIKE-REPORT.md is accepted, so the Stage 1 gate closes and Stage 2 production work is authorized. The spike workspace stays throwaway and is not promoted; the production rust/ workspace is created fresh under the approved design. Slint licensing stays as approved at L12 (Royalty-free 2.0 with an accessible AboutSlint screen/notices), which the spike About panel already provides.
+
+Next: plan and execute Stage 2 against docs/roadmap/2026-12-01-rust-migration-plan.md, keeping the NI/HN parity gates and the accepted fixture baselines as the reference.
