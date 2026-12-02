@@ -1,0 +1,45 @@
+{
+  "schema": "fixture-manifest/v1",
+  "country": "HN",
+  "sheet_id": "1zk55tfuO-HfSpSIjx_X3RqR_IE5aD8VB0ieYykRb8DA",
+  "captured_at": "2026-12-02T06:07:33.609708+00:00",
+  "source_kind": "google-sheets-export",
+  "expected_tabs": [
+    "Hoja2",
+    "Hoja4",
+    "previo al final ",
+    "BASE EQUIPOS_ACC_EQUIPOS HOGAR",
+    "PLANES POSTPAGO",
+    "price_master_claroni",
+    "CATEGORY_SALES"
+  ],
+  "files": [
+    {
+      "path": "source.xlsx",
+      "kind": "source-xlsx",
+      "bytes": 1611398,
+      "sha256": "f5775f8e17005c9c524e2e33e42f557eab483ea6b64b8d58fdb4b006bc5f0168"
+    },
+    {
+      "path": "formatted-values.json",
+      "kind": "formatted-values",
+      "bytes": 6096559,
+      "sha256": "f3f26e94d136818c9eec51452aec6edcc84d81ff7604d942b465f1688189d5d8"
+    },
+    {
+      "path": "source-original.xlsx",
+      "kind": "source-original-xlsx",
+      "bytes": 1264287,
+      "sha256": "7c67096c467236925084e90ffc20f282ff877048bec652696c841a4911ad83e0"
+    },
+    {
+      "path": "original-vs-formatted.json",
+      "kind": "original-comparison",
+      "bytes": 374819,
+      "sha256": "353aedcff96e869a8d55c5f72470512c560814e24b52463ca51bb2ec29d4eacc"
+    }
+  ],
+  "xlsx_relative_path": "source.xlsx",
+  "original_xlsx_relative_path": "source-original.xlsx",
+  "original_comparison_path": "original-vs-formatted.json"
+}

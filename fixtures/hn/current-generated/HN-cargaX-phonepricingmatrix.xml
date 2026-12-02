@@ -1,0 +1,75 @@
+<?xml version='1.0' encoding='utf-8'?>
+<custom-objects xmlns="http://www.demandware.com/xml/impex/customobject/2006-10-31">
+    <custom-object type-id="PhonePricingMatrix" object-id="I01.9625.094-9385-18-PCELN">
+        <object-attribute attribute-id="SKU">I01.9625.094</object-attribute>
+        <object-attribute attribute-id="SKUPLAN">Z04.9385.000</object-attribute>
+        <object-attribute attribute-id="TERM">18</object-attribute>
+        <object-attribute attribute-id="TIPO_FLUJO">PCELN</object-attribute>
+        <object-attribute attribute-id="LISTPRICE">4380.91</object-attribute>
+        <object-attribute attribute-id="OFFERPRICE">4380.91</object-attribute>
+        <object-attribute attribute-id="PRIMA_PRICE">4380.91</object-attribute>
+        <object-attribute attribute-id="FINANCED_PRICE">10222.11</object-attribute>
+        <object-attribute attribute-id="TOTAL_PRICE_EQUIPMENT">14603.02</object-attribute>
+        <object-attribute attribute-id="FINAL_PLAN_PRICE">740.00</object-attribute>
+    </custom-object>
+    <custom-object type-id="PhonePricingMatrix" object-id="I01.9625.104-9385-18-PCELN">
+        <object-attribute attribute-id="SKU">I01.9625.104</object-attribute>
+        <object-attribute attribute-id="SKUPLAN">Z04.9385.000</object-attribute>
+        <object-attribute attribute-id="TERM">18</object-attribute>
+        <object-attribute attribute-id="TIPO_FLUJO">PCELN</object-attribute>
+        <object-attribute attribute-id="LISTPRICE">5688.14</object-attribute>
+        <object-attribute attribute-id="OFFERPRICE">5688.14</object-attribute>
+        <object-attribute attribute-id="PRIMA_PRICE">5688.14</object-attribute>
+        <object-attribute attribute-id="FINANCED_PRICE">13272.32</object-attribute>
+        <object-attribute attribute-id="TOTAL_PRICE_EQUIPMENT">18960.46</object-attribute>
+        <object-attribute attribute-id="FINAL_PLAN_PRICE">740.00</object-attribute>
+    </custom-object>
+    <custom-object type-id="PhonePricingMatrix" object-id="I01.9625.094-9386-18-PCELN">
+        <object-attribute attribute-id="SKU">I01.9625.094</object-attribute>
+        <object-attribute attribute-id="SKUPLAN">Z04.9386.000</object-attribute>
+        <object-attribute attribute-id="TERM">18</object-attribute>
+        <object-attribute attribute-id="TIPO_FLUJO">PCELN</object-attribute>
+        <object-attribute attribute-id="LISTPRICE">4479.04</object-attribute>
+        <object-attribute attribute-id="OFFERPRICE">4479.04</object-attribute>
+        <object-attribute attribute-id="PRIMA_PRICE">4479.04</object-attribute>
+        <object-attribute attribute-id="FINANCED_PRICE">10451.08</object-attribute>
+        <object-attribute attribute-id="TOTAL_PRICE_EQUIPMENT">14930.12</object-attribute>
+        <object-attribute attribute-id="FINAL_PLAN_PRICE">900.00</object-attribute>
+    </custom-object>
+    <custom-object type-id="PhonePricingMatrix" object-id="I01.9625.104-9386-18-PCELN">
+        <object-attribute attribute-id="SKU">I01.9625.104</object-attribute>
+        <object-attribute attribute-id="SKUPLAN">Z04.9386.000</object-attribute>
+        <object-attribute attribute-id="TERM">18</object-attribute>
+        <object-attribute attribute-id="TIPO_FLUJO">PCELN</object-attribute>
+        <object-attribute attribute-id="LISTPRICE">5933.54</object-attribute>
+        <object-attribute attribute-id="OFFERPRICE">5933.54</object-attribute>
+        <object-attribute attribute-id="PRIMA_PRICE">5933.54</object-attribute>
+        <object-attribute attribute-id="FINANCED_PRICE">13844.92</object-attribute>
+        <object-attribute attribute-id="TOTAL_PRICE_EQUIPMENT">19778.46</object-attribute>
+        <object-attribute attribute-id="FINAL_PLAN_PRICE">900.00</object-attribute>
+    </custom-object>
+    <custom-object type-id="PhonePricingMatrix" object-id="I01.9625.094-9387-18-PCELN">
+        <object-attribute attribute-id="SKU">I01.9625.094</object-attribute>
+        <object-attribute attribute-id="SKUPLAN">Z04.9387.000</object-attribute>
+        <object-attribute attribute-id="TERM">18</object-attribute>
+        <object-attribute attribute-id="TIPO_FLUJO">PCELN</object-attribute>
+        <object-attribute attribute-id="LISTPRICE">4374.04</object-attribute>
+        <object-attribute attribute-id="OFFERPRICE">4374.04</object-attribute>
+        <object-attribute attribute-id="PRIMA_PRICE">4374.04</object-attribute>
+        <object-attribute attribute-id="FINANCED_PRICE">10206.08</object-attribute>
+        <object-attribute attribute-id="TOTAL_PRICE_EQUIPMENT">14580.12</object-attribute>
+        <object-attribute attribute-id="FINAL_PLAN_PRICE">1070.00</object-attribute>
+    </custom-object>
+    <custom-object type-id="PhonePricingMatrix" object-id="I01.9625.104-9387-18-PCELN">
+        <object-attribute attribute-id="SKU">I01.9625.104</object-attribute>
+        <object-attribute attribute-id="SKUPLAN">Z04.9387.000</object-attribute>
+        <object-attribute attribute-id="TERM">18</object-attribute>
+        <object-attribute attribute-id="TIPO_FLUJO">PCELN</object-attribute>
+        <object-attribute attribute-id="LISTPRICE">5828.54</object-attribute>
+        <object-attribute attribute-id="OFFERPRICE">5828.54</object-attribute>
+        <object-attribute attribute-id="PRIMA_PRICE">5828.54</object-attribute>
+        <object-attribute attribute-id="FINANCED_PRICE">13599.92</object-attribute>
+        <object-attribute attribute-id="TOTAL_PRICE_EQUIPMENT">19428.46</object-attribute>
+        <object-attribute attribute-id="FINAL_PLAN_PRICE">1070.00</object-attribute>
+    </custom-object>
+</custom-objects>

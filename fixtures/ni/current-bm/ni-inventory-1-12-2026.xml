@@ -1,0 +1,2234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inventory xmlns="http://www.demandware.com/xml/impex/inventory/2007-05-31">
+    <inventory-list>
+        <header list-id="NI_ecomm_inventory">
+            <default-instock>true</default-instock>
+            <description>NI Inventory List</description>
+            <use-bundle-inventory-only>false</use-bundle-inventory-only>
+            <on-order>false</on-order>
+        </header>
+
+        <records>
+            <record product-id="BS-DepositSKU-001">
+                <allocation-timestamp>2025-11-12T22:34:13.000Z</allocation-timestamp>
+                <perpetual>true</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="F01.0027.033">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="F01.0027.034">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="F01.0027.035">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="F01.0027.036">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="F01.0027.037">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="F02.0002.002">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.425">
+                <allocation>0</allocation>
+                <allocation-timestamp>2024-07-26T00:47:13.549Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.430">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.431">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.439">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.443">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.444">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.445">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2598.446">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.007">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.008">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.009">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.025">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.030">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.031">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.037">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2605.038">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.370">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.371">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.389">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.390">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.450">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.459">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.478">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.517">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.524">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.525">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.526">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.528">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.532">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.533">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.543">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.546">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.547">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.548">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.549">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.560">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.562">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.563">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.569">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.570">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.2965.571">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.4441.330">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.5552.011">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.5552.012">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.773">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.776">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.838">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.840">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.888">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.978">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7032.988">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.025">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.026">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.027">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.028">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.030">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.031">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.032">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.033">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.034">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.039">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.040">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.049">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.058">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.7033.059">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.9622.550">
+                <allocation>9999</allocation>
+                <allocation-timestamp>2026-09-08T15:54:30.996Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>9965</ats>
+                <on-order>0</on-order>
+                <turnover>34</turnover>
+            </record>
+
+            <record product-id="I01.9622.568">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-09-18T14:27:44.585Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I01.9622.599">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-10-20T19:35:51.661Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.424">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.425">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.430">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.431">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.439">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.440">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.441">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.444">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.445">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2598.446">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.007">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.008">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.009">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.025">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.026">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.027">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-07-19T00:27:12.150Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.030">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.031">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2605.037">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.370">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.371">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.390">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.524">
+                <allocation>0</allocation>
+                <allocation-timestamp>2024-05-28T18:35:10.205Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.525">
+                <allocation>2000</allocation>
+                <allocation-timestamp>2024-06-20T15:00:39.599Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>2000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.526">
+                <allocation>0</allocation>
+                <allocation-timestamp>2024-08-07T22:14:17.270Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.529">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.532">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.533">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.533-1">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-02-06T20:13:28.161Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.540">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2024-09-06T21:33:55.958Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.543">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.547">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.549">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.560">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.562">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.563">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.566">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.569">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.570">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.2965.571">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.4441.330">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.4441.334">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.4441.335">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.4441.337">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.4441.345">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.838">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.840">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.888">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.931">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.958">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.978">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.981">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.988">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7032.990">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.025">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.026">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.029">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.030">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.035">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.043">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.048">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.048-1">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-07-17T22:56:31.200Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.7033.049">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I02.9622.550">
+                <allocation>10000</allocation>
+                <allocation-timestamp>2026-09-10T21:59:00.018Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>9977</ats>
+                <on-order>0</on-order>
+                <turnover>23</turnover>
+            </record>
+
+            <record product-id="I02.9622.568">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-08-28T18:00:57.053Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>980</ats>
+                <on-order>0</on-order>
+                <turnover>20</turnover>
+            </record>
+
+            <record product-id="I02.9622.633">
+                <allocation>10000</allocation>
+                <allocation-timestamp>2026-09-10T16:32:55.727Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>10000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.0009.033">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.0768.030">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.0768.031">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.211">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.228">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.230">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.238">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.239">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.240">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.241">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4074.242">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.4813.071">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.7414.093">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.7414.097">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.7414.098">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.7414.099">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I05.9622.107">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-08-24T22:05:08.017Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <in-stock-date>2025-05-07Z</in-stock-date>
+                <in-stock-datetime>2025-05-07T06:00:00.000Z</in-stock-datetime>
+                <ats>963</ats>
+                <on-order>0</on-order>
+                <turnover>37</turnover>
+            </record>
+
+            <record product-id="I10.0002.020">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-1">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-06-27T13:10:48.063Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-10">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:54:10.285Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-11">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-13T20:19:02.630Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-12">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:54:36.818Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-13">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:56:43.244Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-14">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:56:56.175Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-15">
+                <allocation>0</allocation>
+                <allocation-timestamp>2024-08-07T19:52:45.012Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-16">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:57:23.383Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-17">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:57:34.506Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-18">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:57:50.871Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-2">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-06-27T13:12:12.792Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-3">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:44:02.588Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-4">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:44:59.205Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-5">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:45:16.353Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-6">
+                <allocation>0</allocation>
+                <allocation-timestamp>2024-08-20T22:26:39.659Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-7">
+                <allocation>100</allocation>
+                <allocation-timestamp>2024-08-06T17:53:20.837Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>100</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-8">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2024-08-20T16:27:28.806Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.0745.033-9">
+                <allocation>0</allocation>
+                <allocation-timestamp>2024-09-03T13:07:09.463Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.013">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.014">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.015">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.018">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.019">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.020">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.021">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.023">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.025">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2598.026">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.2965.006">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.7032.012">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.7032.017">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="I14.7032.023">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="K01.0001.001">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.7918.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.7923.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8023.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8024.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8025.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8026.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8027.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8027.777">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2024-08-27T15:24:02.287Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8027.777-1">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-10-21T00:38:55.489Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8028.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8030.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8031.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8032.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8033.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8035.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8035.000-1">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-02-12T13:15:30.973Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8035.000-2">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-02-12T13:15:48.828Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8035.000-3">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-02-12T13:16:12.567Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8035.000-4">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-02-12T13:16:50.859Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8035.000-5">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2025-02-12T13:17:06.461Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8203.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8204.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2023-04-20T04:19:31.000Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8916.000">
+                <allocation>100</allocation>
+                <allocation-timestamp>2026-09-09T04:06:50.695Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>94</ats>
+                <on-order>0</on-order>
+                <turnover>6</turnover>
+            </record>
+
+            <record product-id="Z04.8917.000">
+                <allocation-timestamp>2026-08-30T15:54:01.000Z</allocation-timestamp>
+                <perpetual>true</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>0</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.8918.000">
+                <allocation>10000</allocation>
+                <allocation-timestamp>2026-09-28T14:03:31.447Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>9995</ats>
+                <on-order>0</on-order>
+                <turnover>5</turnover>
+            </record>
+
+            <record product-id="Z04.8920.000">
+                <allocation>10000</allocation>
+                <allocation-timestamp>2026-09-28T15:29:12.668Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>10000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.9085.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-09-07T22:49:33.029Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.9088.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-07-20T19:59:16.875Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+            <record product-id="Z04.9093.000">
+                <allocation>1000</allocation>
+                <allocation-timestamp>2026-10-14T20:22:56.116Z</allocation-timestamp>
+                <perpetual>false</perpetual>
+                <preorder-backorder-handling>none</preorder-backorder-handling>
+                <ats>1000</ats>
+                <on-order>0</on-order>
+                <turnover>0</turnover>
+            </record>
+
+        </records>
+    </inventory-list>
+</inventory>

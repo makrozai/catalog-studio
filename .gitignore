@@ -1,0 +1,25 @@
+# Entornos virtuales
+.venv/
+venv/
+
+# Cache de Python
+__pycache__/
+*.pyc
+
+# Credenciales de Google (cuenta de servicio) - NUNCA versionar
+service_account.json
+**/service_account.json
+*credentials*.json
+secrets/
+
+# XML scratch en la raiz; los fixtures controlados si se versionan
+/*.xml
+
+# Salidas y artefactos locales
+salida_hn/
+salida_ni/
+backup/
+backup-ni/
+STAGINGSTORE/
+.archify/
+.playwright-mcp/
