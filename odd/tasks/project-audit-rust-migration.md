@@ -54,7 +54,7 @@ T9 | S9 | inline | DONE | Delivered docs/audit/2026-12-02-ni-pricebook-inventory
 T10 | Stage 0 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md with fixture capture, manifests, ignore rules, acceptance, and blocked GT acquisition.
 T11 | Stage 1 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage1-slint-material-spike.md with pinned toolchain/template/assets, state/catalog/merge tests, motion, and Windows acceptance.
 T12 | S1-S9 | user review gate | DONE | User approved native inline execution from the beginning of the plans; no subagent implementation path selected.
-T13 | Stage 0 | inline execution | IN_PROGRESS | Execute docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md task-by-task with TDD, verification, ledger, and per-task commits.
+T13 | Stage 0 | inline execution | BLOCKED | Tasks 1-6 complete with 12/12 fixture-tool tests, 27/27 existing NI tests, 5 valid manifests, and 0 tracked credential files. Awaiting user acceptance of NI/HN fixtures; Task 7 GT remains blocked until real source input arrives. Rust Stage 2 must not start before acceptance.
 
 ## Log
 
@@ -150,4 +150,6 @@ L23 (2026-12-02, execution-method approval verbatim): "si el native entonces eje
 
 Decision: use inline/native execution for both approved plans, starting with Stage 0 and then Stage 1. Implement task-by-task with TDD, verification-before-completion, a persistent SDD ledger, and one whole-branch fresh review at the end.
 
-Next: execute Stage 0 Tasks 1-6 continuously; Task 7 GT remains blocked until real source input arrives. Then execute the Stage 1 spike plan.
+L24 (2026-12-02, Stage 0 execution evidence): Tasks 1-6 completed inline from docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md. Fixture tool tests 12/12 PASS; existing NI tests 27/27 PASS; NI/HN source and output fixtures frozen with 5 manifests verifying; root scratch XML ignored while fixture XML/JSON tracked; no credential file tracked. Rulings recorded in the SDD ledger for raw-vs-formatted XLSX, mixed artifact kinds, broad ignore rules, and baseline XML whitespace. GT Task 7 remains blocked on user-supplied source.
+
+Next: user accepts NI/HN fixtures and either supplies GT source or confirms GT remains explicitly blocked; only then may the Stage 1 Slint/Material spike begin.
