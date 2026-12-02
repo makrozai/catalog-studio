@@ -3,6 +3,7 @@ pub mod datasheet;
 pub mod master;
 pub mod options;
 pub mod rows;
+pub mod sales;
 
 pub use attributes::{AttributeValue, collect_attributes};
 pub use datasheet::datasheet_html;
@@ -13,3 +14,4 @@ pub use options::{
     shared_options,
 };
 pub use rows::{dedup_by, derive_category_code, rows_na_only, rows_normalized};
+pub use sales::{build_hierarchy, build_sales, categories_of_product, chain_of};
