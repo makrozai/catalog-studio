@@ -105,3 +105,46 @@ fn the_three_approved_font_families_are_the_bundled_ones() {
         assert!(spike_brand.contains(family), "spike lost {family}");
     }
 }
+
+fn ui_file(name: &str) -> String {
+    std::fs::read_to_string(format!("{}/ui/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+#[test]
+fn the_brand_tokens_match_the_approved_palette() {
+    let source = ui_file("brand.slint");
+    for token in ["#fffaca", "#eb99ff", "#b342e8", "#5e1d89", "#250d3a"] {
+        assert!(source.contains(token), "missing {token}");
+    }
+    for family in ["Outfit", "Work Sans", "JetBrains Mono"] {
+        assert!(source.contains(family), "missing {family}");
+    }
+    assert!(source.contains("export global Motion"));
+}
+
+#[test]
+fn the_about_panel_carries_every_licence_obligation() {
+    let source = ui_file("about.slint");
+    for obligation in [
+        "AboutSlint",
+        "Slint",
+        "GPLv3",
+        "MIT",
+        "Open Font License",
+        "Makrozai",
+    ] {
+        assert!(source.contains(obligation), "missing {obligation}");
+    }
+}
+
+#[test]
+fn the_window_declares_title_navigation_and_dark_palette() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("title: \"Catalog Studio\""));
+    assert!(source.contains("export global Navigation"));
+    assert!(source.contains("Palette.color_scheme = ColorScheme.dark"));
+    assert!(source.contains("MaterialPalette.schemes.dark.primary"));
+    // The AboutSlint widget itself lives in about.slint, not in the shell.
+    assert!(!source.contains("AboutSlint"));
+    assert!(source.contains("AboutPanel"));
+}

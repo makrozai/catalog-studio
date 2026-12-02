@@ -20,9 +20,18 @@ pub mod infrastructure {
 
 slint::include_modules!();
 
-/// Builds and runs the desktop shell. Tasks 2-5 extend `ui()` with globals
-/// and callbacks; today it simply shows the branded window.
-pub fn run() -> Result<(), slint::PlatformError> {
+pub mod platform;
+
+/// Builds the desktop shell with its globals wired up.
+pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
-    ui.run()
+    ui.global::<Motion>()
+        .set_enabled(platform::animations_enabled());
+    Ok(ui)
+}
+
+/// Builds and runs the event loop. Tasks 3-5 register the flow callbacks
+/// inside `ui()`; today it shows the branded window with navigation and About.
+pub fn run() -> Result<(), slint::PlatformError> {
+    ui()?.run()
 }
