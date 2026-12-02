@@ -17,3 +17,12 @@ pub mod countries {
 pub mod infrastructure {
     pub use catalog_infrastructure::*;
 }
+
+slint::include_modules!();
+
+/// Builds and runs the desktop shell. Tasks 2-5 extend `ui()` with globals
+/// and callbacks; today it simply shows the branded window.
+pub fn run() -> Result<(), slint::PlatformError> {
+    let ui = MainWindow::new()?;
+    ui.run()
+}

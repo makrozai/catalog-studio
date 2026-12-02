@@ -1,0 +1,107 @@
+use std::path::PathBuf;
+
+const SPIKE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../spikes/slint-material-20261202"
+);
+
+fn asset(name: &str) -> String {
+    format!("{}/assets/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
+fn walk(root: &str) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![PathBuf::from(root)];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn the_material_library_and_every_bundled_asset_exist() {
+    assert!(PathBuf::from(asset("material/material-1.1.0/material.slint")).exists());
+    for font in [
+        "fonts/Outfit.ttf",
+        "fonts/WorkSans.ttf",
+        "fonts/JetBrainsMono.ttf",
+        "fonts/OFL-Outfit.txt",
+        "fonts/OFL-WorkSans.txt",
+        "fonts/OFL-JetBrainsMono.txt",
+        "brand/Recurso 14.svg",
+        "manifest.json",
+    ] {
+        assert!(PathBuf::from(asset(font)).exists(), "missing {font}");
+    }
+}
+
+#[test]
+fn the_vendored_material_copy_matches_the_spike_byte_for_byte() {
+    // The spike is the accepted reference; a drifted copy would silently
+    // change the look and feel of the production shell.
+    let source_root = format!("{SPIKE}/material-1.1.0");
+    let production_root = asset("material/material-1.1.0");
+
+    let mut compared = 0;
+    for entry in walk(&source_root) {
+        let relative = entry.strip_prefix(&source_root).unwrap();
+        let production = PathBuf::from(&production_root).join(relative);
+        assert_eq!(
+            std::fs::read(&entry).unwrap(),
+            std::fs::read(&production).unwrap_or_default(),
+            "drift in {relative:?}"
+        );
+        compared += 1;
+    }
+    assert!(
+        compared > 50,
+        "expected the full library, compared {compared}"
+    );
+}
+
+#[test]
+fn the_slint_toolchain_files_are_present() {
+    for file in [
+        "build.rs",
+        "slint-project.json",
+        "src/main.rs",
+        "ui/main.slint",
+    ] {
+        assert!(
+            PathBuf::from(format!("{}/{}", env!("CARGO_MANIFEST_DIR"), file)).exists(),
+            "missing {file}"
+        );
+    }
+    let manifest =
+        std::fs::read_to_string(format!("{}/Cargo.toml", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for dependency in ["slint", "slint-build", "rfd"] {
+        assert!(manifest.contains(dependency), "missing {dependency}");
+    }
+}
+
+#[test]
+fn the_three_approved_font_families_are_the_bundled_ones() {
+    let families = ["Outfit", "WorkSans", "JetBrainsMono"];
+    for family in families {
+        assert!(
+            PathBuf::from(asset(&format!("fonts/{family}.ttf"))).exists(),
+            "missing {family}.ttf"
+        );
+    }
+    // The spike's brand file declares the families the UI asks for; production
+    // must ship the same set.
+    let spike_brand = std::fs::read_to_string(format!("{SPIKE}/ui/brand.slint")).unwrap();
+    for family in ["Outfit", "Work Sans", "JetBrains Mono"] {
+        assert!(spike_brand.contains(family), "spike lost {family}");
+    }
+}

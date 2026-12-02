@@ -12,6 +12,11 @@ catalog-application = { path = "crates/application" }
 catalog-countries = { path = "crates/countries" }
 catalog-domain = { path = "crates/domain" }
 catalog-infrastructure = { path = "crates/infrastructure" }
+rfd = "0.18.0"
+slint = "1.19.1"
 
 [dev-dependencies]
 serde_json = "1.0.154"
+
+[build-dependencies]
+slint-build = "1.19.1"

@@ -1,0 +1,7 @@
+{
+  "main": "ui/main.slint",
+  "library-paths": {
+    "material": "assets/material/material-1.1.0/material.slint"
+  },
+  "edition": "1.19"
+}
