@@ -2,6 +2,7 @@ pub mod attributes;
 pub mod datasheet;
 pub mod master;
 pub mod options;
+pub mod pricing;
 pub mod rows;
 pub mod sales;
 
@@ -13,5 +14,6 @@ pub use options::{
     format_price, phone_options_for_plan, plan_options_for_phone, product_options_for,
     shared_options,
 };
+pub use pricing::{PricePair, price_pair, priced_products};
 pub use rows::{dedup_by, derive_category_code, rows_na_only, rows_normalized};
 pub use sales::{build_hierarchy, build_sales, categories_of_product, chain_of};
