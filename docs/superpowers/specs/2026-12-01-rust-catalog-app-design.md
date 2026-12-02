@@ -22,6 +22,19 @@ Normal use requires only a local XLSX workbook. No Google credentials are needed
 - Structured catalog exploration and product-level XML value validation.
 - Per-stage parity against current Python outputs.
 
+## NI output contract
+
+Each selected flow produces **exactly two importable XML files**, with the current structure and semantics:
+
+| Flow | Importable outputs |
+|---|---|
+| Clean generation | `NI-cargaX-master.xml`, `NI-cargaX-sales.xml` |
+| Staging merge | `NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml` |
+
+There is no NI pricebook or inventory XML. Validation reports, run manifests, logs, and merge-decision reports are auxiliary non-XML artifacts and are not intended for Business Manager import. Running both flows creates two separate bundles, not a four-XML delivery.
+
+Clean output matches the current clean generator. Approve-all merge output matches the current merge. Only a changed input snapshot or an explicit manual merge decision can intentionally change business content.
+
 ## Non-goals
 
 - Implementing the application as part of the current audit/documentation request.

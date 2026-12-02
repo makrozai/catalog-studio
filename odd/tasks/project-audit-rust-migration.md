@@ -16,6 +16,8 @@ S4. Provide local document input, processing visibility, useful validation, outp
 
 Approved validation gate: "deberia generar todo como ahora, sin embargo debemos agregar una etapa intermedia en la cual motremos al usuario los errores que existen, falta de informacion capas a ciertos productos o categorias, data faltante o mal puesta en el excel y darle la opcion de cancelar el proceso de generado para que lo vuelva a subir corregido o generar de todas formas". Inspection does not generate XML; the user can cancel to correct/reupload or explicitly continue with current output behavior.
 
+Explicit NI output contract: each selected flow produces exactly two importable XML files with current structure/semantics. Clean generation returns `NI-cargaX-master.xml` and `NI-cargaX-sales.xml`; merge returns `NI-<fecha>-master.xml` and `NI-<fecha>-sales.xml`. Running both creates two separate bundles, not a four-XML delivery. Validation/run/merge-decision reports are auxiliary non-XML artifacts and are not BM imports. No NI pricebook or inventory XML is added.
+
 S5. Research an existing UI library/design system and visual direction: "quiero que en ui uses un design system como este https://ui.eindev.ir/ o parecido." and "me gustaria una elegante limpia minimalista y sobre todo moderna con animaciones que se vea fluido"; later clarified as "a ui primero busca una libreria o design system que podamos usar similar o mejor para el tipo de interfaz que quiero. asi no reaces todo."
 
 Approved native UI and branding: "prefiero nativo, hagamoslo asi nativo usemos material design si es posible. componentes modernos. y utilicemos mi logo en el app y mi paleta de colores de mi marca \"C:\\Users\\marco\\OneDrive\\Pictures\\makrozai - marca\" tiene que ser modo noche. esa es la ruta entrevistame si es necesario". Use native Slint + Material Design, dark mode, the user's logo, and the verified brand palette #fffaca, #eb99ff, #b342e8, #5e1d89, #250d3a.
@@ -118,5 +120,9 @@ Decision: all countries support per-run image configuration, not environment pre
 Delivery verification: docs/audit/2026-12-01-delivery-verification.md records S1-S8 verdicts and all remaining limitations. Nine Markdown files were checked with zero broken links. git diff --check found no whitespace errors. Local analysis, backup, and output directories are ignored without deletion. Final user design approval is the next gate; no Rust implementation has started.
 
 Native assessment: f7fba22 assessed medium/under_budget with review_due=false; no native review required. The worktree was clean after that commit. Final user design approval is still pending and is not represented as granted by task checkboxes.
+
+L17 (2026-12-01, NI output-contract clarification request verbatim): "tengo preguntas, para ni ahora el script solo crea dos xml el master y el sales, segun tu plan, se crearian 4? entonces los xml se modificaran o seguiran siendo igual solo que abra mas? porque debemos entregar siempre esos dos en ese formato actual, porque cambiarlos?"
+
+Decision: clarify and lock the NI output contract. Each selected flow returns exactly two importable XML files with current structure and semantics. Clean and merge are alternative bundles; four files only exist locally when both raw and merged evidence is retained, never as a four-file BM import delivery. Auxiliary reports are not importable XML.
 
 Next: request user approval of docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md.

@@ -87,6 +87,7 @@ Every stage produces a small reviewable work unit with its tests and documentati
 
 ### Exit gate
 
+- Exactly two clean importable XML files are produced: `NI-cargaX-master.xml` and `NI-cargaX-sales.xml`.
 - Raw master/sales match the approved NI baseline using the XML equivalence contract.
 - Validation findings and output consequences match the baseline.
 - No staging attribute appears through the clean path.
@@ -106,6 +107,7 @@ Every stage produces a small reviewable work unit with its tests and documentati
 
 ### Exit gate
 
+- Exactly two merged importable XML files are produced: `NI-<fecha>-master.xml` and `NI-<fecha>-sales.xml`; auxiliary reports are not BM imports.
 - Approve-all merged master/sales match the approved current NI merge baseline.
 - Entity and attribute decisions, overrides, and pending behavior match expected fixtures.
 - No pending change is silently applied.
