@@ -7,6 +7,8 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProductRow {
     pub cells: Vec<String>,
+    /// Header names in worksheet order; custom-attribute emission follows it.
+    pub columns: Vec<String>,
     index: HashMap<String, usize>,
 }
 
@@ -23,6 +25,7 @@ impl ProductRow {
 
         Self {
             cells: padded,
+            columns: headers.to_vec(),
             index,
         }
     }
