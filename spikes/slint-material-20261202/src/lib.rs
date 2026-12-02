@@ -3,11 +3,17 @@ use wasm_bindgen::prelude::*;
 
 use catalog::{filter_catalog, synthetic_catalog};
 use generate::{clamp_selected, xlsx_filter};
+use merge::{
+    apply_attribute_action, apply_entity_action, apply_global_action, can_finalize, counters,
+    MergeChange, MergeDecision,
+};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use state::{transition, RunEvent, RunState, View};
+use std::{cell::RefCell, rc::Rc};
 
 pub mod catalog;
 pub mod generate;
+pub mod merge;
 pub mod state;
 
 slint::include_modules!();
@@ -88,6 +94,122 @@ fn register_generate_callbacks(ui: &MainWindow) {
     });
 }
 
+fn merge_change(
+    entity: &str,
+    attribute: &str,
+    old_value: &str,
+    new_value: &str,
+) -> MergeChange {
+    MergeChange {
+        entity: entity.to_string(),
+        attribute: attribute.to_string(),
+        old_value: old_value.to_string(),
+        new_value: new_value.to_string(),
+        decision: MergeDecision::Pending,
+        overridden: false,
+    }
+}
+
+fn synthetic_merge_changes() -> Vec<MergeChange> {
+    vec![
+        merge_change("product-100", "price", "100.00", "120.00"),
+        merge_change("product-100", "brand", "Legacy", "Makrozai"),
+        merge_change("product-101", "online-flag", "false", "true"),
+        merge_change("category-home", "display-name", "Inicio", "Home"),
+        merge_change("category-home", "showInMenu", "false", "true"),
+        merge_change("category-home", "seo-description", "", "Catálogo principal"),
+    ]
+}
+
+fn decision_value(decision: MergeDecision) -> i32 {
+    match decision {
+        MergeDecision::Pending => 0,
+        MergeDecision::Approved => 1,
+        MergeDecision::Rejected => 2,
+    }
+}
+
+fn sync_merge_state(ui: &MainWindow, changes: &[MergeChange]) {
+    let model = VecModel::default();
+    for change in changes {
+        model.push(MergeChangeRow {
+            entity: change.entity.clone().into(),
+            attribute: change.attribute.clone().into(),
+            old_value: change.old_value.clone().into(),
+            new_value: change.new_value.clone().into(),
+            decision: decision_value(change.decision),
+            overridden: change.overridden,
+        });
+    }
+
+    let (pending, approved, rejected, overridden) = counters(changes);
+    let state = ui.global::<MergeReviewState>();
+    state.set_changes(ModelRc::new(model));
+    state.set_pending(pending as i32);
+    state.set_approved(approved as i32);
+    state.set_rejected(rejected as i32);
+    state.set_overridden(overridden as i32);
+    state.set_finalized(false);
+}
+
+fn register_merge_callbacks(ui: &MainWindow, changes: &Rc<RefCell<Vec<MergeChange>>>) {
+    let shared = Rc::clone(changes);
+    let weak = ui.as_weak();
+    ui.global::<MergeReviewState>().on_global_approve(move |approve| {
+        let snapshot = {
+            let mut changes = shared.borrow_mut();
+            apply_global_action(&mut changes, approve);
+            changes.clone()
+        };
+        if let Some(ui) = weak.upgrade() {
+            sync_merge_state(&ui, &snapshot);
+        }
+    });
+
+    let shared = Rc::clone(changes);
+    let weak = ui.as_weak();
+    ui.global::<MergeReviewState>()
+        .on_entity_approve(move |entity, approve| {
+            let snapshot = {
+                let mut changes = shared.borrow_mut();
+                apply_entity_action(&mut changes, entity.as_str(), approve);
+                changes.clone()
+            };
+            if let Some(ui) = weak.upgrade() {
+                sync_merge_state(&ui, &snapshot);
+            }
+        });
+
+    let shared = Rc::clone(changes);
+    let weak = ui.as_weak();
+    ui.global::<MergeReviewState>()
+        .on_attribute_approve(move |index, approve| {
+            let snapshot = {
+                let mut changes = shared.borrow_mut();
+                if let Some(change) = changes.get_mut(index as usize) {
+                    apply_attribute_action(change, approve);
+                }
+                changes.clone()
+            };
+            if let Some(ui) = weak.upgrade() {
+                sync_merge_state(&ui, &snapshot);
+            }
+        });
+
+    let shared = Rc::clone(changes);
+    let weak = ui.as_weak();
+    ui.global::<MergeReviewState>().on_finalize(move || {
+        let allowed = can_finalize(&shared.borrow());
+        if let Some(ui) = weak.upgrade() {
+            let snapshot = shared.borrow().clone();
+            sync_merge_state(&ui, &snapshot);
+            if allowed {
+                ui.global::<MergeReviewState>().set_finalized(true);
+            }
+        }
+    });
+}
+
 fn ui() -> MainWindow {
     let ui = MainWindow::new().unwrap();
     ui.global::<Navigation>()
@@ -115,6 +237,10 @@ fn ui() -> MainWindow {
             ui.set_selected_row(clamp_selected(0, count) as i32);
         }
     });
+
+    let merge_changes = Rc::new(RefCell::new(synthetic_merge_changes()));
+    sync_merge_state(&ui, &merge_changes.borrow());
+    register_merge_callbacks(&ui, &merge_changes);
 
     register_generate_callbacks(&ui);
     ui

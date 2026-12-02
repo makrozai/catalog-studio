@@ -4,9 +4,11 @@ import { AboutPanel } from "about.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
 import { GenerateFlow } from "generate.slint";
 import { CatalogFlow, CatalogRow } from "catalog.slint";
+import { MergeChangeRow, MergeReviewFlow } from "merge_review.slint";
 
 export { MaterialWindowAdapter } from "@material";
 export { GenerateState } from "generate.slint";
+export { MergeChangeRow, MergeReviewState } from "merge_review.slint";
 
 export global Navigation {
     in-out property <string> current_view: "Generate";
@@ -86,6 +88,8 @@ export component MainWindow inherits MaterialWindow {
             catalog_query <=> root.catalog_query;
             filter-catalog(query) => { root.filter_catalog(query); }
         }
+
+        if Navigation.current_view == "Merge" : MergeReviewFlow {}
 
         FilledButton {
             text: root.show_about ? "Cerrar acerca de" : "Acerca de";
