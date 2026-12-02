@@ -1,0 +1,45 @@
+{
+  "schema": "fixture-directory-manifest/v1",
+  "country": "HN",
+  "source_path": "salida_hn/verification-20261201-191345",
+  "artifact_kind": "mixed",
+  "captured_at": "2026-12-02T06:12:29.199472+00:00",
+  "files": [
+    {
+      "path": "HN-cargaX-inventory.xml",
+      "artifact_kind": "inventory",
+      "bytes": 19747,
+      "sha256": "9a37f078210f9149b6b43d9bd4b2f6f11956c3d23340c32519ca0415ffb9d572"
+    },
+    {
+      "path": "HN-cargaX-master.xml",
+      "artifact_kind": "generated-clean",
+      "bytes": 2519944,
+      "sha256": "a9b69bd24e96e0adb82260db9c45af3bc205bacdce43160b44284dfb0052421d"
+    },
+    {
+      "path": "HN-cargaX-phonepricingmatrix.xml",
+      "artifact_kind": "custom-object",
+      "bytes": 5665,
+      "sha256": "65bafceadcd30038a386e38268a32961e948cced5aa9301f79c44b49b0a618ca"
+    },
+    {
+      "path": "HN-cargaX-pricebook-HNL_list_price.xml",
+      "artifact_kind": "pricebook",
+      "bytes": 11162,
+      "sha256": "7dec8750fd29c91420c6705c572992255c343d9e5dab90a26ec2c1ee9f742171"
+    },
+    {
+      "path": "HN-cargaX-pricebook-HNL_sale_price.xml",
+      "artifact_kind": "pricebook",
+      "bytes": 11207,
+      "sha256": "04f303c5379a174837d35024302d5a173f855cbd8d32a2b54137152ca4b52c40"
+    },
+    {
+      "path": "HN-cargaX-sales.xml",
+      "artifact_kind": "generated-clean",
+      "bytes": 47355,
+      "sha256": "34aa2818ce8e52c21a08bfc63d947009737c5654fe4b59d1f66ff1cef7b6ab46"
+    }
+  ]
+}

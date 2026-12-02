@@ -1,0 +1,1265 @@
+<?xml version='1.0' encoding='utf-8'?>
+<catalog xmlns="http://www.demandware.com/xml/impex/catalog/2006-10-31" catalog-id="NI_catalog_storefront">
+    <header>
+        <image-settings>
+            <internal-location base-path="/" />
+            <view-types>
+                <view-type>large</view-type>
+                <view-type>medium</view-type>
+                <view-type>small</view-type>
+                <view-type>swatch</view-type>
+            </view-types>
+            <alt-pattern>${productname}</alt-pattern>
+            <title-pattern>${productname}</title-pattern>
+        </image-settings>
+    </header>
+    <category category-id="root">
+        <display-name xml:lang="x-default">Sales Catalog</display-name>
+        <online-flag>true</online-flag>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+        <refinement-definitions>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="attr_tipo_tecnologia" system="false">
+                <display-name xml:lang="x-default">Tipo de plan</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-count</sort-mode>
+                <sort-direction>descending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="attr_conf_modalidad" system="false">
+                <display-name xml:lang="x-default">Modalidad</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-count</sort-mode>
+                <sort-direction>descending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="attr_chars_titulo_internet" system="false">
+                <display-name xml:lang="x-default">Internet</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-count</sort-mode>
+                <sort-direction>descending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="brand" system="true">
+                <display-name xml:lang="x-default">Marca</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-name</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="cenPromotions" system="false">
+                <display-name xml:lang="x-default">Promociones</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-name</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="promotion" bucket-type="none">
+                <display-name xml:lang="x-default">Promociones</display-name>
+                <sort-mode>value-count</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="values" attribute-id="cen_storage" system="false">
+                <display-name xml:lang="x-default">Capacidad de almacenamiento</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-name</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <unbucketed-values-mode>show-values</unbucketed-values-mode>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="cen_color" system="false">
+                <display-name xml:lang="x-default">Color</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-name</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="attribute" bucket-type="none" attribute-id="cenReleaseYear" system="false">
+                <display-name xml:lang="x-default">Año</display-name>
+                <value-set>search-result</value-set>
+                <sort-mode>value-name</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <cutoff-threshold>5</cutoff-threshold>
+            </refinement-definition>
+            <refinement-definition type="price" bucket-type="none">
+                <display-name xml:lang="x-default">Precio</display-name>
+                <sort-mode>value-count</sort-mode>
+                <sort-direction>ascending</sort-direction>
+                <cutoff-threshold>0</cutoff-threshold>
+            </refinement-definition>
+        </refinement-definitions>
+    </category>
+    <category category-id="equipos-y-accesorios">
+        <display-name xml:lang="x-default">Equipos y accesorios</display-name>
+        <display-name xml:lang="es-NI">Equipos y accesorios</display-name>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Accesorios para Celulares | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Encontrá accesorios para celulares en Claro. Consultá opciones, precios y disponibilidad, y comprá fácilmente tus favoritos desde la Tienda en Línea Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="planes-claro-hogar">
+        <display-name xml:lang="x-default">Planes Claro hogar</display-name>
+        <display-name xml:lang="es-NI">Planes Claro Hogar</display-name>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Equipos Claro Hogar | Tienda en Línea Claro Nicaragua</page-title>
+            <page-description xml:lang="x-default">Encontrá equipos Claro Hogar en Nicaragua. Conocé las opciones disponibles, consultá precios y elegí el equipo que necesitás directamente en la Tienda en Línea.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="planes-pospago">
+        <display-name xml:lang="x-default">Planes Pospago</display-name>
+        <display-name xml:lang="es-NI">Planes Pospago</display-name>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Plan Pospago Claro Nicaragua | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Elegí un Plan Pospago Claro según tus necesidades de conexión y disfrutá sus beneficios móviles. Contratalo fácilmente en Tienda en Línea Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="telefonos">
+        <display-name xml:lang="x-default">Teléfonos</display-name>
+        <display-name xml:lang="es-NI">Teléfonos</display-name>
+        <description xml:lang="x-default">Descripcion de telefono</description>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Compra tu smartphone al mejor precio | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Compra tu smartphone en Nicaragua y elegí entre las mejores marcas, con facilidades de pago en cuotas.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="accesorios-moviles">
+        <display-name xml:lang="x-default">Accesorios móviles</display-name>
+        <description xml:lang="x-default">Descripcion de accesorio movil</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-y-accesorios</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Accesorios para Celulares | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Comprá accesorios para celulares como audífonos, cargadores y más. Encontrá diferentes opciones disponibles en la Tienda en Línea Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="claro-hogar-doble">
+        <display-name xml:lang="x-default">Claro Hogar Doble</display-name>
+        <description xml:lang="x-default">Descripcion de claro hogar doble</description>
+        <online-flag>true</online-flag>
+        <parent>planes-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="claro-hogar-triple">
+        <display-name xml:lang="x-default">Claro Hogar Triple</display-name>
+        <description xml:lang="x-default">Descripcion de claro hogar triple</description>
+        <online-flag>true</online-flag>
+        <parent>planes-claro-hogar</parent>
+        <template />
+        <page-attributes>
+            <page-description xml:lang="x-default">Conectá toda su casa con internet, tv digital y línea fija, para estar siempre comunicado con tu familia.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="con-equipo">
+        <display-name xml:lang="x-default">Con equipo</display-name>
+        <description xml:lang="x-default">Descripcion de con equipo</description>
+        <online-flag>true</online-flag>
+        <parent>planes-pospago</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Planes Pospago con Equipo | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Explorá planes Pospago con equipo y elegí opciones de 40 GB, 45 GB, 50 GB, 70 GB y 95 GB. de internet para tu celular. Tienda en Línea Claro Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="equipos-claro-hogar">
+        <display-name xml:lang="x-default">Equipos Claro hogar</display-name>
+        <description xml:lang="x-default">Descripcion de equipos claro hogar</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-y-accesorios</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Equipos Claro Hogar | Tienda en Línea Claro Nicaragua</page-title>
+            <page-description xml:lang="x-default">Encontrá equipos Claro Hogar en Nicaragua. Conocé las opciones disponibles, consultá precios y elegí el equipo que necesitás directamente en la Tienda en Línea.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="internet-fijo-inalambrico">
+        <display-name xml:lang="x-default">Internet Fijo Inalámbrico</display-name>
+        <description xml:lang="x-default">Descripcion de internet fijo inalambrico</description>
+        <online-flag>true</online-flag>
+        <parent>planes-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="pospago">
+        <display-name xml:lang="x-default">Pospago</display-name>
+        <description xml:lang="x-default">Descripcion de pospago</description>
+        <online-flag>true</online-flag>
+        <parent>telefonos</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Celulares con Plan Pospago | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Comprá celulares Pospago y elegí entre diferentes marcas y modelos con planes que se adapten a vos. Encontralos en Tienda en Línea Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="prepago">
+        <display-name xml:lang="x-default">Prepago</display-name>
+        <description xml:lang="x-default">Descripcion de prepago</description>
+        <online-flag>true</online-flag>
+        <parent>telefonos</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Celulares Prepago | Tienda en Línea Claro Nicaragua</page-title>
+            <page-description xml:lang="x-default">Explorá celulares Prepago de Samsung, HONOR, Xiaomi y Apple. Compará modelos y elegí tu próximo teléfono en Tienda en Línea Claro Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="sin-equipo">
+        <display-name xml:lang="x-default">Sin equipo</display-name>
+        <description xml:lang="x-default">Descripcion de sin equipo</description>
+        <online-flag>true</online-flag>
+        <parent>planes-pospago</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Planes Pospago sin equipo | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Contratá planes Pospago sin equipo con opciones de 40 GB, 45 GB, 50 GB, 70 GB y 95 GB. Elegí el plan que necesitás en Tienda en Línea Nicaragua.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="adaptadores-y-cables">
+        <display-name xml:lang="x-default">Adaptadores y Cables</display-name>
+        <description xml:lang="x-default">Descripcion de adaptadores y cables</description>
+        <online-flag>true</online-flag>
+        <parent>accesorios-moviles</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="audifonos">
+        <display-name xml:lang="x-default">Audífonos</display-name>
+        <description xml:lang="x-default">Descripcion de audifonos</description>
+        <online-flag>true</online-flag>
+        <parent>accesorios-moviles</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="banda">
+        <display-name xml:lang="x-default">Banda</display-name>
+        <description xml:lang="x-default">Descripcion de banda</description>
+        <online-flag>true</online-flag>
+        <parent>accesorios-moviles</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="consolas-gaming">
+        <display-name xml:lang="x-default">Consolas Gaming</display-name>
+        <description xml:lang="x-default">Descripcion de consolas gaming</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="controles">
+        <display-name xml:lang="x-default">Controles</display-name>
+        <description xml:lang="x-default">Descripcion de controles</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="laptops">
+        <display-name xml:lang="x-default">Laptops</display-name>
+        <description xml:lang="x-default">Descripcion de laptops</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="smartwatchs">
+        <display-name xml:lang="x-default">Smartwatchs</display-name>
+        <description xml:lang="x-default">Descripcion de smartwatchs</description>
+        <online-flag>true</online-flag>
+        <parent>accesorios-moviles</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="telefonos-fijo">
+        <display-name xml:lang="x-default">Teléfonos Fijo</display-name>
+        <description xml:lang="x-default">Descripcion de telefono-fijo</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="televisores">
+        <display-name xml:lang="x-default">Televisores</display-name>
+        <description xml:lang="x-default">Descripcion de televisores</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="ultra-wifi">
+        <display-name xml:lang="x-default">Ultra wifi</display-name>
+        <description xml:lang="x-default">Descripcion de ultra wifi</description>
+        <online-flag>true</online-flag>
+        <parent>equipos-claro-hogar</parent>
+        <template />
+        <page-attributes />
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="apple">
+        <display-name xml:lang="x-default">Apple</display-name>
+        <description xml:lang="x-default">Marca Apple</description>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Compra con Apple | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Compra tu producto Apple en Nicaragua y elegí entre las mejores marcas, con facilidades de pago en cuotas.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="honor">
+        <display-name xml:lang="x-default">Honor</display-name>
+        <description xml:lang="x-default">Descripcion de honor</description>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Compra con Honor | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Compra tu producto Honor en Nicaragua y elegí entre las mejores marcas, con facilidades de pago en cuotas.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="motorola">
+        <display-name xml:lang="x-default">Motorola</display-name>
+        <description xml:lang="x-default">Marca Motorola</description>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Compra con Motorola | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Compra tu producto Motorola en Nicaragua y elegí entre las mejores marcas, con facilidades de pago en cuotas.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="renovacion">
+        <display-name xml:lang="x-default">Renovaciones</display-name>
+        <display-name xml:lang="es-NI">Renovaciones</display-name>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Renovación de Línea Claro | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Renová tu línea Claro en Nicaragua desde la Tienda en Línea. Ingresá tu número de línea, contrato o factura y conocé las opciones disponibles para renovar.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">false</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="samsung">
+        <display-name xml:lang="x-default">samsung</display-name>
+        <description xml:lang="x-default">Descripcion de samsung</description>
+        <online-flag>true</online-flag>
+        <parent>telefonos</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Celulares Samsung</page-title>
+            <page-description xml:lang="x-default">Celulares Samsung</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="cenCategoryTitle">Celulares Samsung</custom-attribute>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="xiaomi">
+        <display-name xml:lang="x-default">Xiaomi</display-name>
+        <description xml:lang="x-default">Marca Xiaomi</description>
+        <online-flag>true</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Compra con Xioami | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Compra tu producto Xioami en Nicaragua y elegí entre las mejores marcas, con facilidades de pago en cuotas.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category category-id="zte">
+        <display-name xml:lang="x-default">ZTE</display-name>
+        <description xml:lang="x-default">Marca ZTE</description>
+        <online-flag>false</online-flag>
+        <parent>root</parent>
+        <template />
+        <page-attributes>
+            <page-title xml:lang="x-default">Compra con ZTE | Tienda en Línea Nicaragua</page-title>
+            <page-description xml:lang="x-default">Compra tu producto ZTE en Nicaragua y elegí entre las mejores marcas, con facilidades de pago en cuotas.</page-description>
+        </page-attributes>
+        <custom-attributes>
+            <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+            <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+        </custom-attributes>
+    </category>
+    <category-assignment category-id="telefonos" product-id="I.9622.467">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.467" />
+    <category-assignment category-id="telefonos" product-id="I.9622.499">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.499" />
+    <category-assignment category-id="telefonos" product-id="I.9622.526">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.526" />
+    <category-assignment category-id="telefonos" product-id="I.9622.530">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.530" />
+    <category-assignment category-id="telefonos" product-id="I.9622.533">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.533" />
+    <category-assignment category-id="telefonos" product-id="I.9622.543">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.543" />
+    <category-assignment category-id="telefonos" product-id="I.9622.550">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.550" />
+    <category-assignment category-id="telefonos" product-id="I.9622.562">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.562" />
+    <category-assignment category-id="telefonos" product-id="I.9622.564">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.564" />
+    <category-assignment category-id="telefonos" product-id="I.9622.568">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.568" />
+    <category-assignment category-id="telefonos" product-id="I.9622.577">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.577" />
+    <category-assignment category-id="telefonos" product-id="I.9622.579">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.579" />
+    <category-assignment category-id="telefonos" product-id="I.9622.583">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.583" />
+    <category-assignment category-id="telefonos" product-id="I.9622.585">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.585" />
+    <category-assignment category-id="telefonos" product-id="I.9622.610">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.610" />
+    <category-assignment category-id="telefonos" product-id="I.9622.613">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.613" />
+    <category-assignment category-id="prepago" product-id="I.9622.467" />
+    <category-assignment category-id="telefonos" product-id="I.9622.490">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.490" />
+    <category-assignment category-id="prepago" product-id="I.9622.499" />
+    <category-assignment category-id="telefonos" product-id="I.9622.507">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.507" />
+    <category-assignment category-id="telefonos" product-id="I.9622.511">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.511" />
+    <category-assignment category-id="telefonos" product-id="I.9622.518">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.518" />
+    <category-assignment category-id="prepago" product-id="I.9622.530" />
+    <category-assignment category-id="telefonos" product-id="I.9622.536">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.536" />
+    <category-assignment category-id="telefonos" product-id="I.9622.538">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.538" />
+    <category-assignment category-id="telefonos" product-id="I.9622.540">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.540" />
+    <category-assignment category-id="prepago" product-id="I.9622.543" />
+    <category-assignment category-id="telefonos" product-id="I.9622.547">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.547" />
+    <category-assignment category-id="prepago" product-id="I.9622.550" />
+    <category-assignment category-id="telefonos" product-id="I.9622.553">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.553" />
+    <category-assignment category-id="prepago" product-id="I.9622.562" />
+    <category-assignment category-id="prepago" product-id="I.9622.564" />
+    <category-assignment category-id="prepago" product-id="I.9622.568" />
+    <category-assignment category-id="telefonos" product-id="I.9622.573">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.573" />
+    <category-assignment category-id="telefonos" product-id="I.9622.575">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.575" />
+    <category-assignment category-id="prepago" product-id="I.9622.577" />
+    <category-assignment category-id="prepago" product-id="I.9622.579" />
+    <category-assignment category-id="prepago" product-id="I.9622.583" />
+    <category-assignment category-id="prepago" product-id="I.9622.585" />
+    <category-assignment category-id="telefonos" product-id="I.9622.586">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.586" />
+    <category-assignment category-id="telefonos" product-id="I.9622.593">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.593" />
+    <category-assignment category-id="telefonos" product-id="I.9622.599">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.599" />
+    <category-assignment category-id="telefonos" product-id="I.9622.605">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.605" />
+    <category-assignment category-id="telefonos" product-id="I.9622.609">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.609" />
+    <category-assignment category-id="prepago" product-id="I.9622.610" />
+    <category-assignment category-id="prepago" product-id="I.9622.613" />
+    <category-assignment category-id="telefonos" product-id="I.9622.633">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.633" />
+    <category-assignment category-id="telefonos" product-id="I.9622.640">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.640" />
+    <category-assignment category-id="telefonos" product-id="I.9622.644">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.644" />
+    <category-assignment category-id="pospago" product-id="I.9622.599" />
+    <category-assignment category-id="pospago" product-id="I.9622.609" />
+    <category-assignment category-id="pospago" product-id="I.9622.640" />
+    <category-assignment category-id="pospago" product-id="I.9622.644" />
+    <category-assignment category-id="telefonos" product-id="I.9622.655">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.655" />
+    <category-assignment category-id="telefonos" product-id="I.9622.680">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I.9622.680" />
+    <category-assignment category-id="telefonos" product-id="I.9622.560">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.560" />
+    <category-assignment category-id="telefonos" product-id="I.9622.590">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.590" />
+    <category-assignment category-id="telefonos" product-id="I.9622.603">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.603" />
+    <category-assignment category-id="telefonos" product-id="I.9622.622">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.622" />
+    <category-assignment category-id="telefonos" product-id="I.9622.628">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.628" />
+    <category-assignment category-id="telefonos" product-id="I.9622.635">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.635" />
+    <category-assignment category-id="prepago" product-id="I.9622.655" />
+    <category-assignment category-id="telefonos" product-id="I.9622.664">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.664" />
+    <category-assignment category-id="telefonos" product-id="I.9622.674">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.674" />
+    <category-assignment category-id="prepago" product-id="I.9622.680" />
+    <category-assignment category-id="telefonos" product-id="I.9622.690">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.690" />
+    <category-assignment category-id="telefonos" product-id="I.9622.693">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.693" />
+    <category-assignment category-id="telefonos" product-id="I.9622.696">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I.9622.696" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.467">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.467" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.499">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.499" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.526">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.526" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.530">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.530" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.533">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.533" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.543">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.543" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.550">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.550" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.562">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.562" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.564">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.564" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.568">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.568" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.577">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.577" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.579">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.579" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.583">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.583" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.585">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.585" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.610">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.610" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.613">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.613" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.467">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.467" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.490">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.490" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.499">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.499" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.503">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.503" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.511">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.511" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.518">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.518" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.529">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.529" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.536">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.536" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.538">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.538" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.540">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.540" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.543">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.543" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.547">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.547" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.549">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.549" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.550">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.550" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.553">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.553" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.561">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.561" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.564">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.564" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.568">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.568" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.573">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.573" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.575">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.575" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.577">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.577" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.579">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.579" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.583">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.583" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.585">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.585" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.586">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.586" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.593">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.593" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.599">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.599" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.605">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.605" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.606">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.606" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.609">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.609" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.610">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.610" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.613">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.613" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.633">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.633" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.640">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.640" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.644">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.644" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.599">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.599" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.609">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.609" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.640">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.640" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.644">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.644" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.655">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.655" />
+    <category-assignment category-id="telefonos" product-id="I01.9622.680">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="pospago" product-id="I01.9622.680" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.530">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.530" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.560">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.560" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.590">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.590" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.592">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.592" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.603">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.603" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.622">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.622" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.628">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.628" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.635">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.635" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.655">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.655" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.664">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.664" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.670">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.670" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.674">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.674" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.680">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.680" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.690">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.690" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.693">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.693" />
+    <category-assignment category-id="telefonos" product-id="I02.9622.696">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="prepago" product-id="I02.9622.696" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I03.0004.091">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I03.0004.091" />
+    <category-assignment category-id="telefonos-fijo" product-id="I03.0004.091" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.107">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.107" />
+    <category-assignment category-id="ultra-wifi" product-id="I05.9622.107" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.108">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.108" />
+    <category-assignment category-id="ultra-wifi" product-id="I05.9622.108" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.109">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.109" />
+    <category-assignment category-id="televisores" product-id="I05.9622.109" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.111">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.111" />
+    <category-assignment category-id="laptops" product-id="I05.9622.111" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.114">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.114" />
+    <category-assignment category-id="laptops" product-id="I05.9622.114" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.112">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.112" />
+    <category-assignment category-id="laptops" product-id="I05.9622.112" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I22.7062.012">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I22.7062.012" />
+    <category-assignment category-id="controles" product-id="I22.7062.012" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I22.7062.015">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I22.7062.015" />
+    <category-assignment category-id="controles" product-id="I22.7062.015" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.014">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.014" />
+    <category-assignment category-id="adaptadores-y-cables" product-id="I14.7413.014" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.018">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.018" />
+    <category-assignment category-id="banda" product-id="I14.7413.018" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.019">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.019" />
+    <category-assignment category-id="audifonos" product-id="I14.7413.019" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I05.9622.115">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-claro-hogar" product-id="I05.9622.115" />
+    <category-assignment category-id="televisores" product-id="I05.9622.115" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.020">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.020" />
+    <category-assignment category-id="audifonos" product-id="I14.7413.020" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.066">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.066" />
+    <category-assignment category-id="audifonos" product-id="I14.7413.066" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.072">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.072" />
+    <category-assignment category-id="audifonos" product-id="I14.7413.072" />
+    <category-assignment category-id="planes-claro-hogar" product-id="F01.0011.011">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="claro-hogar-triple" product-id="F01.0011.011" />
+    <category-assignment category-id="planes-claro-hogar" product-id="F01.0012.012">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="claro-hogar-triple" product-id="F01.0012.012" />
+    <category-assignment category-id="planes-claro-hogar" product-id="F01.0013.013">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="claro-hogar-triple" product-id="F01.0013.013" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8917.000">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="con-equipo" product-id="Z04.8917.000" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8917.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8919.000">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="con-equipo" product-id="Z04.8919.000" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8919.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8916.000">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="con-equipo" product-id="Z04.8916.000" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8916.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8918.000">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="con-equipo" product-id="Z04.8918.000" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8918.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8920.000">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="con-equipo" product-id="Z04.8920.000" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8920.000" />
+    <category-assignment category-id="accesorios-moviles" product-id="I02.9622.368" />
+    <category-assignment category-id="accesorios-moviles" product-id="I14.7413.045" />
+    <category-assignment category-id="equipos-claro-hogar" product-id="I02.9622.368" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I02.9622.368">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.7413.045">
+        <primary-flag>true</primary-flag>
+    </category-assignment>
+    <category-assignment category-id="ultra-wifi" product-id="I02.9622.368" />
+    <category-assignment category-id="apple" product-id="I02.9622.503" />
+    <category-assignment category-id="honor" product-id="I01.9622.585" />
+    <category-assignment category-id="motorola" product-id="I02.9622.628" />
+    <category-assignment category-id="samsung" product-id="I.9622.538" />
+    <category-assignment category-id="samsung" product-id="I.9622.550" />
+    <category-assignment category-id="samsung" product-id="I.9622.613" />
+    <category-assignment category-id="samsung" product-id="I02.9622.538" />
+    <category-assignment category-id="xiaomi" product-id="I01.9622.579" />
+    <category-assignment category-id="zte" product-id="I01.9622.609" />
+    <category-assignment category-id="zte" product-id="I.9622.467" />
+    <category-assignment category-id="honor" product-id="I.9622.490" />
+    <category-assignment category-id="apple" product-id="I.9622.499" />
+    <category-assignment category-id="apple" product-id="I.9622.507" />
+    <category-assignment category-id="samsung" product-id="I.9622.511" />
+    <category-assignment category-id="honor" product-id="I.9622.518" />
+    <category-assignment category-id="honor" product-id="I.9622.526" />
+    <category-assignment category-id="samsung" product-id="I.9622.530" />
+    <category-assignment category-id="samsung" product-id="I.9622.533" />
+    <category-assignment category-id="samsung" product-id="I.9622.536" />
+    <category-assignment category-id="samsung" product-id="I.9622.540" />
+    <category-assignment category-id="honor" product-id="I.9622.543" />
+    <category-assignment category-id="samsung" product-id="I.9622.547" />
+    <category-assignment category-id="samsung" product-id="I.9622.553" />
+    <category-assignment category-id="motorola" product-id="I.9622.560" />
+    <category-assignment category-id="honor" product-id="I.9622.562" />
+    <category-assignment category-id="honor" product-id="I.9622.564" />
+    <category-assignment category-id="honor" product-id="I.9622.568" />
+    <category-assignment category-id="samsung" product-id="I.9622.573" />
+    <category-assignment category-id="samsung" product-id="I.9622.575" />
+    <category-assignment category-id="xiaomi" product-id="I.9622.577" />
+    <category-assignment category-id="xiaomi" product-id="I.9622.579" />
+    <category-assignment category-id="honor" product-id="I.9622.583" />
+    <category-assignment category-id="honor" product-id="I.9622.585" />
+    <category-assignment category-id="xiaomi" product-id="I.9622.586" />
+    <category-assignment category-id="honor" product-id="I.9622.590" />
+    <category-assignment category-id="honor" product-id="I.9622.593" />
+    <category-assignment category-id="apple" product-id="I.9622.599" />
+    <category-assignment category-id="apple" product-id="I.9622.603" />
+    <category-assignment category-id="apple" product-id="I.9622.605" />
+    <category-assignment category-id="zte" product-id="I.9622.609" />
+    <category-assignment category-id="samsung" product-id="I.9622.610" />
+    <category-assignment category-id="samsung" product-id="I.9622.622" />
+    <category-assignment category-id="motorola" product-id="I.9622.628" />
+    <category-assignment category-id="xiaomi" product-id="I.9622.633" />
+    <category-assignment category-id="honor" product-id="I.9622.635" />
+    <category-assignment category-id="samsung" product-id="I.9622.640" />
+    <category-assignment category-id="samsung" product-id="I.9622.644" />
+    <category-assignment category-id="xiaomi" product-id="I.9622.655" />
+    <category-assignment category-id="samsung" product-id="I.9622.664" />
+    <category-assignment category-id="xiaomi" product-id="I.9622.674" />
+    <category-assignment category-id="honor" product-id="I.9622.680" />
+    <category-assignment category-id="samsung" product-id="I.9622.690" />
+    <category-assignment category-id="samsung" product-id="I.9622.693" />
+    <category-assignment category-id="samsung" product-id="I.9622.696" />
+    <category-assignment category-id="zte" product-id="I01.9622.467" />
+    <category-assignment category-id="apple" product-id="I01.9622.499" />
+    <category-assignment category-id="honor" product-id="I01.9622.526" />
+    <category-assignment category-id="samsung" product-id="I01.9622.530" />
+    <category-assignment category-id="samsung" product-id="I01.9622.533" />
+    <category-assignment category-id="honor" product-id="I01.9622.543" />
+    <category-assignment category-id="samsung" product-id="I01.9622.550" />
+    <category-assignment category-id="honor" product-id="I01.9622.562" />
+    <category-assignment category-id="honor" product-id="I01.9622.564" />
+    <category-assignment category-id="honor" product-id="I01.9622.568" />
+    <category-assignment category-id="xiaomi" product-id="I01.9622.577" />
+    <category-assignment category-id="honor" product-id="I01.9622.583" />
+    <category-assignment category-id="apple" product-id="I01.9622.599" />
+    <category-assignment category-id="samsung" product-id="I01.9622.610" />
+    <category-assignment category-id="samsung" product-id="I01.9622.613" />
+    <category-assignment category-id="samsung" product-id="I01.9622.640" />
+    <category-assignment category-id="samsung" product-id="I01.9622.644" />
+    <category-assignment category-id="xiaomi" product-id="I01.9622.655" />
+    <category-assignment category-id="honor" product-id="I01.9622.680" />
+    <category-assignment category-id="zte" product-id="I02.9622.467" />
+    <category-assignment category-id="honor" product-id="I02.9622.490" />
+    <category-assignment category-id="apple" product-id="I02.9622.499" />
+    <category-assignment category-id="samsung" product-id="I02.9622.511" />
+    <category-assignment category-id="honor" product-id="I02.9622.518" />
+    <category-assignment category-id="samsung" product-id="I02.9622.529" />
+    <category-assignment category-id="samsung" product-id="I02.9622.530" />
+    <category-assignment category-id="samsung" product-id="I02.9622.536" />
+    <category-assignment category-id="samsung" product-id="I02.9622.540" />
+    <category-assignment category-id="honor" product-id="I02.9622.543" />
+    <category-assignment category-id="samsung" product-id="I02.9622.547" />
+    <category-assignment category-id="samsung" product-id="I02.9622.549" />
+    <category-assignment category-id="samsung" product-id="I02.9622.550" />
+    <category-assignment category-id="samsung" product-id="I02.9622.553" />
+    <category-assignment category-id="motorola" product-id="I02.9622.560" />
+    <category-assignment category-id="honor" product-id="I02.9622.561" />
+    <category-assignment category-id="honor" product-id="I02.9622.564" />
+    <category-assignment category-id="honor" product-id="I02.9622.568" />
+    <category-assignment category-id="samsung" product-id="I02.9622.573" />
+    <category-assignment category-id="samsung" product-id="I02.9622.575" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.577" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.579" />
+    <category-assignment category-id="honor" product-id="I02.9622.583" />
+    <category-assignment category-id="honor" product-id="I02.9622.585" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.586" />
+    <category-assignment category-id="honor" product-id="I02.9622.590" />
+    <category-assignment category-id="honor" product-id="I02.9622.592" />
+    <category-assignment category-id="honor" product-id="I02.9622.593" />
+    <category-assignment category-id="apple" product-id="I02.9622.599" />
+    <category-assignment category-id="apple" product-id="I02.9622.603" />
+    <category-assignment category-id="apple" product-id="I02.9622.605" />
+    <category-assignment category-id="apple" product-id="I02.9622.606" />
+    <category-assignment category-id="zte" product-id="I02.9622.609" />
+    <category-assignment category-id="samsung" product-id="I02.9622.610" />
+    <category-assignment category-id="samsung" product-id="I02.9622.613" />
+    <category-assignment category-id="samsung" product-id="I02.9622.622" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.633" />
+    <category-assignment category-id="honor" product-id="I02.9622.635" />
+    <category-assignment category-id="samsung" product-id="I02.9622.640" />
+    <category-assignment category-id="samsung" product-id="I02.9622.644" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.655" />
+    <category-assignment category-id="samsung" product-id="I02.9622.664" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.670" />
+    <category-assignment category-id="xiaomi" product-id="I02.9622.674" />
+    <category-assignment category-id="honor" product-id="I02.9622.680" />
+    <category-assignment category-id="samsung" product-id="I02.9622.690" />
+    <category-assignment category-id="samsung" product-id="I02.9622.693" />
+    <category-assignment category-id="samsung" product-id="I02.9622.696" />
+    <category-assignment category-id="zte" product-id="I05.9622.108" />
+    <category-assignment category-id="zte" product-id="I14.7413.066" />
+    <category-assignment category-id="zte" product-id="I14.7413.072" />
+</catalog>

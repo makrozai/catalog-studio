@@ -1,0 +1,33 @@
+{
+  "schema": "fixture-directory-manifest/v1",
+  "country": "NI",
+  "source_path": "salida_ni/verification-20261201-191345",
+  "artifact_kind": "mixed",
+  "captured_at": "2026-12-02T06:12:29.150563+00:00",
+  "files": [
+    {
+      "path": "NI-2026-12-01-master.xml",
+      "artifact_kind": "generated-merged",
+      "bytes": 3363757,
+      "sha256": "533e94d3e13c4120edaad8f52125c49e3a5fa744b6f0fbef2795a81257d97e17"
+    },
+    {
+      "path": "NI-2026-12-01-sales.xml",
+      "artifact_kind": "generated-merged",
+      "bytes": 74770,
+      "sha256": "b673157b70d67e49a77e4cd5c91905f14a200da33c84e460e6b1de693f8216be"
+    },
+    {
+      "path": "NI-cargaX-master.xml",
+      "artifact_kind": "generated-clean",
+      "bytes": 3114408,
+      "sha256": "e58164ec15960664415a6f899fb2683d302cecda792b1d900ac868b32c635828"
+    },
+    {
+      "path": "NI-cargaX-sales.xml",
+      "artifact_kind": "generated-clean",
+      "bytes": 54662,
+      "sha256": "814f1afc35c80afc6664304a08c48366b6270c05b4a55c9f756d5d11e16f9e2e"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "fixture-directory-manifest/v1",
+  "country": "NI",
+  "source_path": "project root ni-*-1-12-2026.xml",
+  "artifact_kind": "bm-export",
+  "captured_at": "2026-12-02T06:12:29.075065+00:00",
+  "files": [
+    {
+      "path": "ni-catalog-1-12-2026.xml",
+      "artifact_kind": "bm-export",
+      "bytes": 57329,
+      "sha256": "a0dabdb9a2596e2afd87320efc89c2245bd5570f20b54d7c746bf2344135a007"
+    },
+    {
+      "path": "ni-inventory-1-12-2026.xml",
+      "artifact_kind": "bm-export",
+      "bytes": 97559,
+      "sha256": "d549aa1b96ac8043ab8e97f9fafd6b161aad687abb74ae269b2427514885f81c"
+    },
+    {
+      "path": "ni-list-price-1-12-2026.xml",
+      "artifact_kind": "bm-export",
+      "bytes": 38664,
+      "sha256": "1f89ba515458e42bc75981afec1c71016d2a468550e2093a93beef81d3e7fe16"
+    },
+    {
+      "path": "ni-master-1-12-2026.xml",
+      "artifact_kind": "bm-export",
+      "bytes": 2431621,
+      "sha256": "e9b578acbbc36cea25ed0e8db1e24d9b08af5efd2dd82684ce7f5d4f0be58174"
+    },
+    {
+      "path": "ni-sale-price-1-12-2026.xml",
+      "artifact_kind": "bm-export",
+      "bytes": 14319,
+      "sha256": "4183475335c704856cf072f9ba20a75b3d5f8b341bf5c94a52d8a62a48e176d9"
+    }
+  ]
+}

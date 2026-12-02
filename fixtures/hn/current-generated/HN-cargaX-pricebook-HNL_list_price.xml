@@ -1,0 +1,249 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pricebooks xmlns="http://www.demandware.com/xml/impex/pricebook/2006-10-31">
+    <pricebook>
+        <header pricebook-id="HNL_list_price">
+            <currency>HNL</currency>
+            <display-name xml:lang="x-default">List Prices</display-name>
+            <online-flag>true</online-flag>
+        </header>
+        <price-tables>
+            <price-table product-id="I02.2965.601">
+                <amount quantity="1">39149.00</amount>
+            </price-table>
+            <price-table product-id="I02.2965.604">
+                <amount quantity="1">39149.00</amount>
+            </price-table>
+            <price-table product-id="I02.2965.606">
+                <amount quantity="1">46949.00</amount>
+            </price-table>
+            <price-table product-id="I02.2965.666">
+                <amount quantity="1">43999.00</amount>
+            </price-table>
+            <price-table product-id="I02.2965.681">
+                <amount quantity="1">36649.00</amount>
+            </price-table>
+            <price-table product-id="I02.4441.983">
+                <amount quantity="1">13349.00</amount>
+            </price-table>
+            <price-table product-id="I02.4441.985">
+                <amount quantity="1">9599.00</amount>
+            </price-table>
+            <price-table product-id="I02.4441.986">
+                <amount quantity="1">9599.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.205">
+                <amount quantity="1">2249.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.221">
+                <amount quantity="1">4099.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.328">
+                <amount quantity="1">4249.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.341">
+                <amount quantity="1">3199.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.345">
+                <amount quantity="1">2999.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.363">
+                <amount quantity="1">40499.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.394">
+                <amount quantity="1">15949.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.410">
+                <amount quantity="1">11449.00</amount>
+            </price-table>
+            <price-table product-id="I02.7033.421">
+                <amount quantity="1">3799.00</amount>
+            </price-table>
+            <price-table product-id="I02.7070.192">
+                <amount quantity="1">3699.00</amount>
+            </price-table>
+            <price-table product-id="I02.9622.283">
+                <amount quantity="1">2849.00</amount>
+            </price-table>
+            <price-table product-id="I02.9622.303">
+                <amount quantity="1">31499.00</amount>
+            </price-table>
+            <price-table product-id="I02.9622.315">
+                <amount quantity="1">2749.00</amount>
+            </price-table>
+            <price-table product-id="I02.9622.335">
+                <amount quantity="1">15599.00</amount>
+            </price-table>
+            <price-table product-id="I02.9622.336">
+                <amount quantity="1">15599.00</amount>
+            </price-table>
+            <price-table product-id="I02.9625.094">
+                <amount quantity="1">17199.00</amount>
+            </price-table>
+            <price-table product-id="I01.9625.094">
+                <amount quantity="1">4535.83</amount>
+            </price-table>
+            <price-table product-id="I01.9625.104">
+                <amount quantity="1">5180.36</amount>
+            </price-table>
+            <price-table product-id="I05.0009.032">
+                <amount quantity="1">1895.82</amount>
+            </price-table>
+            <price-table product-id="I05.9622.127">
+                <amount quantity="1">5695.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.100">
+                <amount quantity="1">549.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.226">
+                <amount quantity="1">699.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.244">
+                <amount quantity="1">2849.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.294">
+                <amount quantity="1">3149.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.295">
+                <amount quantity="1">449.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.296">
+                <amount quantity="1">599.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.300">
+                <amount quantity="1">799.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.301">
+                <amount quantity="1">1399.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.302">
+                <amount quantity="1">1399.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.303">
+                <amount quantity="1">899.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.376">
+                <amount quantity="1">649.00</amount>
+            </price-table>
+            <price-table product-id="I14.9625.377">
+                <amount quantity="1">699.00</amount>
+            </price-table>
+            <price-table product-id="I22.0748.011">
+                <amount quantity="1">119.00</amount>
+            </price-table>
+            <price-table product-id="I22.0748.025">
+                <amount quantity="1">110.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.007">
+                <amount quantity="1">2110.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.012">
+                <amount quantity="1">1410.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.020">
+                <amount quantity="1">550.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.021">
+                <amount quantity="1">600.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.024">
+                <amount quantity="1">760.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.025">
+                <amount quantity="1">1450.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.028">
+                <amount quantity="1">720.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.030">
+                <amount quantity="1">650.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.031">
+                <amount quantity="1">1100.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.032">
+                <amount quantity="1">1180.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.033">
+                <amount quantity="1">700.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.034">
+                <amount quantity="1">1210.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.036">
+                <amount quantity="1">495.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.037">
+                <amount quantity="1">895.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.045">
+                <amount quantity="1">700.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.046">
+                <amount quantity="1">1000.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.060">
+                <amount quantity="1">580.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.061">
+                <amount quantity="1">850.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.062">
+                <amount quantity="1">600.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.063">
+                <amount quantity="1">650.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.064">
+                <amount quantity="1">785.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.066">
+                <amount quantity="1">810.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.067">
+                <amount quantity="1">700.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.068">
+                <amount quantity="1">750.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.069">
+                <amount quantity="1">915.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.071">
+                <amount quantity="1">945.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.073">
+                <amount quantity="1">800.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.074">
+                <amount quantity="1">850.00</amount>
+            </price-table>
+            <price-table product-id="F01.0001.075">
+                <amount quantity="1">900.00</amount>
+            </price-table>
+            <price-table product-id="F01.0002.001">
+                <amount quantity="1">750.00</amount>
+            </price-table>
+            <price-table product-id="F01.0003.001">
+                <amount quantity="1">800.00</amount>
+            </price-table>
+            <price-table product-id="Z04.9385.000">
+                <amount quantity="1">740.00</amount>
+            </price-table>
+            <price-table product-id="Z04.9386.000">
+                <amount quantity="1">900.00</amount>
+            </price-table>
+            <price-table product-id="Z04.9387.000">
+                <amount quantity="1">1070.00</amount>
+            </price-table>
+            <price-table product-id="Z04.9388.000">
+                <amount quantity="1">1420.00</amount>
+            </price-table>
+            <price-table product-id="Z04.9389.000">
+                <amount quantity="1">1970.00</amount>
+            </price-table>
+            <price-table product-id="Z04.9390.000">
+                <amount quantity="1">2820.00</amount>
+            </price-table>
+        </price-tables>
+    </pricebook>
+</pricebooks>
