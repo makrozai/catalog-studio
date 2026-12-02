@@ -1,7 +1,9 @@
 # Native Rust catalog application — design
 
-Status: **Draft for user approval**  
-Date: 2026-12-01  
+Status: **Approved by user on 2026-12-02**
+
+Date: 2026-12-01
+
 Feature: `odd/tasks/project-audit-rust-migration.md`
 
 ## Intent

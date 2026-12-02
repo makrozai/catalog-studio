@@ -51,6 +51,9 @@ T6 | S1-S2,S6-S8 | inline | DONE | Added root README, aligned NI/HN/current hist
 T7 | S1-S8 | inline verification | DONE | docs/audit/2026-12-01-delivery-verification.md records a verdict per S#, 27/27 tests, baseline comparisons, 9 Markdown files with 0 broken links, and all pending checks. Design is ready to present for user approval.
 T8 | S7 | inline baseline generation | DONE | Generated HN/NI verification outputs; NI four XML files are byte-identical to the previous build, HN all artifacts except sales are byte-identical, and HN sales differs only by three removed categories with identical 228 assignments. Report: docs/audit/2026-12-01-baseline-verification.md; NI tests 27/27 passed.
 T9 | S9 | inline | DONE | Delivered docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md, updated design/roadmap/business rules, and recorded approved stock behavior: no invented clean stock, merge preserves baseline allocation until Sheet provides a value.
+T10 | Stage 0 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage0-ni-hn-fixtures.md with fixture capture, manifests, ignore rules, acceptance, and blocked GT acquisition.
+T11 | Stage 1 | inline planning | DONE | Wrote and self-reviewed docs/superpowers/plans/2026-12-02-stage1-slint-material-spike.md with pinned toolchain/template/assets, state/catalog/merge tests, motion, and Windows acceptance.
+T12 | S1-S9 | user review gate | PENDING | User reviews both plans and chooses subagent-driven or native execution before any implementation task starts.
 
 ## Log
 
@@ -138,4 +141,8 @@ Decision: clean NI pricebooks/inventory cover only Sheet-covered products. Merge
 
 L20 (2026-12-02, stock policy approval verbatim): "si corecto". Context: approved the proposed rule that clean generation does not invent inventory when ATTR_LIMITE_INVENTARIO is absent, while merge preserves the baseline allocation until the Sheet provides a value and updates it when present.
 
-Next: commit the NI auxiliary-output policy updates and request final user approval of docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md.
+L21 (2026-12-02, final design approval verbatim): "ok si aprobado". Context: approved docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md and docs/roadmap/2026-12-01-rust-migration-plan.md as the implementation basis. This authorizes Stage 0 baseline/fixture work and the throwaway Slint/Material spike after planning; it does not authorize BM import, deployment, legacy deletion, or skipping parity gates.
+
+L22 (2026-12-02, planning progress): Installed the official `obra/superpowers/writing-plans` skill for OpenCode, used it after design approval, and produced two self-reviewed plans: Stage 0 NI/HN fixtures and Stage 1 native Slint/Material spike. No implementation code has started.
+
+Next: user reviews both plans and chooses subagent-driven or native execution; then implement task-by-task with TDD and parity/acceptance gates.
