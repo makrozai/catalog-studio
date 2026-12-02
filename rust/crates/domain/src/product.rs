@@ -14,11 +14,14 @@ pub struct ProductRow {
 
 impl ProductRow {
     pub fn from_cells(headers: &[String], cells: &[String]) -> Self {
-        let index = headers
-            .iter()
-            .enumerate()
-            .map(|(position, header)| (header.clone(), position))
-            .collect();
+        // First occurrence wins: `PLANES POSTPAGO` carries LIST_PRICE twice
+        // (column 9 holds the plan prices, column 226 the fixed-plan ones) and
+        // the meaningful value for a row is the first, as an Excel reader
+        // resolves a duplicate header.
+        let mut index: HashMap<String, usize> = HashMap::new();
+        for (position, header) in headers.iter().enumerate() {
+            index.entry(header.clone()).or_insert(position);
+        }
 
         let mut padded = cells.to_vec();
         padded.resize(headers.len(), String::new());

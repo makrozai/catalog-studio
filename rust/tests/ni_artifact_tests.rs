@@ -210,3 +210,23 @@ fn generated_price_books_carry_only_sheet_products() {
         }
     }
 }
+
+#[test]
+fn the_priced_sku_count_is_pinned_for_this_fixture() {
+    // Cross-checked against an independent application of the HN rule over
+    // fixtures/ni/source/formatted-values.json: 100 product rows (92 equipment
+    // + 8 plans), 32 priced, and all 32 without ATTR_LIMITE_INVENTARIO.
+    // A change here means the price rule or the fixture moved.
+    let rows = sheet_product_rows();
+    assert_eq!(rows.len(), 100);
+    let priced = priced_products(&rows);
+    assert_eq!(priced.len(), 32);
+    let bundle = run(Artifacts::Enabled);
+    let inventory = &bundle
+        .artifacts
+        .iter()
+        .find(|(name, _)| name.contains("inventory"))
+        .expect("inventory artifact")
+        .1;
+    assert_eq!(inventory.matches("<record ").count(), 32);
+}
