@@ -25,6 +25,10 @@ fn as_repository_text(xml: &str) -> String {
 
 fn generated_master() -> String {
     let workbook = CalamineReader.read(Path::new(NI_SOURCE)).unwrap();
+    // `None` = no image-verification cache (the offline default). This
+    // argument arrived with the Stage 5 Task 1 rules threading - the one
+    // mechanical NI-test edit no ledger ruling named, recorded in the
+    // Stage 5 verification report's advisories.
     let (root, _findings) =
         build_master(&workbook, catalog_countries::spec(Country::Ni), None).unwrap();
     to_xml_string(&XmlDocument {

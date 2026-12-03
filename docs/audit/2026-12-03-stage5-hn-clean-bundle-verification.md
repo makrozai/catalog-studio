@@ -23,7 +23,7 @@ Ledger: every execution-time ruling is transcribed under "Execution-time rulings
 | 1 | `6bd3f92` | `rules.rs`: `Rules`/`NI_RULES`/`HN_RULES`/`rules_for` + moved constants; `&Rules` threaded through master/sales/pricebook/options/generate_clean | 222 |
 | 2 | `e135efe` | `image_location` + `bundle_names` builders; artifact names and price-book ids from rules | 225 |
 | 3 | `8685fb8` | `hn_inspection_tests.rs`: the HN source inspects clean (only Info `TAB_EXTRA`; no `hn.rs` change) | 226 |
-| 4 | `222b0a8` | HN master parity 798 → 0 diffs (bounded writer): pandas duplicate-header mangling, the port of `hn_core_master_sales.py:96-230` image logic, cache fixture promotion, `IMAGE_VERIFICATION_UNAVAILABLE`; plan file landed here | 239 |
+| 4 | `222b0a8` | HN master parity 798 → 0 diffs (bounded writer): pandas duplicate-header mangling (`domain/src/product.rs`), the port of `hn_core_master_sales.py:96-230` image logic (`engine/images.rs`, `engine/mod.rs` — the directory was `ni/` then, renamed in the follow-up batch below), cache fixture promotion, `IMAGE_VERIFICATION_UNAVAILABLE`; plan file landed here | 239 |
 | 5 | `52fd5c9` | `hn_sales_parity_tests.rs` passes first run (shared engine + Task 1 constants) | 240 |
 | 6 | `d41dc26` | `hn_pricebook_tests.rs`: both books canonical + the price-selection/omission rule test; fixed the by-index sheet read, the POSPAGO/PLAN fallback, and duplicate priced rows | 243 |
 | 7 | `aae7ff7` | `hn_inventory_tests.rs` + rules-threaded inventory (`inventory_records`/`build_inventory` take `&Rules`; four new fields keep NI byte-identical) | 245 |
@@ -119,3 +119,22 @@ An independent verifier reviewed the whole stage against this report, the plan, 
 2. **Spec sub-item (5B warnings)**: the plan's gate evidence claims warning assertions for HN, but none existed. Added `hn_clean_bundle_contract_tests` (`PRICE_NOT_COVERED` + `INVENTORY_ALLOCATION_ABSENT` on the enabled HN run, the six-file bundle set, the real manifest country/input, byte-identical repeat runs) and the verifier's second returned probe, `a_mangled_name_collision_bumps_the_suffix_like_pandas`, pinning the Task 4 mangled-name ruling.
 
 The verifier's advisories are recorded in the deferred table above. Final battery after the correction: `fmt` 0, `clippy` 0, `test --workspace` 253 passed / 0 failed / 2 ignored, `build --release` 0.
+
+## Post-stage follow-up batch (user: "todos continua")
+
+Every deferred item that has its inputs was executed in one batch after the stage closed; 5D stays blocked.
+
+| Deferred item | Outcome |
+| --- | --- |
+| (a) Files changed outside the plan's Files lists | Recorded: the Task 4 row above now names `domain/src/product.rs`, `engine/images.rs`, `engine/mod.rs` (the directory was `ni/` then, renamed below) |
+| (b) HN runs carried NI-policy wording | **Fixed** (`2e62448`): the `inventory-allocation=absent-when-sheet-empty` note and the `INVENTORY_ALLOCATION_ABSENT` finding gate on `rules.inventory_allocation.is_none()` — NI unchanged (its `ni_artifact_tests:94-97` pin stays green), HN clean |
+| (c) `ni_master_parity_tests`' `None`-arg edit unnamed | **Recorded**: explanatory comment at the edit site |
+| `IMAGE_VERIFICATION_UNAVAILABLE` had no HN allowed-codes gate | **Closed** (`2e62448`): `hn_clean_bundle_contract_tests` pins the exact HN finding multiset (`ROW_DUPLICATE_ITEM`×25 + `IMAGE_VERIFICATION_UNAVAILABLE`×1 + `PRICE_NOT_COVERED`×1, no other codes) |
+| 25 × `ROW_DUPLICATE_ITEM` unasserted | **Pinned** (`2e62448`) in the same gate, documented as pre-existing sheet data; fixtures untouched |
+| Stage 4B minor: guard-before-read unpinned | **Pinned** (`a7fd130`): `merge_manual_reads_nothing_while_any_decision_is_pending` — a counting `XmlReader` spy proves the `UNRESOLVED` guard fires before the first read |
+| Stage 4B minor: rejected brand assignment re-proposed in step 5 | **Reproduced and fixed** (`ac0d8ee`): with real fixtures, rejecting a brand key made `merge_sales_decided` ask the identical key twice (8+ keys: `apple`, `honor`, `motorola`, `samsung`…) because rejected keys never enter the applied set and step 5 (`ni/merge.rs:476`) re-reaches them; an asked-set in `agregar` stops the re-proposal (output-neutral; preview identity tests unchanged) |
+| UI cache input unowned | **Shipped** (`7a64bc7`): optional `selected_image_cache` field + `select-image-cache()` in the generate view → `catalog_infrastructure::read_image_cache` (existing `serde_json` dependency, no Cargo.toml change) → `run_with(..., Option<&ImageExistence>)`. Empty field = byte-identical offline default; unreadable file = `None` + an `image-cache=unreadable-fallback-none` note; a supplied cache carries the verified groups and clears `IMAGE_VERIFICATION_UNAVAILABLE` (5E coherence) |
+| `ni/` module naming debt | **Renamed** (`3a7dbd4`): `crates/application/src/ni/` → `engine/` — 14 files moved with `git mv`, all paths updated; test count unchanged (261), proving a pure refactor |
+| 5D sales deletion | **Still blocked**: requires the "Old export + current sales" pair (`business-rules-and-parity.md:179`) from the user; no fixture fabricated |
+
+Batch battery: `fmt` 0, `clippy` 0, `test --workspace` **261 passed / 0 failed / 2 ignored**, `build --release` 0. The batch's commits are `2e62448`, `ac0d8ee`, `a7fd130`, `7a64bc7`, `3a7dbd4`, plus this document's closing commit.
