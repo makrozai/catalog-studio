@@ -5,7 +5,13 @@
 //! (`docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md:77-91`), and one
 //! integration test runs the merge over the real Sheet and BM fixtures.
 
-use catalog_application::ni::artifact_merge::{merge_inventory, merge_pricebook};
+use catalog_application::merge_review::{
+    Decision, DecisionJournal, EntityId, LoggedChange, MergeSource, ProposedChange,
+};
+use catalog_application::ni::artifact_merge::{
+    InventoryCounts, PricebookCounts, merge_inventory, merge_inventory_decided, merge_pricebook,
+    merge_pricebook_decided,
+};
 use catalog_application::ni::{INVENTORY_LIST_ID, LIST_PRICEBOOK_ID, SALE_PRICEBOOK_ID};
 use catalog_application::{ArtifactInputs, MergeInputs, XmlReader, merge_approve_all};
 use catalog_domain::{ArtifactReport, XmlDocument, XmlNode, to_xml_string};
@@ -675,5 +681,201 @@ fn real_fixture_merge_covers_the_sheet_and_preserves_the_rest() {
             .iter()
             .filter(|record| !baseline_ids.contains(&record.product_id))
             .count() as u64
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Decision plumbing (Stage 4B Task 2)
+// ---------------------------------------------------------------------------
+
+/// Runs the decided price book merge and returns tree, counts, journal log.
+fn decided_pricebook(
+    clean: &XmlNode,
+    baseline: &XmlNode,
+    source: MergeSource,
+    mut decide: impl FnMut(&ProposedChange) -> Decision,
+) -> (XmlNode, PricebookCounts, Vec<LoggedChange>) {
+    let mut journal = DecisionJournal::new(&mut decide);
+    let (tree, counts) = merge_pricebook_decided(clean, baseline, source, &mut journal);
+    (tree, counts, journal.into_entries())
+}
+
+/// Runs the decided inventory merge and returns tree, counts, journal log.
+fn decided_inventory(
+    clean: &XmlNode,
+    baseline: &XmlNode,
+    mut decide: impl FnMut(&ProposedChange) -> Decision,
+) -> (XmlNode, InventoryCounts, Vec<LoggedChange>) {
+    let mut journal = DecisionJournal::new(&mut decide);
+    let (tree, counts) = merge_inventory_decided(clean, baseline, &mut journal);
+    (tree, counts, journal.into_entries())
+}
+
+#[test]
+fn all_approved_decisions_reproduce_the_current_artifact_output() {
+    let baseline = pricebook(LIST_PRICEBOOK_ID, &[("A", "100.00"), ("B", "200.00")]);
+    let clean = pricebook(
+        LIST_PRICEBOOK_ID,
+        &[("A", "100.00"), ("B", "150.00"), ("D", "400.00")],
+    );
+    let (reference, reference_counts) = merge_pricebook(&clean, &baseline);
+    let (decided, decided_counts, entries) =
+        decided_pricebook(&clean, &baseline, MergeSource::PricebookList, |_| {
+            Decision::Approved
+        });
+    assert_eq!(reference, decided);
+    assert_eq!(reference_counts, decided_counts);
+    // Equal prices never become changes (the site compares first); the
+    // differing update and the addition do.
+    assert_eq!(entries.len(), 2);
+    assert!(
+        entries
+            .iter()
+            .all(|entry| entry.decision == Decision::Approved)
+    );
+
+    let baseline_inv = inventory(&[
+        baseline_record("R1", Some("1000"), "1000", "false"),
+        baseline_record("R2", None, "0", "false"),
+    ]);
+    let clean_inv = inventory(&[
+        clean_record("R1", Some("500"), "500", "false"),
+        clean_record("W", Some("75"), "75", "false"),
+    ]);
+    let (reference, reference_counts) = merge_inventory(&clean_inv, &baseline_inv);
+    let (decided, decided_counts, entries) =
+        decided_inventory(&clean_inv, &baseline_inv, |_| Decision::Approved);
+    assert_eq!(reference, decided);
+    assert_eq!(reference_counts, decided_counts);
+    assert_eq!(entries.len(), 2);
+    assert!(
+        entries
+            .iter()
+            .all(|entry| entry.decision == Decision::Approved)
+    );
+}
+
+#[test]
+fn a_rejected_price_update_keeps_the_baseline_amount_and_counts_it_preserved() {
+    let baseline = pricebook(LIST_PRICEBOOK_ID, &[("A", "100.00"), ("B", "200.00")]);
+    let clean = pricebook(LIST_PRICEBOOK_ID, &[("A", "100.00"), ("B", "150.00")]);
+
+    let (merged, counts, entries) =
+        decided_pricebook(&clean, &baseline, MergeSource::PricebookList, |_| {
+            Decision::Rejected
+        });
+
+    // The baseline amount survives and the counters stay exhaustive against
+    // the output: nothing was updated, everything baseline-side is preserved.
+    assert_eq!(amount_of(table_of(&merged, "B").unwrap()), "200.00");
+    assert_eq!(counts.actualizados, 0);
+    assert_eq!(counts.preservados, 2);
+    assert_eq!(counts.agregados, 0);
+    assert_eq!(
+        counts.actualizados + counts.preservados,
+        table_count(&baseline) as u64
+    );
+
+    let entry = entries
+        .iter()
+        .find(|entry| entry.change.entity == EntityId::Product("B".to_string()))
+        .expect("the differing price was asked");
+    assert_eq!(entry.decision, Decision::Rejected);
+    assert_eq!(entry.change.kind, "updated");
+    assert_eq!(entry.change.old, "1=200.00");
+    assert_eq!(entry.change.proposed, "1=150.00");
+    assert_eq!(entry.change.source, MergeSource::PricebookList);
+}
+
+#[test]
+fn a_rejected_inventory_add_keeps_the_output_free_of_the_record() {
+    let baseline = inventory(&[baseline_record("K", Some("1000"), "1000", "false")]);
+    let clean = inventory(&[
+        clean_record("K", Some("1000"), "1000", "false"),
+        clean_record("W", Some("75"), "75", "false"),
+    ]);
+
+    let (merged, counts, entries) = decided_inventory(&clean, &baseline, |_| Decision::Rejected);
+
+    assert!(record_of(&merged, "W").is_none());
+    assert_eq!(counts.agregados, 0);
+    assert_eq!(counts.actualizados, 0);
+    assert_eq!(counts.preservados, 1);
+
+    let entry = entries
+        .iter()
+        .find(|entry| entry.change.entity == EntityId::Product("W".to_string()))
+        .expect("the new record was asked");
+    assert_eq!(entry.decision, Decision::Rejected);
+    assert_eq!(entry.change.kind, "added");
+    assert_eq!(entry.change.old, "");
+    assert_eq!(entry.change.source, MergeSource::Inventory);
+}
+
+#[test]
+fn the_artifact_counters_partition_the_output_in_manual_mode() {
+    // Prices: A equal (preserved), B differs (rejected -> preserved),
+    // C baseline-only (preserved), D clean-only (approved -> added).
+    let baseline_list = pricebook(
+        LIST_PRICEBOOK_ID,
+        &[("A", "100.00"), ("B", "200.00"), ("C", "300.00")],
+    );
+    let clean_list = pricebook(
+        LIST_PRICEBOOK_ID,
+        &[("A", "100.00"), ("B", "150.00"), ("D", "400.00")],
+    );
+    let (merged_list, list_counts, _entries) = decided_pricebook(
+        &clean_list,
+        &baseline_list,
+        MergeSource::PricebookList,
+        |change| {
+            if change.entity == EntityId::Product("B".to_string()) {
+                Decision::Rejected
+            } else {
+                Decision::Approved
+            }
+        },
+    );
+    assert_eq!(list_counts.actualizados, 0);
+    assert_eq!(list_counts.preservados, 3);
+    assert_eq!(list_counts.agregados, 1);
+    assert_eq!(
+        list_counts.actualizados + list_counts.preservados,
+        table_count(&baseline_list) as u64
+    );
+    assert_eq!(table_ids(&merged_list), ["A", "B", "C", "D"]);
+    assert_eq!(amount_of(table_of(&merged_list, "B").unwrap()), "200.00");
+
+    // Stock: X equal, Y differs (rejected -> preserved), Z baseline-only,
+    // W clean-only (approved -> added).
+    let baseline_inv = inventory(&[
+        baseline_record("X", Some("1000"), "1000", "false"),
+        baseline_record("Y", Some("100"), "100", "false"),
+        baseline_record("Z", None, "0", "false"),
+    ]);
+    let clean_inv = inventory(&[
+        clean_record("X", Some("1000"), "1000", "false"),
+        clean_record("Y", Some("200"), "200", "false"),
+        clean_record("W", None, "0", "true"),
+    ]);
+    let (merged_inv, inv_counts, _entries) =
+        decided_inventory(&clean_inv, &baseline_inv, |change| {
+            if change.entity == EntityId::Product("Y".to_string()) {
+                Decision::Rejected
+            } else {
+                Decision::Approved
+            }
+        });
+    assert_eq!(inv_counts.actualizados, 0);
+    assert_eq!(inv_counts.preservados, 3);
+    assert_eq!(inv_counts.agregados, 1);
+    assert_eq!(
+        inv_counts.actualizados + inv_counts.preservados,
+        record_count(&baseline_inv) as u64
+    );
+    assert!(record_of(&merged_inv, "W").is_some());
+    assert_eq!(
+        child_text(record_of(&merged_inv, "Y").unwrap(), "allocation"),
+        "100"
     );
 }
