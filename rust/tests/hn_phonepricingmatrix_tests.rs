@@ -69,6 +69,7 @@ fn sheet_generated_objects_are_marked_provisional() {
         Path::new(HN_SOURCE),
         "run-1",
         Artifacts::Enabled,
+        None,
     )
     .unwrap();
     let (_, body) = bundle

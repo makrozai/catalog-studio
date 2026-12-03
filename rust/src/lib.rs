@@ -29,7 +29,7 @@ use catalog_application::{
     MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, merge_manual, merge_preview,
     transition,
 };
-use catalog_infrastructure::{CalamineReader, XmlFileReader, emit_merge_bundle};
+use catalog_infrastructure::{CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
     cell::RefCell,
@@ -81,7 +81,7 @@ fn string_list<I: Iterator<Item = String>>(items: I) -> ModelRc<SharedString> {
 
 /// Copies a finished bundle into the result screen. Every value shown there
 /// comes from the bundle; nothing is derived or invented here.
-fn push_result(ui: &MainWindow, bundle: &CleanBundle) {
+fn push_result(ui: &MainWindow, bundle: &CleanBundle, extra_notes: &[String]) {
     let state = ui.global::<ResultState>();
     state.set_run_id(bundle.manifest.run_id.clone().into());
     state.set_country(bundle.manifest.country.code().into());
@@ -93,7 +93,9 @@ fn push_result(ui: &MainWindow, bundle: &CleanBundle) {
     state.set_artifact_files(string_list(
         bundle.artifacts.iter().map(|(name, _)| name.clone()),
     ));
-    state.set_notes(string_list(bundle.manifest.notes.iter().cloned()));
+    let mut notes: Vec<String> = bundle.manifest.notes.to_vec();
+    notes.extend_from_slice(extra_notes);
+    state.set_notes(string_list(notes.into_iter()));
 
     let errors = bundle.findings.error_count();
     let warnings = bundle.findings.warning_count();
@@ -277,6 +279,23 @@ fn register_generate_callbacks(
     }
 
     {
+        let weak = ui.as_weak();
+        ui.global::<GenerateState>().on_select_image_cache(move || {
+            // Optional input: cancelling the dialog changes nothing.
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("JSON", &["json"])
+                .pick_file()
+            else {
+                return;
+            };
+            if let Some(ui) = weak.upgrade() {
+                ui.global::<GenerateState>()
+                    .set_selected_image_cache(path.to_string_lossy().to_string().into());
+            }
+        });
+    }
+
+    {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
         ui.global::<GenerateState>().on_start_inspection(move || {
@@ -386,12 +405,30 @@ fn register_generate_callbacks(
                 Artifacts::Disabled
             };
 
+            // Optional image-verification cache (Stage 5 deferred item): an
+            // empty field keeps the offline default, and an unreadable file
+            // falls back to None with a note instead of failing the run.
+            let cache_path = generate.get_selected_image_cache();
+            let mut extra_notes: Vec<String> = Vec::new();
+            let existence = if cache_path.is_empty() {
+                None
+            } else {
+                match read_image_cache(std::path::Path::new(cache_path.as_str())) {
+                    Ok(cache) => Some(catalog_application::ni::ImageExistence::from_cache(cache)),
+                    Err(error) => {
+                        extra_notes.push(format!("image-cache=unreadable-fallback-none ({error})"));
+                        None
+                    }
+                }
+            };
+
             match GenerateCleanCatalog::run_with(
                 &CalamineReader,
                 catalog_countries::spec(country),
                 &path,
                 &run_id,
                 artifacts,
+                existence.as_ref(),
             ) {
                 Ok(bundle) => {
                     generate.set_master_bytes(bundle.files[0].1.len() as i32);
@@ -405,7 +442,7 @@ fn register_generate_callbacks(
                         (bundle.findings.findings.len() - errors - warnings) as i32,
                     );
                     generate.set_run_state("Completed".into());
-                    push_result(&ui, &bundle);
+                    push_result(&ui, &bundle, &extra_notes);
                     *result.borrow_mut() = Some(bundle);
                 }
                 Err(error) => {

@@ -30,8 +30,39 @@ fn run() -> CleanBundle {
         Path::new(HN_SOURCE),
         "run-1",
         Artifacts::Enabled,
+        None,
     )
     .unwrap()
+}
+
+#[test]
+fn a_supplied_image_cache_disables_the_unavailable_warning() {
+    // With verification data supplied the run has the verified image groups,
+    // so the network check is no longer reported as unavailable (5E).
+    let cache: std::collections::HashMap<String, bool> = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../fixtures/hn/HN-imagenes-cache.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let existence = catalog_application::ni::ImageExistence::from_cache(cache);
+    let bundle = GenerateCleanCatalog::run_with(
+        &CalamineReader,
+        catalog_countries::spec(Country::Hn),
+        Path::new(HN_SOURCE),
+        "run-2",
+        Artifacts::Enabled,
+        Some(&existence),
+    )
+    .unwrap();
+    let codes: Vec<&str> = bundle.findings.findings.iter().map(|f| f.code).collect();
+    assert!(
+        !codes.contains(&"IMAGE_VERIFICATION_UNAVAILABLE"),
+        "the warning is for missing verification data, codes: {codes:?}"
+    );
+    assert!(codes.contains(&"PRICE_NOT_COVERED"), "codes: {codes:?}");
 }
 
 #[test]

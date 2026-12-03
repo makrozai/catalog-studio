@@ -1,6 +1,7 @@
 use crate::ni::{
-    GenerateError, build_inventory, build_list_pricebook, build_master, build_sale_pricebook,
-    build_sales, inventory_records, price_pair, priced_products, rows_normalized,
+    GenerateError, ImageExistence, build_inventory, build_list_pricebook, build_master,
+    build_sale_pricebook, build_sales, inventory_records, price_pair, priced_products,
+    rows_normalized,
 };
 use crate::ports::WorkbookReader;
 use catalog_countries::{CountrySpec, bundle_names, rules_for};
@@ -42,15 +43,19 @@ impl GenerateCleanCatalog {
         path: &Path,
         run_id: &str,
     ) -> Result<CleanBundle, GenerateError> {
-        Self::run_with(reader, spec, path, run_id, Artifacts::Disabled)
+        Self::run_with(reader, spec, path, run_id, Artifacts::Disabled, None)
     }
 
+    /// `existence` supplies image-verification data (the reference's cache):
+    /// `None` is the offline default, where image groups keep the NI
+    /// convention and the network check is reported unavailable.
     pub fn run_with(
         reader: &dyn WorkbookReader,
         spec: &CountrySpec,
         path: &Path,
         run_id: &str,
         artifacts: Artifacts,
+        existence: Option<&ImageExistence>,
     ) -> Result<CleanBundle, GenerateError> {
         if !spec.source_available {
             return Err(GenerateError::new(
@@ -65,7 +70,7 @@ impl GenerateCleanCatalog {
             .read(path)
             .map_err(|err| GenerateError::new("READ_FAILED", err.to_string()))?;
 
-        let (master, master_findings) = build_master(&workbook, spec, None)?;
+        let (master, master_findings) = build_master(&workbook, spec, existence)?;
         let (sales, sales_findings) = build_sales(&workbook, spec)?;
 
         let mut findings = master_findings;
@@ -74,9 +79,10 @@ impl GenerateCleanCatalog {
         // Roadmap 5E: when the country's rules configure image verification
         // (`image_check_url`, HN only) the clean path still performs no
         // network I/O, so the check is explicitly marked unavailable instead
-        // of attempted — the master falls back to the NI convention paths and
-        // emits no per-color group.
-        if rules_for(spec.country).image_check_url.is_some() {
+        // of attempted - unless verification data was supplied, where the
+        // groups already carry the verified paths. The master falls back to
+        // the NI convention paths and emits no per-color group.
+        if rules_for(spec.country).image_check_url.is_some() && existence.is_none() {
             findings
                 .findings
                 .push(image_verification_unavailable_finding(spec));

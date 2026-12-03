@@ -19,6 +19,7 @@ fn run(artifacts: Artifacts) -> CleanBundle {
         Path::new(NI_SOURCE),
         "run-1",
         artifacts,
+        None,
     )
     .unwrap()
 }
