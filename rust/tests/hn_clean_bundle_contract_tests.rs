@@ -47,7 +47,7 @@ fn a_supplied_image_cache_disables_the_unavailable_warning() {
         .unwrap(),
     )
     .unwrap();
-    let existence = catalog_application::ni::ImageExistence::from_cache(cache);
+    let existence = catalog_application::engine::ImageExistence::from_cache(cache);
     let bundle = GenerateCleanCatalog::run_with(
         &CalamineReader,
         catalog_countries::spec(Country::Hn),

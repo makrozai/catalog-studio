@@ -1,4 +1,4 @@
-use catalog_application::{WorkbookReader, ni::build_master};
+use catalog_application::{WorkbookReader, engine::build_master};
 use catalog_domain::{Country, XmlDocument};
 use catalog_infrastructure::{CalamineReader, canonicalize, compare, to_xml_string};
 use std::path::Path;

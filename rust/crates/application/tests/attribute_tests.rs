@@ -1,4 +1,4 @@
-use catalog_application::ni::{AttributeValue, collect_attributes};
+use catalog_application::engine::{AttributeValue, collect_attributes};
 use catalog_domain::ProductRow;
 
 fn product_row(pairs: &[(&str, &str)]) -> ProductRow {

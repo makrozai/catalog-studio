@@ -5,14 +5,14 @@
 //! (`docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md:77-91`), and one
 //! integration test runs the merge over the real Sheet and BM fixtures.
 
-use catalog_application::merge_review::{
-    Decision, DecisionJournal, EntityId, LoggedChange, MergeSource, ProposedChange,
-};
-use catalog_application::ni::artifact_merge::{
+use catalog_application::engine::artifact_merge::{
     InventoryCounts, PricebookCounts, merge_inventory, merge_inventory_decided, merge_pricebook,
     merge_pricebook_decided,
 };
-use catalog_application::ni::{INVENTORY_LIST_ID, LIST_PRICEBOOK_ID, SALE_PRICEBOOK_ID};
+use catalog_application::engine::{INVENTORY_LIST_ID, LIST_PRICEBOOK_ID, SALE_PRICEBOOK_ID};
+use catalog_application::merge_review::{
+    Decision, DecisionJournal, EntityId, LoggedChange, MergeSource, ProposedChange,
+};
 use catalog_application::{ArtifactInputs, MergeInputs, XmlReader, merge_approve_all};
 use catalog_countries::rules;
 use catalog_domain::{ArtifactReport, XmlDocument, XmlNode, to_xml_string};
@@ -571,7 +571,7 @@ fn catalog_inputs() -> MergeInputs {
 #[test]
 fn real_fixture_merge_covers_the_sheet_and_preserves_the_rest() {
     use catalog_application::WorkbookReader;
-    use catalog_application::ni::{
+    use catalog_application::engine::{
         build_inventory, build_list_pricebook, build_sale_pricebook, inventory_records,
         priced_products, rows_normalized,
     };

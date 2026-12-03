@@ -6,10 +6,10 @@
 //! master first, then sales against the **already-merged** master. No file
 //! writing happens here — emission is Task 6.
 
+use crate::engine::artifact_merge::{merge_inventory_decided, merge_pricebook_decided};
+use crate::engine::merge::{merge_master_decided, merge_sales_decided};
 use crate::generate_clean::iso_utc_now;
 use crate::merge_review::{Decision, DecisionJournal, MergeReview, MergeSource, ProposedChange};
-use crate::ni::artifact_merge::{merge_inventory_decided, merge_pricebook_decided};
-use crate::ni::merge::{merge_master_decided, merge_sales_decided};
 use crate::ports::XmlReader;
 use catalog_domain::{
     ArtifactManifest, ArtifactReport, Country, DecisionRecord, MasterReport, MergeReport,

@@ -1,5 +1,5 @@
 use catalog_application::WorkbookReader;
-use catalog_application::ni::priced_products;
+use catalog_application::engine::priced_products;
 use catalog_application::{Artifacts, CleanBundle, GenerateCleanCatalog};
 use catalog_domain::{Country, ProductRow};
 use catalog_infrastructure::{CalamineReader, canonicalize};
@@ -28,8 +28,8 @@ fn run(artifacts: Artifacts) -> CleanBundle {
 /// plan tabs, so price book coverage is computed independently of the builder.
 fn sheet_product_rows() -> Vec<ProductRow> {
     let workbook = CalamineReader.read(Path::new(NI_SOURCE)).unwrap();
-    let mut rows = catalog_application::ni::rows_normalized(&workbook.sheets[0]);
-    rows.extend(catalog_application::ni::rows_normalized(
+    let mut rows = catalog_application::engine::rows_normalized(&workbook.sheets[0]);
+    rows.extend(catalog_application::engine::rows_normalized(
         &workbook.sheets[1],
     ));
     rows

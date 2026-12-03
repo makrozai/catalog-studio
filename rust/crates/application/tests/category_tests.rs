@@ -1,4 +1,4 @@
-use catalog_application::ni::{build_hierarchy, categories_of_product, chain_of};
+use catalog_application::engine::{build_hierarchy, categories_of_product, chain_of};
 use catalog_domain::ProductRow;
 use std::collections::{BTreeSet, HashMap};
 

@@ -1,4 +1,4 @@
-use catalog_application::ni::{
+use catalog_application::engine::{
     OptionEntry, SharedOptionGroup, effective_option_price, format_price, phone_options_for_plan,
     plan_options_for_phone, product_options_for, shared_options,
 };
@@ -11,7 +11,7 @@ fn plan_option(
     item_code: &str,
     relations: &[ProductRow],
     plans: &[ProductRow],
-) -> Option<catalog_application::ni::ProductOption> {
+) -> Option<catalog_application::engine::ProductOption> {
     plan_options_for_phone(item_code, relations, plans, &rules::NI_RULES)
 }
 

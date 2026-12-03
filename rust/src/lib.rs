@@ -414,7 +414,9 @@ fn register_generate_callbacks(
                 None
             } else {
                 match read_image_cache(std::path::Path::new(cache_path.as_str())) {
-                    Ok(cache) => Some(catalog_application::ni::ImageExistence::from_cache(cache)),
+                    Ok(cache) => Some(catalog_application::engine::ImageExistence::from_cache(
+                        cache,
+                    )),
                     Err(error) => {
                         extra_notes.push(format!("image-cache=unreadable-fallback-none ({error})"));
                         None

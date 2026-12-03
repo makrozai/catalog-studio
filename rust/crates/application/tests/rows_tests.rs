@@ -1,4 +1,4 @@
-use catalog_application::ni::{dedup_by, derive_category_code};
+use catalog_application::engine::{dedup_by, derive_category_code};
 use catalog_countries::rules;
 use catalog_domain::ProductRow;
 

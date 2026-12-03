@@ -1,4 +1,4 @@
-use crate::ni::format_price;
+use crate::engine::format_price;
 use catalog_domain::ProductRow;
 use std::collections::HashSet;
 

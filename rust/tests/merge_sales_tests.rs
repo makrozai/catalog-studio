@@ -1,10 +1,10 @@
 //! Sales-merge tests mirroring `NI/tests/test_ni_staging_merge.py`
 //! (`MergeSalesTest` `:335-401`).
 
+use catalog_application::engine::merge::{merge_sales, merge_sales_decided};
 use catalog_application::merge_review::{
     Decision, DecisionJournal, EntityId, LoggedChange, ProposedChange,
 };
-use catalog_application::ni::merge::{merge_sales, merge_sales_decided};
 use catalog_domain::{SalesReport, XmlDocument, XmlNode, to_xml_string};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -883,7 +883,7 @@ fn a_rejected_brand_assignment_is_asked_exactly_once() {
     // key would be re-proposed (duplicate journal entry - the Stage 4B
     // review minor: duplicate row / resolved / counter).
     use catalog_application::XmlReader;
-    use catalog_application::ni::merge::merge_master;
+    use catalog_application::engine::merge::merge_master;
     use catalog_infrastructure::XmlFileReader;
     use std::path::PathBuf;
 

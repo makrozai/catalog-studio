@@ -1,4 +1,4 @@
-use catalog_application::ni::{InventoryRecord, build_inventory, inventory_records};
+use catalog_application::engine::{InventoryRecord, build_inventory, inventory_records};
 use catalog_countries::rules;
 use catalog_domain::{ProductRow, XmlDocument, XmlNode, to_xml_string};
 

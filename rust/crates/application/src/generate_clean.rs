@@ -1,4 +1,4 @@
-use crate::ni::{
+use crate::engine::{
     GenerateError, ImageExistence, build_inventory, build_list_pricebook, build_master,
     build_sale_pricebook, build_sales, inventory_records, price_pair, priced_products,
     rows_normalized,
@@ -96,9 +96,9 @@ impl GenerateCleanCatalog {
             // Resolve the data tabs by name: HN's sheet carries three working
             // tabs first, so `sheets[0]` would read an empty sheet.
             let equipment =
-                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
+                crate::engine::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
             let planes =
-                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[1])?;
+                crate::engine::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[1])?;
             let mut product_rows = rows_normalized(equipment);
             product_rows.extend(rows_normalized(planes));
 
@@ -138,7 +138,7 @@ impl GenerateCleanCatalog {
             // ships with the per-object provisional marker and this manifest
             // note; NI never names the file and stays at three artifacts.
             if let Some(name) = &names.phone_pricing {
-                let body = crate::ni::build_phone_pricing(&workbook, rules)?;
+                let body = crate::engine::build_phone_pricing(&workbook, rules)?;
                 manifest_artifacts.push(name.clone());
                 bundle_artifacts.push((name.clone(), body));
                 notes.push(

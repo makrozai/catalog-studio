@@ -1,4 +1,4 @@
-use crate::ni::{
+use crate::engine::{
     AttributeValue, ImageExistence, OptionEntry, add_images, collect_attributes, datasheet_html,
     dedup_by, derive_category_code, product_options_for, rows_na_only, rows_normalized,
     shared_options,
@@ -554,7 +554,7 @@ fn push_attribute(custom: &mut XmlNode, id: &str, value: &AttributeValue) {
     custom.child(attribute);
 }
 
-fn concrete_option_node(option: &crate::ni::ProductOption, rules: &Rules) -> XmlNode {
+fn concrete_option_node(option: &crate::engine::ProductOption, rules: &Rules) -> XmlNode {
     let mut node = XmlNode::new("option");
     node.attr("option-id", &option.option_id);
     if let Some(sort_mode) = &option.sort_mode {
@@ -587,7 +587,7 @@ fn concrete_option_node(option: &crate::ni::ProductOption, rules: &Rules) -> Xml
     node
 }
 
-fn shared_option_node(group: &crate::ni::SharedOptionGroup, rules: &Rules) -> XmlNode {
+fn shared_option_node(group: &crate::engine::SharedOptionGroup, rules: &Rules) -> XmlNode {
     let mut node = XmlNode::new("product-option");
     node.attr("option-id", group.option_id);
 
