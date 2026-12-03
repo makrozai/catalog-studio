@@ -120,7 +120,12 @@ impl GenerateCleanCatalog {
                 manifest_artifacts.push(name.to_string());
                 bundle_artifacts.push((name.to_string(), body));
             }
-            notes.push("inventory-allocation=absent-when-sheet-empty".to_string());
+            // NI derives allocations from the sheet and keeps none when the
+            // column is empty; HN always seeds its fixed 1000, so the
+            // sheet-driven note and finding are NI-only.
+            if rules.inventory_allocation.is_none() {
+                notes.push("inventory-allocation=absent-when-sheet-empty".to_string());
+            }
 
             // 5C: HN's PhonePricingMatrix is built from the Sheet while
             // Vlocity has no HN SKUs (`hn_core_phone_pricing.py:1-9`), so it
@@ -149,18 +154,20 @@ impl GenerateCleanCatalog {
                 "fill LIST_PRICE/OFFER_PRICE for those products",
             ));
 
-            let without_allocation = records
-                .iter()
-                .filter(|record| record.allocation.is_none())
-                .count();
-            findings.findings.push(coverage_finding(
-                spec,
-                "INVENTORY_ALLOCATION_ABSENT",
-                Severity::Info,
-                without_allocation,
-                "products keep no invented allocation because ATTR_LIMITE_INVENTARIO is empty",
-                "fill ATTR_LIMITE_INVENTARIO in the workbook to publish stock",
-            ));
+            if rules.inventory_allocation.is_none() {
+                let without_allocation = records
+                    .iter()
+                    .filter(|record| record.allocation.is_none())
+                    .count();
+                findings.findings.push(coverage_finding(
+                    spec,
+                    "INVENTORY_ALLOCATION_ABSENT",
+                    Severity::Info,
+                    without_allocation,
+                    "products keep no invented allocation because ATTR_LIMITE_INVENTARIO is empty",
+                    "fill ATTR_LIMITE_INVENTARIO in the workbook to publish stock",
+                ));
+            }
         }
 
         let master_file = names.master.clone();

@@ -38,10 +38,8 @@ fn run() -> CleanBundle {
 fn the_enabled_hn_run_reports_the_reference_warnings() {
     // The reference prints `AVISO: N SKU sin precio ...`
     // (`hn_core_pricebook_inventory.py:105-106`); the flow reports the same
-    // condition as PRICE_NOT_COVERED, plus the empty allocation column as
-    // INVENTORY_ALLOCATION_ABSENT (plan 5B gate: "and warnings").
+    // condition as PRICE_NOT_COVERED (plan 5B gate: "and warnings").
     let bundle = run();
-    let codes: Vec<&str> = bundle.findings.findings.iter().map(|f| f.code).collect();
     let price = bundle
         .findings
         .findings
@@ -52,9 +50,30 @@ fn the_enabled_hn_run_reports_the_reference_warnings() {
         matches!(price.severity, Severity::Warning),
         "PRICE_NOT_COVERED is a warning: {price:?}"
     );
-    assert!(
-        codes.contains(&"INVENTORY_ALLOCATION_ABSENT"),
-        "the empty ATTR_LIMITE_INVENTARIO column is reported, codes: {codes:?}"
+}
+
+#[test]
+fn the_enabled_hn_run_reports_exactly_the_expected_findings() {
+    // The complete finding set of the enabled HN run: the pre-existing
+    // duplicate ITEM_CODEs in the HN sheet (25, data the read-only fixtures
+    // keep untouched), the unavailable network verification (roadmap 5E),
+    // and the reference's unpriced-SKU AVISO. NI's sheet-driven allocation
+    // wording is deliberately absent — HN always seeds 1000
+    // (`hn_core_pricebook_inventory.py:95`), so the NI-policy note and
+    // INVENTORY_ALLOCATION_ABSENT finding apply to NI only.
+    let bundle = run();
+    let mut counts: std::collections::BTreeMap<&str, usize> = Default::default();
+    for finding in &bundle.findings.findings {
+        *counts.entry(finding.code).or_default() += 1;
+    }
+    assert_eq!(
+        counts,
+        std::collections::BTreeMap::from([
+            ("IMAGE_VERIFICATION_UNAVAILABLE", 1),
+            ("PRICE_NOT_COVERED", 1),
+            ("ROW_DUPLICATE_ITEM", 25),
+        ]),
+        "the HN findings gate covers every code the run may emit"
     );
 }
 
@@ -69,6 +88,15 @@ fn the_enabled_hn_run_records_the_real_input_and_the_six_baseline_files() {
         bundle.manifest.inputs[0].ends_with("source.xlsx"),
         "the manifest records the real input path: {:?}",
         bundle.manifest.inputs
+    );
+    assert!(
+        !bundle
+            .manifest
+            .notes
+            .iter()
+            .any(|note| note.contains("inventory-allocation")),
+        "HN seeds a fixed allocation, so NI's sheet-driven note must not appear: {:?}",
+        bundle.manifest.notes
     );
     let mut names: Vec<&str> = bundle
         .files
