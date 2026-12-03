@@ -15,6 +15,11 @@ use catalog_domain::{
 };
 use std::path::PathBuf;
 
+/// The decision report's file name inside a run directory. One shared
+/// constant: `merge_approve_all` records it in `manifest.reports` and the
+/// emitter writes the file under the same name, so the two cannot drift.
+pub const DECISION_REPORT_FILE: &str = "merge-decision.json";
+
 /// The four XML inputs, supplied explicitly by the caller. No discovery, no
 /// date inference: `<fecha>` and every path are the caller's decision.
 #[derive(Debug, Clone)]
@@ -59,7 +64,9 @@ pub struct MergeError {
 }
 
 impl MergeError {
-    fn new(code: &'static str, message: impl Into<String>) -> Self {
+    /// Builds an error from a stable code — the emitter uses it to pass
+    /// `WriteError`/`RunDirError` codes through unchanged.
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
@@ -189,6 +196,7 @@ pub fn merge_approve_all(
         inputs: inputs_list,
         outputs: vec![master_name.clone(), sales_name.clone()],
         artifacts: artifact_names,
+        reports: vec![DECISION_REPORT_FILE.to_string()],
         notes: Vec::new(),
         created_at: iso_utc_now(),
     };

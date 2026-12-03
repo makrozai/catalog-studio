@@ -8,7 +8,9 @@ pub mod progress;
 pub mod template;
 
 pub use generate_clean::{Artifacts, CleanBundle, GenerateCleanCatalog};
-pub use merge_bundle::{ArtifactInputs, MergeBundle, MergeError, MergeInputs, merge_approve_all};
+pub use merge_bundle::{
+    ArtifactInputs, DECISION_REPORT_FILE, MergeBundle, MergeError, MergeInputs, merge_approve_all,
+};
 pub use ni::merge::merge_master;
 
 pub use inspect::{InspectError, InspectWorkbook, inspect_structure};

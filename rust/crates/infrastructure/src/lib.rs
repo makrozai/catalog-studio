@@ -1,3 +1,4 @@
+pub mod merge_emit;
 pub mod run_dir;
 pub mod xlsx_read;
 pub mod xlsx_template;
@@ -6,6 +7,7 @@ pub mod xml_read;
 pub mod xml_write;
 
 pub use catalog_domain::ReadError;
+pub use merge_emit::emit_merge_bundle;
 pub use run_dir::{RunDirError, RunDirectory};
 pub use xlsx_read::CalamineReader;
 pub use xlsx_template::XlsxTemplateWriter;
