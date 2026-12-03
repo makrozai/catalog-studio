@@ -86,8 +86,14 @@ impl GenerateCleanCatalog {
         let mut notes: Vec<String> = Vec::new();
 
         if artifacts == Artifacts::Enabled {
-            let mut product_rows = rows_normalized(&workbook.sheets[0]);
-            product_rows.extend(rows_normalized(&workbook.sheets[1]));
+            // Resolve the data tabs by name: HN's sheet carries three working
+            // tabs first, so `sheets[0]` would read an empty sheet.
+            let equipment =
+                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
+            let planes =
+                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[1])?;
+            let mut product_rows = rows_normalized(equipment);
+            product_rows.extend(rows_normalized(planes));
 
             let priced = priced_products(&product_rows);
             let records = inventory_records(&product_rows);

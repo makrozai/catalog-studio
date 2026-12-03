@@ -170,16 +170,7 @@ fn sheet<'a>(
     workbook: &'a Workbook,
     name: &str,
 ) -> Result<&'a catalog_domain::Worksheet, GenerateError> {
-    workbook
-        .sheets
-        .iter()
-        .find(|sheet| sheet.name == name)
-        .ok_or_else(|| {
-            GenerateError::new(
-                "BUILD_FAILED",
-                format!("canonical workbook tab {name:?} is missing"),
-            )
-        })
+    super::sheet(workbook, name)
 }
 
 fn duplicate_finding(

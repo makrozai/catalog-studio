@@ -11,6 +11,22 @@ pub mod pricing;
 pub mod rows;
 pub mod sales;
 
+/// The named canonical tab, or the shared build error when the workbook
+/// lacks it. Lives here so the artifact phase resolves tabs by name too:
+/// HN's sheet carries three working tabs before its data tabs, so index
+/// access (`sheets[0]`) would read an empty sheet.
+pub(crate) fn sheet<'a>(
+    workbook: &'a catalog_domain::Workbook,
+    name: &str,
+) -> Result<&'a catalog_domain::Worksheet, master::GenerateError> {
+    workbook.sheet(name).ok_or_else(|| {
+        master::GenerateError::new(
+            "BUILD_FAILED",
+            format!("canonical workbook tab {name:?} is missing"),
+        )
+    })
+}
+
 pub use attributes::{AttributeValue, collect_attributes};
 pub use datasheet::datasheet_html;
 pub use images::{ImageExistence, add_images};
