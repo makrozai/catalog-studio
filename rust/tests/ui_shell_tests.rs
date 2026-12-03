@@ -237,3 +237,40 @@ fn the_main_window_hosts_the_result_view_and_the_tab() {
     assert!(source.contains("ResultFlow"));
     assert!(source.contains("\"Result\""));
 }
+
+#[test]
+fn the_main_window_hosts_the_merge_view() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("if Navigation.current_view == \"Merge\" : MergeReviewFlow {}"));
+    assert!(source.contains("import { MergeReviewFlow }"));
+}
+
+#[test]
+fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
+    let source = ui_file("merge.slint");
+    for needle in [
+        "export global MergeState",
+        "export struct MergeRow",
+        "change_kind: string,",
+        "callback select-input(string);",
+        "callback start-inspection();",
+        "callback decide-global(string);",
+        "callback decide-entity(string, string);",
+        "callback decide-attribute(string, string, string);",
+        "callback set-filter(string);",
+        "callback apply();",
+        "callback cancel();",
+        "callback restart();",
+        "callback show-result();",
+        "in-out property <[MergeRow]> rows: [];",
+        "in-out property <int> pending_count: 0;",
+        "in-out property <int> approved_count: 0;",
+        "in-out property <int> rejected_count: 0;",
+        "in-out property <bool> can_apply: false;",
+        "in-out property <string> filter: \"all\";",
+        "in-out property <string> fecha: \"\";",
+        "in-out property <string> output_dir: \"\";",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}

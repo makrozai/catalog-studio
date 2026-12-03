@@ -20,7 +20,9 @@ export component ResultFlow inherits VerticalBox {
     spacing: 10px;
 
     Text {
-        text: "Resultado de la generación";
+        text: ResultState.flow == "merge"
+            ? "Resultado de la fusión"
+            : "Resultado de la generación";
         color: BrandColors.text;
         font-family: BrandFonts.heading;
         font-size: 24px;
