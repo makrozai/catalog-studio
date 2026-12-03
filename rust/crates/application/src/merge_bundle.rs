@@ -7,10 +7,11 @@
 //! writing happens here — emission is Task 6.
 
 use crate::generate_clean::iso_utc_now;
+use crate::ni::artifact_merge::{merge_inventory, merge_pricebook};
 use crate::ni::merge::{merge_master, merge_sales};
 use crate::ports::XmlReader;
 use catalog_domain::{
-    ArtifactManifest, Country, MergeReport, ReadError, XmlDocument, to_xml_string,
+    ArtifactManifest, ArtifactReport, Country, MergeReport, ReadError, XmlDocument, to_xml_string,
 };
 use std::path::PathBuf;
 
@@ -22,6 +23,20 @@ pub struct MergeInputs {
     pub generated_sales: PathBuf,
     pub baseline_master: PathBuf,
     pub baseline_sales: PathBuf,
+    /// Optional merged-artifact inputs. When `None`, behavior and report are
+    /// exactly the catalog-only merge.
+    pub artifacts: Option<ArtifactInputs>,
+}
+
+/// The six price book and inventory inputs, also supplied explicitly.
+#[derive(Debug, Clone)]
+pub struct ArtifactInputs {
+    pub clean_list: PathBuf,
+    pub clean_sale: PathBuf,
+    pub clean_inventory: PathBuf,
+    pub baseline_list: PathBuf,
+    pub baseline_sale: PathBuf,
+    pub baseline_inventory: PathBuf,
 }
 
 /// Everything an approve-all merge produced: the two importable files as
@@ -95,18 +110,85 @@ pub fn merge_approve_all(
     let master_name = format!("NI-{fecha}-master.xml");
     let sales_name = format!("NI-{fecha}-sales.xml");
 
+    // Optional artifact phase: the six price book/inventory paths, read
+    // through the same port. The catalog contract is untouched either way.
+    let mut artifact_files: Vec<(String, String)> = Vec::new();
+    let mut artifact_names: Vec<String> = Vec::new();
+    let mut artifact_report: Option<ArtifactReport> = None;
+    let mut extra_inputs: Vec<String> = Vec::new();
+
+    if let Some(artifact_inputs) = &inputs.artifacts {
+        let clean_list = reader.read(&artifact_inputs.clean_list)?;
+        let clean_sale = reader.read(&artifact_inputs.clean_sale)?;
+        let clean_inventory = reader.read(&artifact_inputs.clean_inventory)?;
+        let baseline_list = reader.read(&artifact_inputs.baseline_list)?;
+        let baseline_sale = reader.read(&artifact_inputs.baseline_sale)?;
+        let baseline_inventory = reader.read(&artifact_inputs.baseline_inventory)?;
+
+        let (merged_list, list_counts) = merge_pricebook(&clean_list, &baseline_list);
+        let (merged_sale, sale_counts) = merge_pricebook(&clean_sale, &baseline_sale);
+        let (merged_inventory, inventory_counts) =
+            merge_inventory(&clean_inventory, &baseline_inventory);
+
+        let list_name = format!("NI-{fecha}-pricebook-list.xml");
+        let sale_name = format!("NI-{fecha}-pricebook-sale.xml");
+        let inventory_name = format!("NI-{fecha}-inventory.xml");
+
+        for (name, root) in [
+            (list_name.clone(), merged_list),
+            (sale_name.clone(), merged_sale),
+            (inventory_name.clone(), merged_inventory),
+        ] {
+            artifact_files.push((
+                name.clone(),
+                to_xml_string(&XmlDocument {
+                    declaration: true,
+                    root,
+                }),
+            ));
+            artifact_names.push(name);
+        }
+        extra_inputs = vec![
+            artifact_inputs.clean_list.to_string_lossy().to_string(),
+            artifact_inputs.clean_sale.to_string_lossy().to_string(),
+            artifact_inputs
+                .clean_inventory
+                .to_string_lossy()
+                .to_string(),
+            artifact_inputs.baseline_list.to_string_lossy().to_string(),
+            artifact_inputs.baseline_sale.to_string_lossy().to_string(),
+            artifact_inputs
+                .baseline_inventory
+                .to_string_lossy()
+                .to_string(),
+        ];
+        // The `precios_*` counters cover both books together; the report's
+        // vocabulary stays Spanish like the rest of the decision report.
+        artifact_report = Some(ArtifactReport {
+            precios_actualizados: list_counts.actualizados + sale_counts.actualizados,
+            precios_agregados: list_counts.agregados + sale_counts.agregados,
+            precios_preservados: list_counts.preservados + sale_counts.preservados,
+            stock_actualizados: inventory_counts.actualizados,
+            stock_agregados: inventory_counts.agregados,
+            stock_preservados: inventory_counts.preservados,
+        });
+    }
+
+    let mut inputs_list = vec![
+        inputs.generated_master.to_string_lossy().to_string(),
+        inputs.generated_sales.to_string_lossy().to_string(),
+        inputs.baseline_master.to_string_lossy().to_string(),
+        inputs.baseline_sales.to_string_lossy().to_string(),
+    ];
+    inputs_list.extend(extra_inputs);
+
     let manifest = ArtifactManifest {
         run_id: run_id.to_string(),
         country: Country::Ni,
         flow: "merge".to_string(),
-        inputs: vec![
-            inputs.generated_master.to_string_lossy().to_string(),
-            inputs.generated_sales.to_string_lossy().to_string(),
-            inputs.baseline_master.to_string_lossy().to_string(),
-            inputs.baseline_sales.to_string_lossy().to_string(),
-        ],
+        inputs: inputs_list,
         outputs: vec![master_name.clone(), sales_name.clone()],
-        artifacts: Vec::new(),
+        artifacts: artifact_names,
         notes: Vec::new(),
         created_at: iso_utc_now(),
     };
@@ -128,11 +210,11 @@ pub fn merge_approve_all(
                 }),
             ),
         ],
-        artifacts: Vec::new(),
+        artifacts: artifact_files,
         report: MergeReport {
             master: master_report,
             sales: sales_report,
-            artifacts: None,
+            artifacts: artifact_report,
         },
         manifest,
     })

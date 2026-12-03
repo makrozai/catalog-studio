@@ -1,3 +1,4 @@
+pub mod artifact_merge;
 pub mod attributes;
 pub mod datasheet;
 pub mod inventory;

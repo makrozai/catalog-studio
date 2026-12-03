@@ -56,6 +56,7 @@ fn inputs() -> MergeInputs {
         generated_sales: PathBuf::from(CLEAN_SALES),
         baseline_master: PathBuf::from(BASE_MASTER),
         baseline_sales: PathBuf::from(BASE_SALES),
+        artifacts: None,
     }
 }
 
