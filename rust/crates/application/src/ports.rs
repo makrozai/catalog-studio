@@ -1,12 +1,18 @@
 use crate::progress::ProgressEvent;
 use crate::template::TemplateError;
-use catalog_domain::{ReadError, TemplateSpec, Workbook};
+use catalog_domain::{ReadError, TemplateSpec, Workbook, XmlNode};
 use std::path::Path;
 
 /// Input port: how the application gets a workbook without depending on a
 /// concrete XLSX library.
 pub trait WorkbookReader {
     fn read(&self, path: &Path) -> Result<Workbook, ReadError>;
+}
+
+/// Input port: how the application gets an XML document without depending on
+/// a concrete XML parser.
+pub trait XmlReader {
+    fn read(&self, path: &Path) -> Result<XmlNode, ReadError>;
 }
 
 /// Output port: how inspection reports progress without owning a UI.
