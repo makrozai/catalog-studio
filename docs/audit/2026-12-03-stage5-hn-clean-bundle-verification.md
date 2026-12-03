@@ -4,7 +4,7 @@ Date: 2026-12-03
 Plan: `docs/superpowers/plans/2026-12-03-stage5-hn-clean-bundle.md`
 Branch: `feat/ni-sheet-staging-merge`
 Scope: 5A, 5B, 5C, 5E executed; **5D deferred** (blocked on a fixture, see below).
-Ledger (execution-time rulings): `.superpowers/sdd/2026-12-03-stage5-hn-clean-bundle/progress.md`
+Ledger: every execution-time ruling is transcribed under "Execution-time rulings" below (the SDD workspace was deleted at stage close, per plan).
 
 ## Exit gates (`docs/roadmap/2026-12-01-rust-migration-plan.md:121-142`)
 
@@ -100,7 +100,7 @@ Production and clean runs pass `None` for existence, which is the reference's ow
 
 ## Verification (exact commands and results)
 
-Run from the repository root via the SDD cargo wrapper:
+Run from the repository root:
 
 ```text
 cargo fmt  --manifest-path rust/Cargo.toml --check                     → exit 0
