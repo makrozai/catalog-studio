@@ -335,3 +335,32 @@ fn merge_preview_reports_missing_inputs() {
     let error = merge_preview(&XmlFileReader, &inputs).unwrap_err();
     assert_eq!(error.code(), "MISSING_INPUT");
 }
+
+#[test]
+fn merge_manual_reads_nothing_while_any_decision_is_pending() {
+    // 4B review minor: the UNRESOLVED guard was pinned as an error but not
+    // as ordering - this spy proves the guard runs before the first read.
+    struct CountingReader {
+        reads: std::cell::Cell<usize>,
+    }
+    impl XmlReader for CountingReader {
+        fn read(&self, path: &Path) -> Result<XmlNode, catalog_domain::ReadError> {
+            self.reads.set(self.reads.get() + 1);
+            XmlFileReader.read(path)
+        }
+    }
+
+    let changes = merge_preview(&XmlFileReader, &catalog_inputs()).unwrap();
+    let reader = CountingReader {
+        reads: std::cell::Cell::new(0),
+    };
+    let review = MergeReview::new(changes);
+    let error =
+        merge_manual(&reader, &catalog_inputs(), "2026-12-01", "run-1", &review).unwrap_err();
+    assert_eq!(error.code(), "UNRESOLVED");
+    assert_eq!(
+        reader.reads.get(),
+        0,
+        "the UNRESOLVED guard runs before any read"
+    );
+}
