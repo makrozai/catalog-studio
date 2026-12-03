@@ -7,6 +7,7 @@ pub mod progress;
 pub mod template;
 
 pub use generate_clean::{Artifacts, CleanBundle, GenerateCleanCatalog};
+pub use ni::merge::merge_master;
 
 pub use inspect::{InspectError, InspectWorkbook, inspect_structure};
 pub use inspection_state::{InspectionEvent, InspectionState, TransitionError, transition};
