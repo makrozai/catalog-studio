@@ -8,7 +8,7 @@
 //! manual run resolves them through [`MergeReview`].
 
 use catalog_domain::{AttributeDecision, DecisionRecord, EntityDecision, ResolvedChange};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Where a proposed change comes from. The four merge sources plus the two
 /// price books, which are separate inputs and separate tree rows.
@@ -215,6 +215,10 @@ pub struct ReviewRow {
 /// selections in key order and row grouping never depends on hash order.
 pub struct MergeReview {
     changes: Vec<ProposedChange>,
+    /// The previewed `(entity key, attribute)` pairs: membership is what
+    /// separates "a change the user reviewed" from anything else, so an
+    /// input that changed after the preview can never inherit a decision.
+    keys: BTreeSet<(String, String)>,
     global: Option<Decision>,
     entities: BTreeMap<String, Decision>,
     overrides: BTreeMap<String, BTreeMap<String, Decision>>,
@@ -223,8 +227,13 @@ pub struct MergeReview {
 impl MergeReview {
     /// A review over the preview's changes: everything starts pending.
     pub fn new(changes: Vec<ProposedChange>) -> Self {
+        let keys = changes
+            .iter()
+            .map(|change| (change.entity.key(), change.attribute.clone()))
+            .collect();
         Self {
             changes,
+            keys,
             global: None,
             entities: BTreeMap::new(),
             overrides: BTreeMap::new(),
@@ -251,8 +260,16 @@ impl MergeReview {
     }
 
     /// The cascade: attribute override > entity decision > global > pending.
+    /// A change the preview never saw is not part of the review, so it stays
+    /// pending — the cascade only ever resolves the changes the user saw.
     pub fn effective(&self, change: &ProposedChange) -> EffectiveState {
         let entity_key = change.entity.key();
+        if !self
+            .keys
+            .contains(&(entity_key.clone(), change.attribute.clone()))
+        {
+            return EffectiveState::Pending;
+        }
         if let Some(decision) = self
             .overrides
             .get(&entity_key)

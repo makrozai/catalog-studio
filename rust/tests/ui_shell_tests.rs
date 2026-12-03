@@ -276,6 +276,24 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
 }
 
 #[test]
+fn the_artifacts_toggle_is_inert_while_a_review_exists() {
+    // The toggle changes the input set, so it may only be flipped where no
+    // review exists; otherwise the preview's inputs could differ from the
+    // apply's and unreviewed price/inventory files would be written.
+    let source = ui_file("merge.slint");
+    assert!(source.contains("enabled: MergeState.run_state == \"InputsSelected\";"));
+}
+
+#[test]
+fn the_failed_screen_can_retry_the_apply_without_losing_decisions() {
+    // The state machine's (Failed, Apply) row must be reachable from the UI:
+    // after a write failure the review survives, and this button re-runs
+    // merge_manual with the same decisions instead of rebuilding them.
+    let source = ui_file("merge.slint");
+    assert!(source.contains("Reintentar aplicación"));
+}
+
+#[test]
 fn the_preview_is_invoked_from_exactly_one_callback() {
     // The preview reads the inputs once per start-inspection; a second call
     // site would mean two sources of the changeset.

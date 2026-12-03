@@ -281,6 +281,26 @@ fn filter_parse_accepts_the_ui_strings_and_defaults_to_all() {
 }
 
 #[test]
+fn an_unknown_change_resolves_to_pending_even_with_a_global_decision() {
+    let changes = vec![change(product("P1"), "images")];
+    let mut review = MergeReview::new(changes);
+    review.set_global(Decision::Approved);
+
+    // A change the preview never saw (the inputs changed on disk between
+    // preview and apply) must not inherit the global default: it stays
+    // pending, so the decider's fail-safe rejects it (exit-gate line 5).
+    let stranger = change(product("P9"), "images");
+    assert_eq!(review.effective(&stranger), EffectiveState::Pending);
+    let mut decider = review.decider();
+    assert_eq!(decider(&stranger), Decision::Rejected);
+
+    // The previewed change still resolves through the cascade.
+    let known = change(product("P1"), "images");
+    assert_eq!(review.effective(&known), EffectiveState::Approved);
+    assert_eq!(decider(&known), Decision::Approved);
+}
+
+#[test]
 fn decision_parse_accepts_only_the_two_action_strings() {
     assert_eq!(Decision::parse("approved"), Some(Decision::Approved));
     assert_eq!(Decision::parse("rejected"), Some(Decision::Rejected));

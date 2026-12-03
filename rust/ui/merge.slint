@@ -153,6 +153,10 @@ export component MergeReviewFlow inherits VerticalBox {
         text: MergeState.include_artifacts
             ? "Incluir precios e inventario: sí"
             : "Incluir precios e inventario: no";
+        // The toggle changes the input set, so it is inert wherever a review
+        // could exist: the previewed inputs and the applied inputs can never
+        // differ (a change would leave unreviewed price/inventory files).
+        enabled: MergeState.run_state == "InputsSelected";
         clicked => {
             MergeState.include_artifacts = !MergeState.include_artifacts;
         }
@@ -660,8 +664,15 @@ export component MergeReviewFlow inherits VerticalBox {
         HorizontalBox {
             spacing: 8px;
 
+            // A failed apply keeps the review alive: retry re-runs the merge
+            // with the same decisions (the machine's Failed + Apply row) —
+            // only a re-preview or a re-select rebuilds them.
+            if MergeState.can_apply : TextButton {
+                text: "Reintentar aplicación";
+                clicked => { MergeState.apply(); }
+            }
             TextButton {
-                text: "Reintentar";
+                text: "Revisar cambios";
                 clicked => { MergeState.start-inspection(); }
             }
             TextButton {
