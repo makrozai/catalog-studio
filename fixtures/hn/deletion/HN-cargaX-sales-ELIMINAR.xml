@@ -1,0 +1,723 @@
+<?xml version='1.0' encoding='utf-8'?>
+<catalog xmlns="http://www.demandware.com/xml/impex/catalog/2006-10-31" catalog-id="HN_catalog_storefront">
+    <category category-id="16promax" />
+    <category category-id="17air" />
+    <category category-id="17promax" />
+    <category category-id="17t" />
+    <category category-id="600e" />
+    <category category-id="a06" />
+    <category category-id="a07" />
+    <category category-id="a31prime" />
+    <category category-id="a37" />
+    <category category-id="a57" />
+    <category category-id="edge70fusion" />
+    <category category-id="g06" />
+    <category category-id="g77" />
+    <category category-id="galaxya16" />
+    <category category-id="galaxya56" />
+    <category category-id="redmia7" />
+    <category category-id="s26plus" />
+    <category category-id="s26ultra" />
+    <category category-id="v70max" />
+    <category category-id="1" />
+    <category category-id="10" />
+    <category category-id="11" />
+    <category category-id="11 Lite" />
+    <category category-id="11T" />
+    <category category-id="12" />
+    <category category-id="13" />
+    <category category-id="14" />
+    <category category-id="1SE" />
+    <category category-id="20" />
+    <category category-id="3" />
+    <category category-id="3 4" />
+    <category category-id="5 Lite" />
+    <category category-id="50" />
+    <category category-id="70" />
+    <category category-id="A01" />
+    <category category-id="A02" />
+    <category category-id="A03" />
+    <category category-id="A03 Core" />
+    <category category-id="A03S" />
+    <category category-id="A04s" />
+    <category category-id="A10" />
+    <category category-id="A11" />
+    <category category-id="A12" />
+    <category category-id="A13" />
+    <category category-id="A14" />
+    <category category-id="A16" />
+    <category category-id="A20" />
+    <category category-id="A21S" />
+    <category category-id="A22" />
+    <category category-id="A23" />
+    <category category-id="A24" />
+    <category category-id="A30" />
+    <category category-id="A31" />
+    <category category-id="A31 Lite" />
+    <category category-id="A32" />
+    <category category-id="A33" />
+    <category category-id="A34" />
+    <category category-id="A5" />
+    <category category-id="A51" />
+    <category category-id="A52s" />
+    <category category-id="A53" />
+    <category category-id="A54" />
+    <category category-id="A7" />
+    <category category-id="A70" />
+    <category category-id="A71" />
+    <category category-id="A77" />
+    <category category-id="A8" />
+    <category category-id="Alcatel-1" />
+    <category category-id="Alcatel-10" />
+    <category category-id="Alcatel-11" />
+    <category category-id="Alcatel-12" />
+    <category category-id="Alcatel-13" />
+    <category category-id="Alcatel-14" />
+    <category category-id="Alcatel-15" />
+    <category category-id="Alcatel-2" />
+    <category category-id="Alcatel-3" />
+    <category category-id="Alcatel-4" />
+    <category category-id="Alcatel-5" />
+    <category category-id="Alcatel-6" />
+    <category category-id="Alcatel-7" />
+    <category category-id="Alcatel-8" />
+    <category category-id="Alcatel-9" />
+    <category category-id="Azumi-1" />
+    <category category-id="Azumi-10" />
+    <category category-id="Azumi-11" />
+    <category category-id="Azumi-12" />
+    <category category-id="Azumi-13" />
+    <category category-id="Azumi-14" />
+    <category category-id="Azumi-15" />
+    <category category-id="Azumi-2" />
+    <category category-id="Azumi-3" />
+    <category category-id="Azumi-4" />
+    <category category-id="Azumi-5" />
+    <category category-id="Azumi-6" />
+    <category category-id="Azumi-7" />
+    <category category-id="Azumi-8" />
+    <category category-id="Azumi-9" />
+    <category category-id="BLADE A71" />
+    <category category-id="C01 Plus" />
+    <category category-id="D50L" />
+    <category category-id="E20" />
+    <category category-id="E30" />
+    <category category-id="E40" />
+    <category category-id="E6 PLAY" />
+    <category category-id="E6S" />
+    <category category-id="E7" />
+    <category category-id="E7i POWER" />
+    <category category-id="E8 PLAY" />
+    <category category-id="Edge 20" />
+    <category category-id="G 20" />
+    <category category-id="G 50" />
+    <category category-id="G10" />
+    <category category-id="G100" />
+    <category category-id="G20" />
+    <category category-id="G22" />
+    <category category-id="G50" />
+    <category category-id="G60 S" />
+    <category category-id="G72" />
+    <category category-id="G8" />
+    <category category-id="G8 POWER LITE" />
+    <category category-id="G9 POWER" />
+    <category category-id="Honor-1" />
+    <category category-id="Honor-10" />
+    <category category-id="Honor-11" />
+    <category category-id="Honor-12" />
+    <category category-id="Honor-13" />
+    <category category-id="Honor-14" />
+    <category category-id="Honor-15" />
+    <category category-id="Honor-2" />
+    <category category-id="Honor-3" />
+    <category category-id="Honor-4" />
+    <category category-id="Honor-5" />
+    <category category-id="Honor-6" />
+    <category category-id="Honor-7" />
+    <category category-id="Honor-8" />
+    <category category-id="Honor-9" />
+    <category category-id="Huawei-1" />
+    <category category-id="Huawei-10" />
+    <category category-id="Huawei-11" />
+    <category category-id="Huawei-12" />
+    <category category-id="Huawei-13" />
+    <category category-id="Huawei-14" />
+    <category category-id="Huawei-15" />
+    <category category-id="Huawei-2" />
+    <category category-id="Huawei-3" />
+    <category category-id="Huawei-4" />
+    <category category-id="Huawei-5" />
+    <category category-id="Huawei-6" />
+    <category category-id="Huawei-7" />
+    <category category-id="Huawei-8" />
+    <category category-id="Huawei-9" />
+    <category category-id="K22" />
+    <category category-id="K22 PLUS" />
+    <category category-id="K40" />
+    <category category-id="K41S" />
+    <category category-id="K42" />
+    <category category-id="K50S" />
+    <category category-id="K51S" />
+    <category category-id="K52" />
+    <category category-id="K61" />
+    <category category-id="K62" />
+    <category category-id="K71" />
+    <category category-id="Kodak-1" />
+    <category category-id="Kodak-10" />
+    <category category-id="Kodak-11" />
+    <category category-id="Kodak-12" />
+    <category category-id="Kodak-13" />
+    <category category-id="Kodak-14" />
+    <category category-id="Kodak-15" />
+    <category category-id="Kodak-2" />
+    <category category-id="Kodak-3" />
+    <category category-id="Kodak-4" />
+    <category category-id="Kodak-5" />
+    <category category-id="Kodak-6" />
+    <category category-id="Kodak-7" />
+    <category category-id="Kodak-8" />
+    <category category-id="Kodak-9" />
+    <category category-id="LG-1" />
+    <category category-id="LG-10" />
+    <category category-id="LG-11" />
+    <category category-id="LG-12" />
+    <category category-id="LG-13" />
+    <category category-id="LG-14" />
+    <category category-id="LG-15" />
+    <category category-id="LG-2" />
+    <category category-id="LG-3" />
+    <category category-id="LG-4" />
+    <category category-id="LG-5" />
+    <category category-id="LG-6" />
+    <category category-id="LG-7" />
+    <category category-id="LG-8" />
+    <category category-id="LG-9" />
+    <category category-id="Logic-1" />
+    <category category-id="Logic-10" />
+    <category category-id="Logic-11" />
+    <category category-id="Logic-12" />
+    <category category-id="Logic-13" />
+    <category category-id="Logic-14" />
+    <category category-id="Logic-15" />
+    <category category-id="Logic-2" />
+    <category category-id="Logic-3" />
+    <category category-id="Logic-4" />
+    <category category-id="Logic-5" />
+    <category category-id="Logic-6" />
+    <category category-id="Logic-7" />
+    <category category-id="Logic-8" />
+    <category category-id="Logic-9" />
+    <category category-id="Mate 20" />
+    <category category-id="Mate 50 Pro" />
+    <category category-id="MatePad" />
+    <category category-id="Motorola-1" />
+    <category category-id="Motorola-10" />
+    <category category-id="Motorola-11" />
+    <category category-id="Motorola-12" />
+    <category category-id="Motorola-13" />
+    <category category-id="Motorola-14" />
+    <category category-id="Motorola-15" />
+    <category category-id="Motorola-2" />
+    <category category-id="Motorola-3" />
+    <category category-id="Motorola-4" />
+    <category category-id="Motorola-5" />
+    <category category-id="Motorola-6" />
+    <category category-id="Motorola-7" />
+    <category category-id="Motorola-8" />
+    <category category-id="Motorola-9" />
+    <category category-id="NOTE 10" />
+    <category category-id="NOTE 20" />
+    <category category-id="Nokia-1" />
+    <category category-id="Nokia-10" />
+    <category category-id="Nokia-11" />
+    <category category-id="Nokia-12" />
+    <category category-id="Nokia-13" />
+    <category category-id="Nokia-14" />
+    <category category-id="Nokia-15" />
+    <category category-id="Nokia-2" />
+    <category category-id="Nokia-3" />
+    <category category-id="Nokia-4" />
+    <category category-id="Nokia-5" />
+    <category category-id="Nokia-6" />
+    <category category-id="Nokia-7" />
+    <category category-id="Nokia-8" />
+    <category category-id="Nokia-9" />
+    <category category-id="Note 10S" />
+    <category category-id="Nova 10 Pro" />
+    <category category-id="Nova 10se" />
+    <category category-id="Nova 5T" />
+    <category category-id="Nova 8i" />
+    <category category-id="Nova 9" />
+    <category category-id="Nova Y60" />
+    <category category-id="Nova Y61" />
+    <category category-id="Oppo-1" />
+    <category category-id="Oppo-10" />
+    <category category-id="Oppo-11" />
+    <category category-id="Oppo-12" />
+    <category category-id="Oppo-13" />
+    <category category-id="Oppo-14" />
+    <category category-id="Oppo-15" />
+    <category category-id="Oppo-2" />
+    <category category-id="Oppo-3" />
+    <category category-id="Oppo-4" />
+    <category category-id="Oppo-5" />
+    <category category-id="Oppo-6" />
+    <category category-id="Oppo-7" />
+    <category category-id="Oppo-8" />
+    <category category-id="Oppo-9" />
+    <category category-id="P30" />
+    <category category-id="P40" />
+    <category category-id="P50" />
+    <category category-id="Q60" />
+    <category category-id="Redmi11" />
+    <category category-id="Reno 6 Lite" />
+    <category category-id="Reno7" />
+    <category category-id="S20" />
+    <category category-id="S21" />
+    <category category-id="S22" />
+    <category category-id="S23" />
+    <category category-id="SE" />
+    <category category-id="Serie Redmi" />
+    <category category-id="Tab A7" />
+    <category category-id="Tab A7 Lite" />
+    <category category-id="V10" />
+    <category category-id="V20" />
+    <category category-id="V5 Plus" />
+    <category category-id="Velvet" />
+    <category category-id="X7" />
+    <category category-id="X7a" />
+    <category category-id="X8" />
+    <category category-id="X9" />
+    <category category-id="XR" />
+    <category category-id="Xiaomi 12" />
+    <category category-id="Y5P" />
+    <category category-id="Y6" />
+    <category category-id="Y6P" />
+    <category category-id="Y7" />
+    <category category-id="Y70" />
+    <category category-id="Y7A" />
+    <category category-id="Y8" />
+    <category category-id="Y9" />
+    <category category-id="Y9 Prime" />
+    <category category-id="Y90" />
+    <category category-id="Y9S" />
+    <category category-id="Z FLIP" />
+    <category category-id="Z FOLD" />
+    <category category-id="alcatel" />
+    <category category-id="apple" />
+    <category category-id="honor" />
+    <category category-id="motorola" />
+    <category category-id="samsung" />
+    <category category-id="xiaomi" />
+    <category category-id="zte" />
+    <category category-id="Addons Claro Hogar" />
+    <category category-id="Alcatel" />
+    <category category-id="Azumi" />
+    <category category-id="Celulares-1" />
+    <category category-id="ConEquipo-1" />
+    <category category-id="Honor" />
+    <category category-id="Huawei" />
+    <category category-id="Kodak" />
+    <category category-id="LG" />
+    <category category-id="Logic" />
+    <category category-id="Motorola" />
+    <category category-id="Nokia" />
+    <category category-id="Oppo" />
+    <category category-id="Planes de Claro Hogar" />
+    <category category-id="Samsung" />
+    <category category-id="SinEquipo-1" />
+    <category category-id="TCL" />
+    <category category-id="Xiaomi" />
+    <category category-id="ZTE" />
+    <category category-id="celulares" />
+    <category category-id="conectividad-ultra" />
+    <category category-id="control" />
+    <category category-id="equipopostpago" />
+    <category category-id="iPhone" />
+    <category category-id="laptop" />
+    <category category-id="planclarohogar" />
+    <category category-id="planpostpago" />
+    <category category-id="router" />
+    <category category-id="telefono-fijo" />
+    <category category-id="televisor" />
+    <category category-id="wifi-mesh" />
+    <category category-id="Celulares" />
+    <category category-id="Fijo" />
+    <category category-id="Movil" />
+    <category category-id="Planes Postpago" />
+    <category category-id="accesorio-movil" />
+    <category category-id="planes-claro-hogar-addon" />
+    <category category-id="planesclarohogar" />
+    <category category-id="planespostpago" />
+    <category category-id="renovacion-postpago" />
+    <category category-id="renovaciones-prepago" />
+    <category category-id="Plan Claro Hogar" />
+    <category category-id="Postpago" />
+    <category category-id="Prepago" />
+    <category category-id="Prepago2" />
+    <category category-id="planserviciofijo" />
+    <category category-id="postpago" />
+    <category category-id="renovacion" />
+    <category category-id="telefono" />
+    <category-assignment category-id="11" product-id="I02.2965.370" />
+    <category-assignment category-id="11" product-id="I02.2965.371" />
+    <category-assignment category-id="12" product-id="I02.2965.390" />
+    <category-assignment category-id="14" product-id="I02.2965.524" />
+    <category-assignment category-id="14" product-id="I02.2965.525" />
+    <category-assignment category-id="14" product-id="I02.2965.526" />
+    <category-assignment category-id="14" product-id="I02.2965.529" />
+    <category-assignment category-id="14" product-id="I02.2965.532" />
+    <category-assignment category-id="14" product-id="I02.2965.533" />
+    <category-assignment category-id="14" product-id="I02.2965.540" />
+    <category-assignment category-id="14" product-id="I02.2965.543" />
+    <category-assignment category-id="14" product-id="I02.2965.547" />
+    <category-assignment category-id="14" product-id="I02.2965.549" />
+    <category-assignment category-id="14" product-id="I02.2965.550" />
+    <category-assignment category-id="14" product-id="I02.2965.551" />
+    <category-assignment category-id="14" product-id="I02.2965.552" />
+    <category-assignment category-id="14" product-id="I02.2965.553" />
+    <category-assignment category-id="14" product-id="I02.2965.554" />
+    <category-assignment category-id="14" product-id="I02.2965.555" />
+    <category-assignment category-id="14" product-id="I02.2965.556" />
+    <category-assignment category-id="14" product-id="I02.2965.557" />
+    <category-assignment category-id="14" product-id="I02.2965.558" />
+    <category-assignment category-id="14" product-id="I02.2965.559" />
+    <category-assignment category-id="14" product-id="I02.2965.560" />
+    <category-assignment category-id="14" product-id="I02.2965.562" />
+    <category-assignment category-id="14" product-id="I02.2965.563" />
+    <category-assignment category-id="14" product-id="I02.2965.566" />
+    <category-assignment category-id="14" product-id="I02.2965.569" />
+    <category-assignment category-id="14" product-id="I02.2965.570" />
+    <category-assignment category-id="14" product-id="I02.2965.571" />
+    <category-assignment category-id="5 Lite" product-id="I02.2605.037" />
+    <category-assignment category-id="70" product-id="I02.2605.025" />
+    <category-assignment category-id="A04s" product-id="I02.7033.025" />
+    <category-assignment category-id="A04s" product-id="I02.7033.026" />
+    <category-assignment category-id="A13" product-id="I02.7032.978" />
+    <category-assignment category-id="A33" product-id="I02.7032.931" />
+    <category-assignment category-id="A53" product-id="I02.7032.958" />
+    <category-assignment category-id="Celulares" product-id="I10.0002.020" />
+    <category-assignment category-id="ConEquipo-1" product-id="Z04.8024.000" />
+    <category-assignment category-id="ConEquipo-1" product-id="Z04.8204.000" />
+    <category-assignment category-id="E30" product-id="I02.4441.334" />
+    <category-assignment category-id="E30" product-id="I02.4441.335" />
+    <category-assignment category-id="E40" product-id="I02.4441.337" />
+    <category-assignment category-id="Fijo" product-id="I01.2605.008A" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.524" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.525" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.525A" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.526" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.529" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.532" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.533" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.540" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.550" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.551" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.552" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.553" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.554" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.555" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.556" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.557" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.558" />
+    <category-assignment category-id="Fijo" product-id="I02.2965.559" />
+    <category-assignment category-id="G100" product-id="I02.4441.330" />
+    <category-assignment category-id="G72" product-id="I02.4441.345" />
+    <category-assignment category-id="Honor" product-id="I02.2605.026" />
+    <category-assignment category-id="Mate 50 Pro" product-id="I02.2598.441" />
+    <category-assignment category-id="Movil" product-id="I01.2605.008" />
+    <category-assignment category-id="Movil" product-id="I01.2605.008A" />
+    <category-assignment category-id="Movil" product-id="I02.2965.524" />
+    <category-assignment category-id="Movil" product-id="I02.2965.525" />
+    <category-assignment category-id="Movil" product-id="I02.2965.525A" />
+    <category-assignment category-id="Movil" product-id="I02.2965.526" />
+    <category-assignment category-id="Movil" product-id="I02.2965.529" />
+    <category-assignment category-id="Movil" product-id="I02.2965.532" />
+    <category-assignment category-id="Movil" product-id="I02.2965.533" />
+    <category-assignment category-id="Movil" product-id="I02.2965.540" />
+    <category-assignment category-id="Movil" product-id="I02.2965.550" />
+    <category-assignment category-id="Movil" product-id="I02.2965.551" />
+    <category-assignment category-id="Movil" product-id="I02.2965.552" />
+    <category-assignment category-id="Movil" product-id="I02.2965.553" />
+    <category-assignment category-id="Movil" product-id="I02.2965.554" />
+    <category-assignment category-id="Movil" product-id="I02.2965.555" />
+    <category-assignment category-id="Movil" product-id="I02.2965.556" />
+    <category-assignment category-id="Movil" product-id="I02.2965.557" />
+    <category-assignment category-id="Movil" product-id="I02.2965.558" />
+    <category-assignment category-id="Movil" product-id="I02.2965.559" />
+    <category-assignment category-id="Nova 10se" product-id="I02.2598.444" />
+    <category-assignment category-id="Nova 10se" product-id="I02.2598.445" />
+    <category-assignment category-id="Nova 10se" product-id="I02.2598.446" />
+    <category-assignment category-id="Nova Y61" product-id="I02.2598.439" />
+    <category-assignment category-id="Nova Y61" product-id="I02.2598.440" />
+    <category-assignment category-id="Planes de Claro Hogar" product-id="F01.0027.033" />
+    <category-assignment category-id="Planes de Claro Hogar" product-id="F01.0027.034" />
+    <category-assignment category-id="Planes de Claro Hogar" product-id="F01.0027.035" />
+    <category-assignment category-id="Planes de Claro Hogar" product-id="F01.0027.036" />
+    <category-assignment category-id="Planes de Claro Hogar" product-id="F01.0027.037" />
+    <category-assignment category-id="Postpago" product-id="I01.2598.425" />
+    <category-assignment category-id="Postpago" product-id="I01.2598.430" />
+    <category-assignment category-id="Postpago" product-id="I01.2598.431" />
+    <category-assignment category-id="Postpago" product-id="I01.2598.443" />
+    <category-assignment category-id="Postpago" product-id="I01.2598.445" />
+    <category-assignment category-id="Postpago" product-id="I01.2598.446" />
+    <category-assignment category-id="Postpago" product-id="I01.2605.007" />
+    <category-assignment category-id="Postpago" product-id="I01.2605.009" />
+    <category-assignment category-id="Postpago" product-id="I01.2605.025" />
+    <category-assignment category-id="Postpago" product-id="I01.2965.370" />
+    <category-assignment category-id="Postpago" product-id="I01.2965.390" />
+    <category-assignment category-id="Postpago" product-id="I02.2598.439" />
+    <category-assignment category-id="Postpago" product-id="I02.2965.540" />
+    <category-assignment category-id="Postpago" product-id="I02.7032.840" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.424" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.430" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.431" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.439" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.441" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.444" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.445" />
+    <category-assignment category-id="Prepago" product-id="I02.2598.446" />
+    <category-assignment category-id="Prepago" product-id="I02.2605.007" />
+    <category-assignment category-id="Prepago" product-id="I02.2605.008" />
+    <category-assignment category-id="Prepago" product-id="I02.2605.009" />
+    <category-assignment category-id="Prepago" product-id="I02.2605.030" />
+    <category-assignment category-id="Prepago" product-id="I02.2605.031" />
+    <category-assignment category-id="Prepago" product-id="I02.2605.037" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.370" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.371" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.390" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.524" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.525" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.526" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.529" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.533" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.540" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.543" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.547" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.549" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.550" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.551" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.552" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.553" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.554" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.555" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.556" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.557" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.558" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.559" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.560" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.562" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.563" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.566" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.569" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.570" />
+    <category-assignment category-id="Prepago" product-id="I02.2965.571" />
+    <category-assignment category-id="Prepago" product-id="I02.4441.330" />
+    <category-assignment category-id="Prepago" product-id="I02.4441.335" />
+    <category-assignment category-id="Prepago" product-id="I02.4441.337" />
+    <category-assignment category-id="Prepago" product-id="I02.4441.345" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.838" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.840" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.888" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.931" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.958" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.978" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.981" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.988" />
+    <category-assignment category-id="Prepago" product-id="I02.7032.990" />
+    <category-assignment category-id="Prepago" product-id="I02.7033.025" />
+    <category-assignment category-id="Prepago" product-id="I02.7033.026" />
+    <category-assignment category-id="Prepago" product-id="I02.7033.029" />
+    <category-assignment category-id="Prepago" product-id="I02.7033.035" />
+    <category-assignment category-id="Prepago" product-id="I02.7033.043" />
+    <category-assignment category-id="Prepago2" product-id="I02.2605.007" />
+    <category-assignment category-id="Prepago2" product-id="I02.2605.007A" />
+    <category-assignment category-id="S21" product-id="I02.7032.838" />
+    <category-assignment category-id="S21" product-id="I02.7032.840" />
+    <category-assignment category-id="S22" product-id="I02.7032.888" />
+    <category-assignment category-id="S23" product-id="I02.7033.029" />
+    <category-assignment category-id="S23" product-id="I02.7033.030" />
+    <category-assignment category-id="S23" product-id="I02.7033.035" />
+    <category-assignment category-id="S23" product-id="I02.7033.043" />
+    <category-assignment category-id="S23" product-id="I02.7033.048" />
+    <category-assignment category-id="S23" product-id="I02.7033.049" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8027.777" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8035.000" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8035.000-1" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8035.000-2" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8035.000-3" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8035.000-4" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8035.000-5" />
+    <category-assignment category-id="SinEquipo-1" product-id="Z04.8204.000" />
+    <category-assignment category-id="X7a" product-id="I02.2605.030" />
+    <category-assignment category-id="X7a" product-id="I02.2605.031" />
+    <category-assignment category-id="X8" product-id="I02.2605.007" />
+    <category-assignment category-id="X8" product-id="I02.2605.008" />
+    <category-assignment category-id="X8" product-id="I02.2605.009" />
+    <category-assignment category-id="Y70" product-id="I02.2598.424" />
+    <category-assignment category-id="Y70" product-id="I02.2598.425" />
+    <category-assignment category-id="Y9" product-id="I02.2598.431" />
+    <category-assignment category-id="Y90" product-id="I02.2598.430" />
+    <category-assignment category-id="Z FLIP" product-id="I02.7032.988" />
+    <category-assignment category-id="Z FLIP" product-id="I02.7032.990" />
+    <category-assignment category-id="Z FOLD" product-id="I02.7032.981" />
+    <category-assignment category-id="accesorio-movil" product-id="I14.0745.033-8" />
+    <category-assignment category-id="con-equipo" product-id="Z04.8024.000" />
+    <category-assignment category-id="con-equipo" product-id="Z04.8027.000" />
+    <category-assignment category-id="con-equipo" product-id="Z04.8203.000" />
+    <category-assignment category-id="con-equipo" product-id="Z04.8204.000" />
+    <category-assignment category-id="conectividad-ultra" product-id="I14.0745.033-8" />
+    <category-assignment category-id="control" product-id="I14.0745.033-8" />
+    <category-assignment category-id="equipos-claro-hogar" product-id="I14.0745.033-8" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-1" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-10" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-11" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-12" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-13" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-14" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-15" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-16" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-17" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-18" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-2" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-3" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-4" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-5" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-6" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-7" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-8" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033-9" />
+    <category-assignment category-id="equipos-y-accesorios" product-id="I14.0745.033A" />
+    <category-assignment category-id="laptop" product-id="I14.0745.033-1" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8024.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8027.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8027.777" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8028.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8203.000" />
+    <category-assignment category-id="planes-pospago" product-id="Z04.8204.000" />
+    <category-assignment category-id="pospago" product-id="I01.7033.373" />
+    <category-assignment category-id="pospago" product-id="I02.2605.025" />
+    <category-assignment category-id="pospago" product-id="I02.2605.026" />
+    <category-assignment category-id="pospago" product-id="I02.2605.026A" />
+    <category-assignment category-id="pospago" product-id="I02.2965.524" />
+    <category-assignment category-id="pospago" product-id="I02.2965.525" />
+    <category-assignment category-id="pospago" product-id="I02.2965.525A" />
+    <category-assignment category-id="pospago" product-id="I02.2965.526" />
+    <category-assignment category-id="pospago" product-id="I02.2965.529" />
+    <category-assignment category-id="pospago" product-id="I02.2965.532" />
+    <category-assignment category-id="pospago" product-id="I02.2965.533" />
+    <category-assignment category-id="pospago" product-id="I02.2965.540" />
+    <category-assignment category-id="pospago" product-id="I02.2965.550" />
+    <category-assignment category-id="pospago" product-id="I02.2965.551" />
+    <category-assignment category-id="pospago" product-id="I02.2965.552" />
+    <category-assignment category-id="pospago" product-id="I02.2965.553" />
+    <category-assignment category-id="pospago" product-id="I02.2965.554" />
+    <category-assignment category-id="pospago" product-id="I02.2965.555" />
+    <category-assignment category-id="pospago" product-id="I02.2965.556" />
+    <category-assignment category-id="pospago" product-id="I02.2965.557" />
+    <category-assignment category-id="pospago" product-id="I02.2965.558" />
+    <category-assignment category-id="pospago" product-id="I02.2965.559" />
+    <category-assignment category-id="pospago" product-id="I02.4441.334" />
+    <category-assignment category-id="pospago" product-id="I02.4441.334A" />
+    <category-assignment category-id="pospago" product-id="I02.4441.335" />
+    <category-assignment category-id="pospago" product-id="I02.7033.027A" />
+    <category-assignment category-id="pospago" product-id="I02.7033.048" />
+    <category-assignment category-id="pospago" product-id="I02.7033.049" />
+    <category-assignment category-id="prepago" product-id="I01.2605.008" />
+    <category-assignment category-id="prepago" product-id="I02.2965.524" />
+    <category-assignment category-id="prepago" product-id="I02.2965.525" />
+    <category-assignment category-id="prepago" product-id="I02.2965.525A" />
+    <category-assignment category-id="prepago" product-id="I02.2965.526" />
+    <category-assignment category-id="prepago" product-id="I02.2965.529" />
+    <category-assignment category-id="prepago" product-id="I02.2965.532" />
+    <category-assignment category-id="prepago" product-id="I02.2965.533" />
+    <category-assignment category-id="prepago" product-id="I02.2965.540" />
+    <category-assignment category-id="prepago" product-id="I02.2965.550" />
+    <category-assignment category-id="prepago" product-id="I02.2965.551" />
+    <category-assignment category-id="prepago" product-id="I02.2965.552" />
+    <category-assignment category-id="prepago" product-id="I02.2965.553" />
+    <category-assignment category-id="prepago" product-id="I02.2965.554" />
+    <category-assignment category-id="prepago" product-id="I02.2965.555" />
+    <category-assignment category-id="prepago" product-id="I02.2965.556" />
+    <category-assignment category-id="prepago" product-id="I02.2965.557" />
+    <category-assignment category-id="prepago" product-id="I02.2965.558" />
+    <category-assignment category-id="prepago" product-id="I02.2965.559" />
+    <category-assignment category-id="renovacion" product-id="I01.2605.008" />
+    <category-assignment category-id="renovacion" product-id="I01.2605.008A" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.524" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.525" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.525A" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.526" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.529" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.532" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.533" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.540" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.550" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.551" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.552" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.553" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.554" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.555" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.556" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.557" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.558" />
+    <category-assignment category-id="renovacion" product-id="I02.2965.559" />
+    <category-assignment category-id="renovacion-postpago" product-id="Z04.8024.000" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I01.2605.008" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I01.2605.008A" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.524" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.525" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.525A" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.526" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.529" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.532" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.533" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.540" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.550" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.551" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.552" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.553" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.554" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.555" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.556" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.557" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.558" />
+    <category-assignment category-id="renovaciones-prepago" product-id="I02.2965.559" />
+    <category-assignment category-id="router" product-id="I14.0745.033-8" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8027.777" />
+    <category-assignment category-id="sin-equipo" product-id="Z04.8028.000" />
+    <category-assignment category-id="telefono" product-id="I01.2605.008" />
+    <category-assignment category-id="telefono" product-id="I01.2605.008A" />
+    <category-assignment category-id="telefono" product-id="I02.2605.025" />
+    <category-assignment category-id="telefono" product-id="I02.2605.026" />
+    <category-assignment category-id="telefono" product-id="I02.2605.026A" />
+    <category-assignment category-id="telefono" product-id="I02.2965.524" />
+    <category-assignment category-id="telefono" product-id="I02.2965.525" />
+    <category-assignment category-id="telefono" product-id="I02.2965.525A" />
+    <category-assignment category-id="telefono" product-id="I02.2965.526" />
+    <category-assignment category-id="telefono" product-id="I02.2965.529" />
+    <category-assignment category-id="telefono" product-id="I02.2965.532" />
+    <category-assignment category-id="telefono" product-id="I02.2965.533" />
+    <category-assignment category-id="telefono" product-id="I02.2965.540" />
+    <category-assignment category-id="telefono" product-id="I02.2965.550" />
+    <category-assignment category-id="telefono" product-id="I02.2965.551" />
+    <category-assignment category-id="telefono" product-id="I02.2965.552" />
+    <category-assignment category-id="telefono" product-id="I02.2965.553" />
+    <category-assignment category-id="telefono" product-id="I02.2965.554" />
+    <category-assignment category-id="telefono" product-id="I02.2965.555" />
+    <category-assignment category-id="telefono" product-id="I02.2965.556" />
+    <category-assignment category-id="telefono" product-id="I02.2965.557" />
+    <category-assignment category-id="telefono" product-id="I02.2965.558" />
+    <category-assignment category-id="telefono" product-id="I02.2965.559" />
+    <category-assignment category-id="telefono" product-id="I02.4441.334" />
+    <category-assignment category-id="telefono" product-id="I02.4441.334A" />
+    <category-assignment category-id="telefono" product-id="I02.4441.335" />
+    <category-assignment category-id="telefono" product-id="I02.7033.027A" />
+    <category-assignment category-id="telefono" product-id="I02.7033.048" />
+    <category-assignment category-id="telefono" product-id="I02.7033.049" />
+    <category-assignment category-id="telefono-fijo" product-id="I14.0745.033-8" />
+    <category-assignment category-id="telefonos" product-id="I01.7033.373" />
+    <category-assignment category-id="televisor" product-id="I14.0745.033-8" />
+    <category-assignment category-id="wifi-mesh" product-id="I14.0745.033-5" />
+</catalog>

@@ -1,6 +1,7 @@
 pub mod artifact_merge;
 pub mod attributes;
 pub mod datasheet;
+pub mod deletion;
 pub mod images;
 pub mod inventory;
 pub mod master;
@@ -30,6 +31,7 @@ pub(crate) fn sheet<'a>(
 
 pub use attributes::{AttributeValue, collect_attributes};
 pub use datasheet::datasheet_html;
+pub use deletion::{DeletionError, build_deletion, deletion_file_name};
 pub use images::{ImageExistence, add_images};
 pub use inventory::{
     INVENTORY_LIST_ID, INVENTORY_NAMESPACE, InventoryRecord, build_inventory, inventory_records,
