@@ -90,7 +90,11 @@ fn is_pandas_na(raw: &str) -> bool {
 }
 
 /// `normalize('NFKD')` followed by `encode('ascii', errors='ignore')`.
-fn strip_to_ascii(value: &str) -> String {
+///
+/// Public because the NI sales merge reuses it for `normalizar_marca`
+/// (`NI/ni_staging_merge.py:104-106`) instead of depending on
+/// `unicode-normalization` a second time.
+pub fn strip_to_ascii(value: &str) -> String {
     value
         .nfkd()
         .filter(|character| character.is_ascii())
