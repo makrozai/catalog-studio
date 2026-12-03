@@ -874,3 +874,71 @@ fn a_blank_attribute_add_is_still_reviewable() {
     let c1 = category(&merged, "c1");
     assert!(c1.children.iter().all(|c| c.name != "custom-attributes"));
 }
+
+#[test]
+fn a_rejected_brand_assignment_is_asked_exactly_once() {
+    // Sales step 5 (`ni/merge.rs:476`) re-reaches a brand assignment that an
+    // earlier step already asked and the decider rejected: the rejected key
+    // never enters the applied set, so without an asked-set the identical
+    // key would be re-proposed (duplicate journal entry - the Stage 4B
+    // review minor: duplicate row / resolved / counter).
+    use catalog_application::XmlReader;
+    use catalog_application::ni::merge::merge_master;
+    use catalog_infrastructure::XmlFileReader;
+    use std::path::PathBuf;
+
+    let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/ni"));
+    let clean_master = XmlFileReader
+        .read(&root.join("current-generated/NI-cargaX-master.xml"))
+        .unwrap();
+    let base_master = XmlFileReader
+        .read(&root.join("merge-baseline/backup_25-11-26_master_NI.xml"))
+        .unwrap();
+    let clean_sales = XmlFileReader
+        .read(&root.join("current-generated/NI-cargaX-sales.xml"))
+        .unwrap();
+    let base_sales = XmlFileReader
+        .read(&root.join("merge-baseline/backup_25-11-26_storefront_NI.xml"))
+        .unwrap();
+    let (merged_master, _master_report) = merge_master(&clean_master, &base_master);
+
+    // Approve-all first: the brand keys sales step 5 actually handles.
+    let (_tree, report, _entries) =
+        decided_sales(&clean_sales, &base_sales, &merged_master, |_| {
+            Decision::Approved
+        });
+    let marcas: Vec<(String, Vec<String>)> = report
+        .marcas
+        .iter()
+        .map(|(cid, pids)| (cid.clone(), pids.clone()))
+        .collect();
+    assert!(!marcas.is_empty(), "the fixtures exercise sales step 5");
+
+    // Rejecting any one of them must not make the merge ask it twice.
+    for (cid, pids) in &marcas {
+        for pid in pids {
+            let (_tree, _report, entries) = decided_sales(
+                &clean_sales,
+                &base_sales,
+                &merged_master,
+                |change: &ProposedChange| {
+                    if change.attribute == format!("category-assignment:{cid}")
+                        && change.entity == EntityId::Product(pid.clone())
+                    {
+                        Decision::Rejected
+                    } else {
+                        Decision::Approved
+                    }
+                },
+            );
+            let mut seen = std::collections::HashSet::new();
+            for entry in &entries {
+                let key = format!("{}|{}", entry.change.entity.key(), entry.change.attribute);
+                assert!(
+                    seen.insert(key.clone()),
+                    "a rejected brand assignment was re-proposed under an identical key: {key}"
+                );
+            }
+        }
+    }
+}
