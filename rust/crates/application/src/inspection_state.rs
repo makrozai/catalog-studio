@@ -30,7 +30,9 @@ pub struct TransitionError {
 }
 
 impl TransitionError {
-    const fn invalid() -> Self {
+    /// The one error every pure transition function returns for an illegal
+    /// (state, event) pair.
+    pub const fn invalid() -> Self {
         Self {
             code: "INVALID_TRANSITION",
         }

@@ -3,6 +3,7 @@ pub mod inspect;
 pub mod inspection_state;
 pub mod merge_bundle;
 pub mod merge_review;
+pub mod merge_state;
 pub mod ni;
 pub mod ports;
 pub mod progress;
@@ -17,6 +18,7 @@ pub use merge_review::{
     Decision, DecisionJournal, EffectiveState, EntityId, LoggedChange, MergeReview, MergeSource,
     ProposedChange, ReviewCounts, ReviewFilter, ReviewRow,
 };
+pub use merge_state::{MergeEvent, MergeStage};
 pub use ni::merge::merge_master;
 
 pub use inspect::{InspectError, InspectWorkbook, inspect_structure};
