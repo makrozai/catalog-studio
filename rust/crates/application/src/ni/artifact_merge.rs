@@ -109,7 +109,7 @@ pub fn merge_pricebook_decided(
         let change = ProposedChange {
             source,
             entity: EntityId::Product(pid.clone()),
-            attribute: "prices".to_string(),
+            attribute: source.as_str().to_string(),
             kind: "updated",
             old: render_amounts(&amounts_of(&container.children[position])),
             proposed: render_amounts(&amounts_of(clean_table)),
@@ -139,7 +139,7 @@ pub fn merge_pricebook_decided(
         let change = ProposedChange {
             source,
             entity: EntityId::Product((*pid).clone()),
-            attribute: "prices".to_string(),
+            attribute: source.as_str().to_string(),
             kind: "added",
             old: String::new(),
             proposed: render_amounts(&amounts_of(clean_table)),

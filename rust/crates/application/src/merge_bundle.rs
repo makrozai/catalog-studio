@@ -7,11 +7,13 @@
 //! writing happens here — emission is Task 6.
 
 use crate::generate_clean::iso_utc_now;
-use crate::ni::artifact_merge::{merge_inventory, merge_pricebook};
-use crate::ni::merge::{merge_master, merge_sales};
+use crate::merge_review::{Decision, DecisionJournal, MergeReview, MergeSource, ProposedChange};
+use crate::ni::artifact_merge::{merge_inventory_decided, merge_pricebook_decided};
+use crate::ni::merge::{merge_master_decided, merge_sales_decided};
 use crate::ports::XmlReader;
 use catalog_domain::{
-    ArtifactManifest, ArtifactReport, Country, MergeReport, ReadError, XmlDocument, to_xml_string,
+    ArtifactManifest, ArtifactReport, Country, DecisionRecord, MasterReport, MergeReport,
+    ReadError, SalesReport, XmlDocument, XmlNode, to_xml_string,
 };
 use std::path::PathBuf;
 
@@ -96,34 +98,44 @@ impl From<ReadError> for MergeError {
     }
 }
 
-/// Runs the NI approve-all merge over the four supplied inputs and returns
-/// the bundle in memory: `NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml`,
-/// the decision report, and the manifest. Nothing is written to disk.
-pub fn merge_approve_all(
+/// Everything the four merges produced, before any serialization.
+struct MergedCatalog {
+    master: XmlNode,
+    master_report: MasterReport,
+    sales: XmlNode,
+    sales_report: SalesReport,
+    artifacts: Option<MergedArtifacts>,
+}
+
+/// The three merged artifact documents with their report and manifest data.
+struct MergedArtifacts {
+    list: XmlNode,
+    sale: XmlNode,
+    inventory: XmlNode,
+    report: ArtifactReport,
+    inputs: Vec<String>,
+}
+
+/// Reads the four (or ten) inputs through the port and runs the four merges
+/// against one journal — the shared path of preview, approve-all, and manual.
+/// The call order mirrors `NI/ni_staging_merge.py:330-340` (`merge_files`):
+/// master first, then sales against the **already-merged** master.
+fn run_merges(
     reader: &dyn XmlReader,
     inputs: &MergeInputs,
-    fecha: &str,
-    run_id: &str,
-) -> Result<MergeBundle, MergeError> {
+    journal: &mut DecisionJournal<'_>,
+) -> Result<MergedCatalog, MergeError> {
     let generated_master = reader.read(&inputs.generated_master)?;
     let generated_sales = reader.read(&inputs.generated_sales)?;
     let baseline_master = reader.read(&inputs.baseline_master)?;
     let baseline_sales = reader.read(&inputs.baseline_sales)?;
 
-    let (merged_master, master_report) = merge_master(&generated_master, &baseline_master);
-    let (merged_sales, sales_report) =
-        merge_sales(&generated_sales, &baseline_sales, &merged_master);
+    let (master, master_report) =
+        merge_master_decided(&generated_master, &baseline_master, journal);
+    let (sales, sales_report) =
+        merge_sales_decided(&generated_sales, &baseline_sales, &master, journal);
 
-    let master_name = format!("NI-{fecha}-master.xml");
-    let sales_name = format!("NI-{fecha}-sales.xml");
-
-    // Optional artifact phase: the six price book/inventory paths, read
-    // through the same port. The catalog contract is untouched either way.
-    let mut artifact_files: Vec<(String, String)> = Vec::new();
-    let mut artifact_names: Vec<String> = Vec::new();
-    let mut artifact_report: Option<ArtifactReport> = None;
-    let mut extra_inputs: Vec<String> = Vec::new();
-
+    let mut artifacts = None;
     if let Some(artifact_inputs) = &inputs.artifacts {
         let clean_list = reader.read(&artifact_inputs.clean_list)?;
         let clean_sale = reader.read(&artifact_inputs.clean_sale)?;
@@ -132,19 +144,93 @@ pub fn merge_approve_all(
         let baseline_sale = reader.read(&artifact_inputs.baseline_sale)?;
         let baseline_inventory = reader.read(&artifact_inputs.baseline_inventory)?;
 
-        let (merged_list, list_counts) = merge_pricebook(&clean_list, &baseline_list);
-        let (merged_sale, sale_counts) = merge_pricebook(&clean_sale, &baseline_sale);
-        let (merged_inventory, inventory_counts) =
-            merge_inventory(&clean_inventory, &baseline_inventory);
+        let (list, list_counts) = merge_pricebook_decided(
+            &clean_list,
+            &baseline_list,
+            MergeSource::PricebookList,
+            journal,
+        );
+        let (sale, sale_counts) = merge_pricebook_decided(
+            &clean_sale,
+            &baseline_sale,
+            MergeSource::PricebookSale,
+            journal,
+        );
+        let (inventory, inventory_counts) =
+            merge_inventory_decided(&clean_inventory, &baseline_inventory, journal);
 
+        artifacts = Some(MergedArtifacts {
+            list,
+            sale,
+            inventory,
+            // The `precios_*` counters cover both books together; the report's
+            // vocabulary stays Spanish like the rest of the decision report.
+            report: ArtifactReport {
+                precios_actualizados: list_counts.actualizados + sale_counts.actualizados,
+                precios_agregados: list_counts.agregados + sale_counts.agregados,
+                precios_preservados: list_counts.preservados + sale_counts.preservados,
+                stock_actualizados: inventory_counts.actualizados,
+                stock_agregados: inventory_counts.agregados,
+                stock_preservados: inventory_counts.preservados,
+            },
+            inputs: vec![
+                artifact_inputs.clean_list.to_string_lossy().to_string(),
+                artifact_inputs.clean_sale.to_string_lossy().to_string(),
+                artifact_inputs
+                    .clean_inventory
+                    .to_string_lossy()
+                    .to_string(),
+                artifact_inputs.baseline_list.to_string_lossy().to_string(),
+                artifact_inputs.baseline_sale.to_string_lossy().to_string(),
+                artifact_inputs
+                    .baseline_inventory
+                    .to_string_lossy()
+                    .to_string(),
+            ],
+        });
+    }
+
+    Ok(MergedCatalog {
+        master,
+        master_report,
+        sales,
+        sales_report,
+        artifacts,
+    })
+}
+
+/// Assembles the in-memory bundle from one journal run: the two importable
+/// files, any merged artifacts, the decision report (`decisions` only for a
+/// manual run), and the manifest. Nothing is written to disk here.
+fn merge_with(
+    reader: &dyn XmlReader,
+    inputs: &MergeInputs,
+    fecha: &str,
+    run_id: &str,
+    journal: &mut DecisionJournal<'_>,
+    decisions: Option<DecisionRecord>,
+) -> Result<MergeBundle, MergeError> {
+    let merged = run_merges(reader, inputs, journal)?;
+
+    let master_name = format!("NI-{fecha}-master.xml");
+    let sales_name = format!("NI-{fecha}-sales.xml");
+
+    // Optional artifact phase: the three merged documents and their six
+    // input paths. The catalog contract is untouched either way.
+    let mut artifact_files: Vec<(String, String)> = Vec::new();
+    let mut artifact_names: Vec<String> = Vec::new();
+    let mut artifact_report: Option<ArtifactReport> = None;
+    let mut extra_inputs: Vec<String> = Vec::new();
+
+    if let Some(artifacts) = merged.artifacts {
         let list_name = format!("NI-{fecha}-pricebook-list.xml");
         let sale_name = format!("NI-{fecha}-pricebook-sale.xml");
         let inventory_name = format!("NI-{fecha}-inventory.xml");
 
         for (name, root) in [
-            (list_name.clone(), merged_list),
-            (sale_name.clone(), merged_sale),
-            (inventory_name.clone(), merged_inventory),
+            (list_name.clone(), artifacts.list),
+            (sale_name.clone(), artifacts.sale),
+            (inventory_name.clone(), artifacts.inventory),
         ] {
             artifact_files.push((
                 name.clone(),
@@ -155,30 +241,8 @@ pub fn merge_approve_all(
             ));
             artifact_names.push(name);
         }
-        extra_inputs = vec![
-            artifact_inputs.clean_list.to_string_lossy().to_string(),
-            artifact_inputs.clean_sale.to_string_lossy().to_string(),
-            artifact_inputs
-                .clean_inventory
-                .to_string_lossy()
-                .to_string(),
-            artifact_inputs.baseline_list.to_string_lossy().to_string(),
-            artifact_inputs.baseline_sale.to_string_lossy().to_string(),
-            artifact_inputs
-                .baseline_inventory
-                .to_string_lossy()
-                .to_string(),
-        ];
-        // The `precios_*` counters cover both books together; the report's
-        // vocabulary stays Spanish like the rest of the decision report.
-        artifact_report = Some(ArtifactReport {
-            precios_actualizados: list_counts.actualizados + sale_counts.actualizados,
-            precios_agregados: list_counts.agregados + sale_counts.agregados,
-            precios_preservados: list_counts.preservados + sale_counts.preservados,
-            stock_actualizados: inventory_counts.actualizados,
-            stock_agregados: inventory_counts.agregados,
-            stock_preservados: inventory_counts.preservados,
-        });
+        extra_inputs = artifacts.inputs;
+        artifact_report = Some(artifacts.report);
     }
 
     let mut inputs_list = vec![
@@ -207,24 +271,83 @@ pub fn merge_approve_all(
                 master_name,
                 to_xml_string(&XmlDocument {
                     declaration: true,
-                    root: merged_master,
+                    root: merged.master,
                 }),
             ),
             (
                 sales_name,
                 to_xml_string(&XmlDocument {
                     declaration: true,
-                    root: merged_sales,
+                    root: merged.sales,
                 }),
             ),
         ],
         artifacts: artifact_files,
         report: MergeReport {
-            master: master_report,
-            sales: sales_report,
+            master: merged.master_report,
+            sales: merged.sales_report,
             artifacts: artifact_report,
-            decisions: None,
+            decisions,
         },
         manifest,
     })
+}
+
+/// Runs the NI approve-all merge over the four supplied inputs and returns
+/// the bundle in memory: `NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml`,
+/// the decision report, and the manifest. Nothing is written to disk.
+pub fn merge_approve_all(
+    reader: &dyn XmlReader,
+    inputs: &MergeInputs,
+    fecha: &str,
+    run_id: &str,
+) -> Result<MergeBundle, MergeError> {
+    let mut decide = |_: &ProposedChange| Decision::Approved;
+    let mut journal = DecisionJournal::new(&mut decide);
+    merge_with(reader, inputs, fecha, run_id, &mut journal, None)
+}
+
+/// The preview: every change the merge would apply, in application order,
+/// with nothing decided yet. The inputs are read and merged exactly as the
+/// real run does; only the serialization is skipped.
+pub fn merge_preview(
+    reader: &dyn XmlReader,
+    inputs: &MergeInputs,
+) -> Result<Vec<ProposedChange>, MergeError> {
+    let mut decide = |_: &ProposedChange| Decision::Approved;
+    let mut journal = DecisionJournal::new(&mut decide);
+    run_merges(reader, inputs, &mut journal)?;
+    Ok(journal
+        .into_entries()
+        .into_iter()
+        .map(|entry| entry.change)
+        .collect())
+}
+
+/// The manual merge: every change resolves through `review`, the bundle
+/// carries the decision record, and nothing is read or written while any
+/// change is still pending (`UNRESOLVED`).
+pub fn merge_manual(
+    reader: &dyn XmlReader,
+    inputs: &MergeInputs,
+    fecha: &str,
+    run_id: &str,
+    review: &MergeReview,
+) -> Result<MergeBundle, MergeError> {
+    if !review.is_complete() {
+        return Err(MergeError::new(
+            "UNRESOLVED",
+            "every change must be approved or rejected before writing",
+        ));
+    }
+    let mut decide = review.decider();
+    let mut journal = DecisionJournal::new(&mut decide);
+    merge_with(
+        reader,
+        inputs,
+        fecha,
+        run_id,
+        &mut journal,
+        Some(review.record()),
+    )
 }

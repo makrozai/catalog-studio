@@ -11,6 +11,7 @@ pub mod template;
 pub use generate_clean::{Artifacts, CleanBundle, GenerateCleanCatalog};
 pub use merge_bundle::{
     ArtifactInputs, DECISION_REPORT_FILE, MergeBundle, MergeError, MergeInputs, merge_approve_all,
+    merge_manual, merge_preview,
 };
 pub use merge_review::{
     Decision, DecisionJournal, EffectiveState, EntityId, LoggedChange, MergeReview, MergeSource,
