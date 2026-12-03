@@ -25,7 +25,8 @@ fn as_repository_text(xml: &str) -> String {
 
 fn generated_master() -> String {
     let workbook = CalamineReader.read(Path::new(NI_SOURCE)).unwrap();
-    let (root, _findings) = build_master(&workbook, catalog_countries::spec(Country::Ni)).unwrap();
+    let (root, _findings) =
+        build_master(&workbook, catalog_countries::spec(Country::Ni), None).unwrap();
     to_xml_string(&XmlDocument {
         declaration: true,
         root,

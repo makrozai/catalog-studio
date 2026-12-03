@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// One worksheet row with its cells already aligned to the header order.
 ///
@@ -14,13 +14,38 @@ pub struct ProductRow {
 
 impl ProductRow {
     pub fn from_cells(headers: &[String], cells: &[String]) -> Self {
-        // First occurrence wins: `PLANES POSTPAGO` carries LIST_PRICE twice
-        // (column 9 holds the plan prices, column 226 the fixed-plan ones) and
-        // the meaningful value for a row is the first, as an Excel reader
-        // resolves a duplicate header.
+        // pandas renames duplicate headers as it reads a sheet
+        // (`mangle_dupe_cols`, the `DataFrame` duplicate-column rule): the
+        // first occurrence keeps the name and later copies become `name.1`,
+        // `name.2`, ... Emission resolves columns by name, so every duplicate
+        // must reach its own cell — the HN sheet carries `attr_conf_modalidad`
+        // twice and the baseline emits `attr_conf_modalidad.1` for the second
+        // (`fixtures/hn/current-generated/HN-cargaX-master.xml`). Renaming only
+        // later copies keeps the first-wins `get(original)` other code relies
+        // on: `PLANES POSTPAGO` carries LIST_PRICE twice (column 9 holds the
+        // plan prices, column 226 the fixed-plan ones) and the meaningful value
+        // for a row is the first, as an Excel reader resolves a duplicate
+        // header.
         let mut index: HashMap<String, usize> = HashMap::new();
+        let mut used: HashSet<String> = HashSet::new();
+        let mut suffixes: HashMap<String, usize> = HashMap::new();
+        let mut columns = Vec::with_capacity(headers.len());
         for (position, header) in headers.iter().enumerate() {
-            index.entry(header.clone()).or_insert(position);
+            let name = if used.contains(header) {
+                let suffix = suffixes.entry(header.clone()).or_insert(1);
+                let mut candidate = format!("{header}.{suffix}");
+                while used.contains(&candidate) {
+                    *suffix += 1;
+                    candidate = format!("{header}.{suffix}");
+                }
+                *suffix += 1;
+                candidate
+            } else {
+                header.clone()
+            };
+            used.insert(name.clone());
+            index.entry(name.clone()).or_insert(position);
+            columns.push(name);
         }
 
         let mut padded = cells.to_vec();
@@ -28,7 +53,7 @@ impl ProductRow {
 
         Self {
             cells: padded,
-            columns: headers.to_vec(),
+            columns,
             index,
         }
     }
@@ -85,5 +110,60 @@ mod tests {
         let headers = vec!["A".to_string()];
         let row = ProductRow::from_cells(&headers, &["1".to_string(), "2".to_string()]);
         assert_eq!(row.cells, vec!["1".to_string()]);
+    }
+
+    #[test]
+    fn duplicate_headers_mangle_like_pandas_and_get_keeps_the_first() {
+        let headers = vec![
+            "ITEM_CODE".to_string(),
+            "attr_conf_modalidad".to_string(),
+            "attr_conf_modalidad".to_string(),
+        ];
+        let row = ProductRow::from_cells(
+            &headers,
+            &[
+                "SKU-1".to_string(),
+                "Fibra Optica".to_string(),
+                "Plan".to_string(),
+            ],
+        );
+        // pandas keeps the first occurrence and renames later ones with a
+        // `.1` suffix, so each column resolves to its own cell.
+        assert_eq!(
+            row.columns,
+            vec![
+                "ITEM_CODE".to_string(),
+                "attr_conf_modalidad".to_string(),
+                "attr_conf_modalidad.1".to_string(),
+            ]
+        );
+        assert_eq!(row.get("attr_conf_modalidad.1"), "Plan");
+        // The original name still reads the FIRST occurrence: other code
+        // (NI's LIST_PRICE duplicate) relies on that contract.
+        assert_eq!(row.get("attr_conf_modalidad"), "Fibra Optica");
+        assert!(row.has("attr_conf_modalidad.1"));
+        assert_eq!(row.cells.len(), 3);
+    }
+
+    #[test]
+    fn a_triple_duplicate_mangles_with_increasing_suffixes() {
+        let headers = vec!["A".to_string(), "A".to_string(), "A".to_string()];
+        let row = ProductRow::from_cells(
+            &headers,
+            &["1".to_string(), "2".to_string(), "3".to_string()],
+        );
+        assert_eq!(row.columns, vec!["A", "A.1", "A.2"]);
+        assert_eq!(row.get("A"), "1");
+        assert_eq!(row.get("A.1"), "2");
+        assert_eq!(row.get("A.2"), "3");
+    }
+
+    #[test]
+    fn unique_headers_are_not_mangled() {
+        let headers = vec!["A".to_string(), "B".to_string()];
+        let row = ProductRow::from_cells(&headers, &["1".to_string(), "2".to_string()]);
+        assert_eq!(row.columns, headers);
+        assert_eq!(row.get("A"), "1");
+        assert_eq!(row.get("B"), "2");
     }
 }

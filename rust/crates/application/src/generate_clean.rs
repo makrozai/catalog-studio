@@ -64,11 +64,22 @@ impl GenerateCleanCatalog {
             .read(path)
             .map_err(|err| GenerateError::new("READ_FAILED", err.to_string()))?;
 
-        let (master, master_findings) = build_master(&workbook, spec)?;
+        let (master, master_findings) = build_master(&workbook, spec, None)?;
         let (sales, sales_findings) = build_sales(&workbook, spec)?;
 
         let mut findings = master_findings;
         findings.findings.extend(sales_findings.findings);
+
+        // Roadmap 5E: when the country's rules configure image verification
+        // (`image_check_url`, HN only) the clean path still performs no
+        // network I/O, so the check is explicitly marked unavailable instead
+        // of attempted — the master falls back to the NI convention paths and
+        // emits no per-color group.
+        if rules_for(spec.country).image_check_url.is_some() {
+            findings
+                .findings
+                .push(image_verification_unavailable_finding(spec));
+        }
 
         let mut bundle_artifacts: Vec<(String, String)> = Vec::new();
         let mut manifest_artifacts: Vec<String> = Vec::new();
@@ -189,6 +200,26 @@ fn coverage_finding(
         raw_value: None,
         consequence,
         remediation,
+    }
+}
+
+/// Roadmap 5E: a country whose rules carry an image-check url (HN only) has a
+/// network-bound verification step the clean flow never performs, so it is
+/// reported as unavailable rather than attempted. The master keeps building
+/// with the offline convention, which is what the consequence states.
+fn image_verification_unavailable_finding(spec: &CountrySpec) -> ValidationFinding {
+    ValidationFinding {
+        code: "IMAGE_VERIFICATION_UNAVAILABLE",
+        severity: Severity::Warning,
+        country: Some(spec.country),
+        flow: Some("generate"),
+        location: catalog_domain::SourceLocation::sheet(
+            catalog_countries::canonical::CANONICAL_TABS[0],
+        ),
+        entity: None,
+        raw_value: rules_for(spec.country).image_check_url.map(str::to_string),
+        consequence: "image verification is unavailable offline, so image groups keep the fixed NI convention paths and no per-color group is emitted",
+        remediation: "run the image verification (IMAGE_CHECK_BASE_URL) against the CDN and regenerate to link the verified images",
     }
 }
 
