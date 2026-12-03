@@ -2,7 +2,7 @@ use crate::ni::{
     AttributeValue, OptionEntry, collect_attributes, datasheet_html, dedup_by,
     derive_category_code, product_options_for, rows_na_only, rows_normalized, shared_options,
 };
-use catalog_countries::rules::Rules;
+use catalog_countries::rules::{Rules, image_location};
 use catalog_countries::{CountrySpec, rules_for};
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
@@ -216,9 +216,7 @@ fn add_header(root: &mut XmlNode, rules: &Rules) {
     let mut header = XmlNode::new("header");
     let mut image_settings = XmlNode::new("image-settings");
 
-    let mut location = XmlNode::new("internal-location");
-    location.attr("base-path", rules.image_base_path);
-    image_settings.child(location);
+    image_settings.child(image_location(rules));
 
     let mut view_types = XmlNode::new("view-types");
     for view_type in ["swatch", "small", "medium", "large"] {

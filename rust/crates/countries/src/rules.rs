@@ -8,7 +8,7 @@
 //! (constants at `:2-51`, shared-option prices at
 //! `hn_core_master_sales.py:1058-1084`).
 
-use catalog_domain::Country;
+use catalog_domain::{Country, XmlNode};
 
 /// The generation constants that differ per country. Everything here is
 /// consumed through [`rules_for`]; nothing in `application` may hardcode a
@@ -27,6 +27,10 @@ pub struct Rules {
     pub output_prefix: &'static str,
     pub pricebook_list: &'static str,
     pub pricebook_sale: &'static str,
+    /// File-name suffix after `{output_prefix}-pricebook-`: NI uses the short
+    /// form ("list"/"sale"), HN uses the price book id ("HNL_list_price").
+    pub pricebook_list_suffix: &'static str,
+    pub pricebook_sale_suffix: &'static str,
     pub inventory_list: &'static str,
     /// Seeds new inventory records; `None` leaves them to explicit loads.
     pub inventory_allocation: Option<&'static str>,
@@ -51,6 +55,8 @@ pub static NI_RULES: Rules = Rules {
     output_prefix: "NI-cargaX",
     pricebook_list: "NIO_list_price",
     pricebook_sale: "NIO_sale_price",
+    pricebook_list_suffix: "list",
+    pricebook_sale_suffix: "sale",
     inventory_list: "NI_ecomm_inventory",
     inventory_allocation: None,
     image_base_path: "/",
@@ -71,6 +77,8 @@ pub static HN_RULES: Rules = Rules {
     output_prefix: "HN-cargaX",
     pricebook_list: "HNL_list_price",
     pricebook_sale: "HNL_sale_price",
+    pricebook_list_suffix: "HNL_list_price",
+    pricebook_sale_suffix: "HNL_sale_price",
     inventory_list: "HN_ecomm_inventory",
     inventory_allocation: Some("1000"),
     image_base_path: "/",
@@ -88,6 +96,54 @@ pub fn rules_for(country: Country) -> &'static Rules {
     match country {
         Country::Hn => &HN_RULES,
         _ => &NI_RULES,
+    }
+}
+
+/// The `<image-settings>` location child for these rules: external when the
+/// country configured a url (the reference's `agregar_ubicacion_imagenes`,
+/// `HN/hn_core_cabecera_master_sales.py:78-86` — the same url goes into both
+/// `http-url` and `https-url`), internal otherwise.
+pub fn image_location(rules: &Rules) -> XmlNode {
+    match rules.image_external_url {
+        Some(url) => {
+            let mut external = XmlNode::new("external-location");
+            external.child(XmlNode::text_node("http-url", url));
+            external.child(XmlNode::text_node("https-url", url));
+            external
+        }
+        None => {
+            let mut internal = XmlNode::new("internal-location");
+            internal.attr("base-path", rules.image_base_path);
+            internal
+        }
+    }
+}
+
+/// The clean bundle's five catalog/artifact file names for these rules.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BundleNames {
+    pub master: String,
+    pub sales: String,
+    pub pricebook_list: String,
+    pub pricebook_sale: String,
+    pub inventory: String,
+}
+
+/// File names are the contract: NI's five strings are pinned by the parity
+/// suites, HN's five by `fixtures/hn/current-generated/`.
+pub fn bundle_names(rules: &Rules) -> BundleNames {
+    BundleNames {
+        master: format!("{}-master.xml", rules.output_prefix),
+        sales: format!("{}-sales.xml", rules.output_prefix),
+        pricebook_list: format!(
+            "{}-pricebook-{}.xml",
+            rules.output_prefix, rules.pricebook_list_suffix
+        ),
+        pricebook_sale: format!(
+            "{}-pricebook-{}.xml",
+            rules.output_prefix, rules.pricebook_sale_suffix
+        ),
+        inventory: format!("{}-inventory.xml", rules.output_prefix),
     }
 }
 
@@ -191,5 +247,47 @@ mod tests {
     fn rules_for_dispatches_per_country() {
         assert!(std::ptr::eq(rules_for(Country::Ni), &NI_RULES));
         assert!(std::ptr::eq(rules_for(Country::Hn), &HN_RULES));
+    }
+
+    #[test]
+    fn the_ni_header_is_internal_with_base_path_root() {
+        let node = image_location(&NI_RULES);
+        assert_eq!(node.name, "internal-location");
+        assert_eq!(
+            node.attributes,
+            vec![("base-path".to_string(), "/".to_string())]
+        );
+        assert!(node.children.is_empty());
+    }
+
+    #[test]
+    fn the_hn_header_is_external_with_the_same_url_twice() {
+        let node = image_location(&HN_RULES);
+        assert_eq!(node.name, "external-location");
+        let url = HN_RULES.image_external_url.unwrap();
+        let children: Vec<(&str, &str)> = node
+            .children
+            .iter()
+            .map(|child| (child.name.as_str(), child.text.as_str()))
+            .collect();
+        // The reference writes the same url into both (`agregar_ubicacion_imagenes`).
+        assert_eq!(children, [("http-url", url), ("https-url", url)]);
+    }
+
+    #[test]
+    fn bundle_names_are_rules_driven_and_pin_ni_exactly() {
+        let ni = bundle_names(&NI_RULES);
+        assert_eq!(ni.master, "NI-cargaX-master.xml");
+        assert_eq!(ni.sales, "NI-cargaX-sales.xml");
+        assert_eq!(ni.pricebook_list, "NI-cargaX-pricebook-list.xml");
+        assert_eq!(ni.pricebook_sale, "NI-cargaX-pricebook-sale.xml");
+        assert_eq!(ni.inventory, "NI-cargaX-inventory.xml");
+
+        let hn = bundle_names(&HN_RULES);
+        assert_eq!(hn.master, "HN-cargaX-master.xml");
+        assert_eq!(hn.sales, "HN-cargaX-sales.xml");
+        assert_eq!(hn.pricebook_list, "HN-cargaX-pricebook-HNL_list_price.xml");
+        assert_eq!(hn.pricebook_sale, "HN-cargaX-pricebook-HNL_sale_price.xml");
+        assert_eq!(hn.inventory, "HN-cargaX-inventory.xml");
     }
 }

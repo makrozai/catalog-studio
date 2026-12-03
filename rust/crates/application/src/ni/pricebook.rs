@@ -17,7 +17,7 @@ enum PriceSide {
 /// approved `ni-list-price-1-12-2026.xml` reference.
 pub fn build_list_pricebook(prices: &[(String, PricePair)], rules: &Rules) -> XmlNode {
     pricebook_document(
-        LIST_PRICEBOOK_ID,
+        rules.pricebook_list,
         "List Prices",
         None,
         prices,
@@ -29,9 +29,9 @@ pub fn build_list_pricebook(prices: &[(String, PricePair)], rules: &Rules) -> Xm
 /// `<pricebooks>` for `NIO_sale_price`, shaped after `ni-sale-price-1-12-2026.xml`.
 pub fn build_sale_pricebook(prices: &[(String, PricePair)], rules: &Rules) -> XmlNode {
     pricebook_document(
-        SALE_PRICEBOOK_ID,
+        rules.pricebook_sale,
         "Sale Prices",
-        Some(LIST_PRICEBOOK_ID),
+        Some(rules.pricebook_list),
         prices,
         PriceSide::Sale,
         rules,

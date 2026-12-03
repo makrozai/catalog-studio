@@ -3,16 +3,12 @@ use crate::ni::{
     build_sales, inventory_records, price_pair, priced_products, rows_normalized,
 };
 use crate::ports::WorkbookReader;
-use catalog_countries::{CountrySpec, rules_for};
+use catalog_countries::{CountrySpec, bundle_names, rules_for};
 use catalog_domain::{
     ArtifactManifest, Severity, ValidationFinding, ValidationReport, Workbook, XmlDocument,
     to_xml_string,
 };
 use std::path::Path;
-
-/// Output prefix from `NI/ni_core_cabecera_master_sales.py:33`
-/// (`NI_PREFIJO_SALIDA`, default `NI-cargaX`).
-const OUTPUT_PREFIX: &str = "NI-cargaX";
 
 /// The clean bundle: exactly two catalog files, every finding the path
 /// produced, and the manifest describing the run.
@@ -63,6 +59,7 @@ impl GenerateCleanCatalog {
             ));
         }
 
+        let names = bundle_names(rules_for(spec.country));
         let workbook: Workbook = reader
             .read(path)
             .map_err(|err| GenerateError::new("READ_FAILED", err.to_string()))?;
@@ -98,9 +95,9 @@ impl GenerateCleanCatalog {
             });
 
             for (name, body) in [
-                ("NI-cargaX-pricebook-list.xml", list_xml),
-                ("NI-cargaX-pricebook-sale.xml", sale_xml),
-                ("NI-cargaX-inventory.xml", inventory_xml),
+                (names.pricebook_list.clone(), list_xml),
+                (names.pricebook_sale.clone(), sale_xml),
+                (names.inventory.clone(), inventory_xml),
             ] {
                 manifest_artifacts.push(name.to_string());
                 bundle_artifacts.push((name.to_string(), body));
@@ -134,8 +131,8 @@ impl GenerateCleanCatalog {
             ));
         }
 
-        let master_file = format!("{OUTPUT_PREFIX}-master.xml");
-        let sales_file = format!("{OUTPUT_PREFIX}-sales.xml");
+        let master_file = names.master.clone();
+        let sales_file = names.sales.clone();
         let manifest = ArtifactManifest {
             run_id: run_id.to_string(),
             country: spec.country,

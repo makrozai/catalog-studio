@@ -5,7 +5,7 @@ pub mod ni;
 pub mod ni_order;
 pub mod rules;
 
-pub use rules::{Rules, rules_for};
+pub use rules::{BundleNames, Rules, bundle_names, rules_for};
 
 use catalog_domain::{Country, TemplateSheet, TemplateSpec};
 
