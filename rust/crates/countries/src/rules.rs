@@ -34,6 +34,14 @@ pub struct Rules {
     pub inventory_list: &'static str,
     /// Seeds new inventory records; `None` leaves them to explicit loads.
     pub inventory_allocation: Option<&'static str>,
+    /// Inventory header/record profile: NI mirrors its BM export (full
+    /// header, `ats`/`on-order`/`turnover` per record); HN's reference emits
+    /// the minimal shape the HN baseline carries
+    /// (`hn_core_pricebook_inventory.py:87-97`).
+    pub inventory_default_instock: &'static str,
+    pub inventory_description: &'static str,
+    pub inventory_full_header: bool,
+    pub inventory_full_record: bool,
     pub image_base_path: &'static str,
     /// `Some(url)` emits `<external-location>` with the url in both
     /// `http-url` and `https-url`; `None` emits `<internal-location>`.
@@ -59,6 +67,10 @@ pub static NI_RULES: Rules = Rules {
     pricebook_sale_suffix: "sale",
     inventory_list: "NI_ecomm_inventory",
     inventory_allocation: None,
+    inventory_default_instock: "true",
+    inventory_description: "NI Inventory List",
+    inventory_full_header: true,
+    inventory_full_record: true,
     image_base_path: "/",
     image_external_url: None,
     image_check_url: None,
@@ -81,6 +93,10 @@ pub static HN_RULES: Rules = Rules {
     pricebook_sale_suffix: "HNL_sale_price",
     inventory_list: "HN_ecomm_inventory",
     inventory_allocation: Some("1000"),
+    inventory_default_instock: "false",
+    inventory_description: "HN Inventory List",
+    inventory_full_header: false,
+    inventory_full_record: false,
     image_base_path: "/",
     image_external_url: Some(
         "https://sf-api-stg.claro.com.hn/on/demandware.static/-/Sites-HN_master_catalog/default/",
@@ -218,6 +234,10 @@ mod tests {
         assert_eq!(NI_RULES.image_base_path, "/");
         assert_eq!(NI_RULES.image_external_url, None);
         assert_eq!(NI_RULES.image_check_url, None);
+        assert_eq!(NI_RULES.inventory_default_instock, "true");
+        assert_eq!(NI_RULES.inventory_description, "NI Inventory List");
+        assert!(NI_RULES.inventory_full_header);
+        assert!(NI_RULES.inventory_full_record);
     }
 
     #[test]
@@ -241,6 +261,10 @@ mod tests {
             )
         );
         assert!(HN_RULES.image_check_url.is_some());
+        assert_eq!(HN_RULES.inventory_default_instock, "false");
+        assert_eq!(HN_RULES.inventory_description, "HN Inventory List");
+        assert!(!HN_RULES.inventory_full_header);
+        assert!(!HN_RULES.inventory_full_record);
     }
 
     #[test]

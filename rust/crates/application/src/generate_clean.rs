@@ -59,7 +59,8 @@ impl GenerateCleanCatalog {
             ));
         }
 
-        let names = bundle_names(rules_for(spec.country));
+        let rules = rules_for(spec.country);
+        let names = bundle_names(rules);
         let workbook: Workbook = reader
             .read(path)
             .map_err(|err| GenerateError::new("READ_FAILED", err.to_string()))?;
@@ -96,7 +97,7 @@ impl GenerateCleanCatalog {
             product_rows.extend(rows_normalized(planes));
 
             let priced = priced_products(&product_rows);
-            let records = inventory_records(&product_rows);
+            let records = inventory_records(&product_rows, rules);
 
             let list_xml = to_xml_string(&XmlDocument {
                 declaration: true,
@@ -108,7 +109,7 @@ impl GenerateCleanCatalog {
             });
             let inventory_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_inventory(&records),
+                root: build_inventory(&records, rules),
             });
 
             for (name, body) in [

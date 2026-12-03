@@ -1,5 +1,16 @@
-use catalog_application::ni::{build_inventory, inventory_records};
-use catalog_domain::{ProductRow, XmlDocument, to_xml_string};
+use catalog_application::ni::{InventoryRecord, build_inventory, inventory_records};
+use catalog_countries::rules;
+use catalog_domain::{ProductRow, XmlDocument, XmlNode, to_xml_string};
+
+/// Test-side wrappers: the production signatures thread the country's
+/// rules, and these tests pin NI's values through `rules::NI_RULES`.
+fn ni_inventory_records(rows: &[ProductRow]) -> Vec<InventoryRecord> {
+    inventory_records(rows, &rules::NI_RULES)
+}
+
+fn ni_build_inventory(records: &[InventoryRecord]) -> XmlNode {
+    build_inventory(records, &rules::NI_RULES)
+}
 
 fn product_row(pairs: &[(&str, &str)]) -> ProductRow {
     let headers: Vec<String> = pairs.iter().map(|(key, _)| (*key).to_string()).collect();
@@ -23,7 +34,7 @@ fn priced_row(extra: &[(&str, &str)]) -> ProductRow {
 
 #[test]
 fn a_sheet_limit_becomes_the_allocation_and_the_ats_value() {
-    let records = inventory_records(&[priced_row(&[("ATTR_LIMITE_INVENTARIO", "1000")])]);
+    let records = ni_inventory_records(&[priced_row(&[("ATTR_LIMITE_INVENTARIO", "1000")])]);
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].allocation.as_deref(), Some("1000"));
     assert_eq!(records[0].ats, "1000");
@@ -32,7 +43,7 @@ fn a_sheet_limit_becomes_the_allocation_and_the_ats_value() {
 
 #[test]
 fn an_absent_limit_never_invents_stock() {
-    let records = inventory_records(&[priced_row(&[])]);
+    let records = ni_inventory_records(&[priced_row(&[])]);
     assert_eq!(records.len(), 1);
     assert!(records[0].allocation.is_none());
     assert_eq!(records[0].ats, "0");
@@ -41,7 +52,7 @@ fn an_absent_limit_never_invents_stock() {
 
 #[test]
 fn unpriced_products_get_no_inventory_record() {
-    let records = inventory_records(&[product_row(&[
+    let records = ni_inventory_records(&[product_row(&[
         ("ITEM_CODE", "A"),
         ("ATTR_CONF_TIPOPRODUCTO", "PREPAGO"),
         ("LIST_PRICE", ""),
@@ -54,7 +65,7 @@ fn unpriced_products_get_no_inventory_record() {
 fn the_document_matches_the_reference_shape_without_a_timestamp() {
     let xml = to_xml_string(&XmlDocument {
         declaration: true,
-        root: build_inventory(&inventory_records(&[priced_row(&[])])),
+        root: ni_build_inventory(&ni_inventory_records(&[priced_row(&[])])),
     });
     assert!(xml.contains(
         "<inventory xmlns=\"http://www.demandware.com/xml/impex/inventory/2007-05-31\">"
@@ -83,7 +94,7 @@ fn allocation_and_perpetual_follow_the_reference_correlation() {
         } else {
             vec![("ATTR_LIMITE_INVENTARIO", limit)]
         };
-        let record = &inventory_records(&[priced_row(&extra)])[0];
+        let record = &ni_inventory_records(&[priced_row(&extra)])[0];
         assert_eq!(
             record.allocation.is_some(),
             expect_allocation,
@@ -109,7 +120,7 @@ fn records_keep_worksheet_order() {
             ("OFFER_PRICE", "20"),
         ]),
     ];
-    let records = inventory_records(&rows);
+    let records = ni_inventory_records(&rows);
     let ids: Vec<&str> = records
         .iter()
         .map(|record| record.product_id.as_str())

@@ -581,11 +581,11 @@ fn real_fixture_merge_covers_the_sheet_and_preserves_the_rest() {
     let mut rows = rows_normalized(&workbook.sheets[0]);
     rows.extend(rows_normalized(&workbook.sheets[1]));
     let prices = priced_products(&rows);
-    let records = inventory_records(&rows);
+    let records = inventory_records(&rows, &rules::NI_RULES);
 
     let clean_list = build_list_pricebook(&prices, &rules::NI_RULES);
     let clean_sale = build_sale_pricebook(&prices, &rules::NI_RULES);
-    let clean_inventory = build_inventory(&records);
+    let clean_inventory = build_inventory(&records, &rules::NI_RULES);
     let baseline_list = XmlFileReader.read(Path::new(BM_LIST)).unwrap();
     let baseline_sale = XmlFileReader.read(Path::new(BM_SALE)).unwrap();
     let baseline_inventory = XmlFileReader.read(Path::new(BM_INVENTORY)).unwrap();
