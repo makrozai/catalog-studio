@@ -1,8 +1,11 @@
 //! Master-merge tests mirroring `NI/tests/test_ni_staging_merge.py`
 //! (`MergeMasterTest` `:183-284`, `MergeMasterStagingAttributesTest` `:286-333`).
 
-use catalog_application::ni::merge::merge_master;
-use catalog_domain::XmlNode;
+use catalog_application::merge_review::{
+    Decision, DecisionJournal, EntityId, LoggedChange, ProposedChange,
+};
+use catalog_application::ni::merge::{merge_master, merge_master_decided};
+use catalog_domain::{MasterReport, XmlDocument, XmlNode, to_xml_string};
 use std::collections::BTreeMap;
 
 /// `<element name attr="v">text</element>` or a container when `text` is empty.
@@ -668,5 +671,177 @@ fn the_report_lists_attributes_taken_from_the_baseline_and_the_differences() {
             ("cen_color".to_string(), vec!["C1".to_string()]),
             ("cen_vacio".to_string(), vec!["C1".to_string()]),
         ])
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Decision plumbing (Stage 4B Task 1)
+// ---------------------------------------------------------------------------
+
+/// The tree as one comparable string.
+fn xml(tree: &XmlNode) -> String {
+    to_xml_string(&XmlDocument {
+        declaration: false,
+        root: tree.clone(),
+    })
+}
+
+/// Runs the decided master merge and returns tree, report, and journal log.
+fn decided_master(
+    generated: &XmlNode,
+    baseline: &XmlNode,
+    mut decide: impl FnMut(&ProposedChange) -> Decision,
+) -> (XmlNode, MasterReport, Vec<LoggedChange>) {
+    let mut journal = DecisionJournal::new(&mut decide);
+    let (tree, report) = merge_master_decided(generated, baseline, &mut journal);
+    (tree, report, journal.into_entries())
+}
+
+#[test]
+fn all_approved_decisions_reproduce_the_current_master_output() {
+    let (reference, reference_report) = merge_master(&gen_master_a(), &stg_master_a());
+    let (decided, decided_report, entries) =
+        decided_master(&gen_master_a(), &stg_master_a(), |_| Decision::Approved);
+    assert_eq!(xml(&reference), xml(&decided));
+    assert_eq!(reference_report, decided_report);
+    assert!(!entries.is_empty());
+    assert!(
+        entries
+            .iter()
+            .all(|entry| entry.decision == Decision::Approved)
+    );
+}
+
+#[test]
+fn a_rejected_images_change_keeps_the_clean_images_and_the_report_omits_the_product() {
+    let (merged, report, entries) = decided_master(&gen_master_a(), &stg_master_a(), |change| {
+        if change.attribute == "images" {
+            Decision::Rejected
+        } else {
+            Decision::Approved
+        }
+    });
+    // The clean image survives and the report stops claiming staging's won.
+    assert_eq!(image_path(&merged, "P1"), Some("gen.jpg"));
+    assert!(report.imagenes_de_staging.is_empty());
+    let images: Vec<&LoggedChange> = entries
+        .iter()
+        .filter(|entry| entry.change.attribute == "images")
+        .collect();
+    assert_eq!(images.len(), 1);
+    assert_eq!(images[0].decision, Decision::Rejected);
+    assert!(images[0].change.old.contains("gen.jpg"));
+    assert!(images[0].change.proposed.contains("stg.jpg"));
+    assert_eq!(images[0].change.kind, "updated");
+    // The other changes still applied.
+    assert_eq!(report.seo_de_staging, ["P1", "V1"]);
+    assert_eq!(report.classification_de_staging, ["V1"]);
+}
+
+#[test]
+fn a_rejected_copied_attribute_leaves_the_product_without_it() {
+    let (merged, report, entries) = decided_master(&gen_master_b(), &stg_master_b(), |change| {
+        if change.entity == EntityId::Product("C1".to_string())
+            && change.attribute == "custom-attribute:pre_price"
+        {
+            Decision::Rejected
+        } else {
+            Decision::Approved
+        }
+    });
+    let c1_attrs = attrs_of(product(&merged, "C1"));
+    assert!(!c1_attrs.contains_key("pre_price"));
+    assert!(c1_attrs.contains_key("planesOptions"));
+    assert_eq!(attrs_of(product(&merged, "C2"))["pre_price"].text, "200.00");
+    assert_eq!(
+        report.atributos_de_staging.get("pre_price"),
+        Some(&vec!["C2".to_string()])
+    );
+    let entry = entries
+        .iter()
+        .find(|entry| {
+            entry.change.entity == EntityId::Product("C1".to_string())
+                && entry.change.attribute == "custom-attribute:pre_price"
+        })
+        .expect("the copied attribute was asked");
+    assert_eq!(entry.decision, Decision::Rejected);
+    assert_eq!(entry.change.kind, "added");
+    assert_eq!(entry.change.old, "");
+    assert_eq!(entry.change.proposed, "100.00");
+}
+
+#[test]
+fn an_identical_update_is_auto_approved_and_not_logged() {
+    let clean = catalog(vec![el(
+        "product",
+        &[("product-id", "K1")],
+        "",
+        vec![
+            el(
+                "classification-category",
+                &[("catalog-id", "NI_catalog_storefront")],
+                "samsung",
+                vec![],
+            ),
+            el("custom-attributes", &[], "", vec![]),
+            el("store-attributes", &[], "", vec![]),
+        ],
+    )]);
+    let baseline = catalog(vec![el(
+        "product",
+        &[("product-id", "K1")],
+        "",
+        vec![
+            el(
+                "classification-category",
+                &[("catalog-id", "NI_catalog_storefront")],
+                "samsung",
+                vec![],
+            ),
+            el(
+                "custom-attributes",
+                &[],
+                "",
+                vec![el(
+                    "custom-attribute",
+                    &[("attribute-id", "pre_price")],
+                    "100.00",
+                    vec![],
+                )],
+            ),
+        ],
+    )]);
+    let (merged, report, entries) = decided_master(&clean, &baseline, |_| Decision::Approved);
+    // The replacement still happened, so approve-all bytes do not move...
+    assert_eq!(report.classification_de_staging, ["K1"]);
+    assert_eq!(
+        child(product(&merged, "K1"), "classification-category").text,
+        "samsung"
+    );
+    // ...but the identical value was never proposed as a change.
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].change.attribute, "custom-attribute:pre_price");
+}
+
+#[test]
+fn the_report_only_differences_stay_report_only() {
+    let (_approved_tree, approved_report) = merge_master(&gen_master_a(), &stg_master_a());
+    let (_rejected_tree, rejected_report, entries) =
+        decided_master(&gen_master_a(), &stg_master_a(), |_| Decision::Rejected);
+    assert_eq!(
+        approved_report.diferencias_atributos,
+        rejected_report.diferencias_atributos
+    );
+    assert_eq!(
+        approved_report.online_flag_distinto,
+        rejected_report.online_flag_distinto
+    );
+    assert_eq!(approved_report.solo_staging, rejected_report.solo_staging);
+    assert_eq!(approved_report.solo_generado, rejected_report.solo_generado);
+    // None of those fields ever became a journal entry.
+    assert!(
+        entries
+            .iter()
+            .all(|entry| entry.change.attribute != "online-flag")
     );
 }

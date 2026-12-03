@@ -7,18 +7,34 @@
 //! reference is the authority for ordering and for the "generated wins even
 //! if empty" rule.
 
+use crate::merge_review::{Decision, DecisionJournal, EntityId, MergeSource, ProposedChange};
 use catalog_countries::ni_order::{ORDEN_CATEGORIA, ORDEN_PRODUCTO};
 use catalog_domain::normalize::strip_to_ascii;
 use catalog_domain::xml_tree::{by_id, has_children, insert_in_order, replace};
-use catalog_domain::{MasterReport, SalesReport, XmlNode};
+use catalog_domain::{MasterReport, SalesReport, XmlDocument, XmlNode, to_xml_string};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Merges the baseline's manual settings into a copy of `generated`.
 ///
 /// Returns the new tree — both inputs stay untouched — plus the decision
 /// report. Baseline-only products are reported but never added; generated
-/// products are never removed.
+/// products are never removed. Every change is approved: this is the
+/// Stage 4A behavior.
 pub fn merge_master(generated: &XmlNode, baseline: &XmlNode) -> (XmlNode, MasterReport) {
+    let mut decide = |_: &ProposedChange| Decision::Approved;
+    let mut journal = DecisionJournal::new(&mut decide);
+    merge_master_decided(generated, baseline, &mut journal)
+}
+
+/// [`merge_master`] with every application site routed through `journal`.
+///
+/// The report lists only what was applied, so a rejected change disappears
+/// from it; the journal holds every asked change with its decision.
+pub fn merge_master_decided(
+    generated: &XmlNode,
+    baseline: &XmlNode,
+    journal: &mut DecisionJournal<'_>,
+) -> (XmlNode, MasterReport) {
     let mut out = generated.clone();
 
     // Index both sides by product id. The baseline keeps node references
@@ -62,16 +78,34 @@ pub fn merge_master(generated: &XmlNode, baseline: &XmlNode) -> (XmlNode, Master
         if let Some(images) = child_named(stg, "images")
             && has_children(images)
         {
-            replace(generated_product, ORDEN_PRODUCTO, images.clone());
-            report.imagenes_de_staging.push(pid.to_string());
+            let change = node_change(
+                MergeSource::Master,
+                EntityId::Product(pid.to_string()),
+                "images",
+                child_named(generated_product, "images"),
+                images,
+            );
+            if journal.ask(change) == Decision::Approved {
+                replace(generated_product, ORDEN_PRODUCTO, images.clone());
+                report.imagenes_de_staging.push(pid.to_string());
+            }
         }
 
         // `:129-132` — same rule for the SEO page attributes.
         if let Some(seo) = child_named(stg, "page-attributes")
             && has_children(seo)
         {
-            replace(generated_product, ORDEN_PRODUCTO, seo.clone());
-            report.seo_de_staging.push(pid.to_string());
+            let change = node_change(
+                MergeSource::Master,
+                EntityId::Product(pid.to_string()),
+                "page-attributes",
+                child_named(generated_product, "page-attributes"),
+                seo,
+            );
+            if journal.ask(change) == Decision::Approved {
+                replace(generated_product, ORDEN_PRODUCTO, seo.clone());
+                report.seo_de_staging.push(pid.to_string());
+            }
         }
 
         // `:134-137` — classification copies on non-blank *text*, not on
@@ -79,12 +113,21 @@ pub fn merge_master(generated: &XmlNode, baseline: &XmlNode) -> (XmlNode, Master
         if let Some(classification) = child_named(stg, "classification-category")
             && !classification.text.trim().is_empty()
         {
-            replace(generated_product, ORDEN_PRODUCTO, classification.clone());
-            report.classification_de_staging.push(pid.to_string());
+            let change = text_change(
+                MergeSource::Master,
+                EntityId::Product(pid.to_string()),
+                "classification-category",
+                child_named(generated_product, "classification-category"),
+                &classification.text,
+            );
+            if journal.ask(change) == Decision::Approved {
+                replace(generated_product, ORDEN_PRODUCTO, classification.clone());
+                report.classification_de_staging.push(pid.to_string());
+            }
         }
 
         // `:139-140` — baseline attributes the Sheet does not generate.
-        for attr_id in completar_atributos(generated_product, stg) {
+        for attr_id in completar_atributos(generated_product, stg, pid, journal) {
             report
                 .atributos_de_staging
                 .entry(attr_id)
@@ -132,11 +175,29 @@ pub fn merge_master(generated: &XmlNode, baseline: &XmlNode) -> (XmlNode, Master
 /// `merged_master` for product membership and brand rules.
 ///
 /// Returns the new tree — inputs stay untouched — plus the sales decision
-/// report. Reference: `NI/ni_staging_merge.py:214-318`.
+/// report. Reference: `NI/ni_staging_merge.py:214-318`. Every change is
+/// approved: this is the Stage 4A behavior.
 pub fn merge_sales(
     generated: &XmlNode,
     baseline: &XmlNode,
     merged_master: &XmlNode,
+) -> (XmlNode, SalesReport) {
+    let mut decide = |_: &ProposedChange| Decision::Approved;
+    let mut journal = DecisionJournal::new(&mut decide);
+    merge_sales_decided(generated, baseline, merged_master, &mut journal)
+}
+
+/// [`merge_sales`] with every application site routed through `journal`.
+///
+/// The report lists only what was applied: a rejected baseline-only category
+/// leaves both `categorias_de_staging` and the output's category set, and a
+/// rejected text change keeps its category out of
+/// `categorias_con_textos_de_staging` when nothing else applied.
+pub fn merge_sales_decided(
+    generated: &XmlNode,
+    baseline: &XmlNode,
+    merged_master: &XmlNode,
+    journal: &mut DecisionJournal<'_>,
 ) -> (XmlNode, SalesReport) {
     let mut out = generated.clone();
     let mut report = SalesReport::default();
@@ -149,7 +210,7 @@ pub fn merge_sales(
     let stg_index = by_id(baseline, "category", "category-id");
     let gen_ids: BTreeSet<&str> = gen_positions.iter().map(|(id, _)| id.as_str()).collect();
     let stg_ids: BTreeSet<&str> = stg_index.iter().map(|(id, _)| id.as_str()).collect();
-    let categorias: BTreeSet<String> = gen_ids
+    let mut categorias: BTreeSet<String> = gen_ids
         .iter()
         .chain(stg_ids.iter())
         .map(|id| (*id).to_string())
@@ -182,6 +243,11 @@ pub fn merge_sales(
             continue;
         }
         let generated_category = &mut out.children[gen_pos[cid]];
+        // The category joins the report when it had no reviewable text
+        // change at all (approve-all parity for the degenerate case) or when
+        // at least one of its text changes was applied.
+        let mut had_change = false;
+        let mut applied_any = false;
 
         // Baseline display-names replace every generated one and go to the
         // front in baseline order (`:229-234` — direct insert, not in order).
@@ -192,11 +258,21 @@ pub fn merge_sales(
             .cloned()
             .collect();
         if !nombres.is_empty() {
-            generated_category
+            let actuales: Vec<&XmlNode> = generated_category
                 .children
-                .retain(|child| child.name != "display-name");
-            for (i, nombre) in nombres.into_iter().enumerate() {
-                generated_category.children.insert(i, nombre);
+                .iter()
+                .filter(|child| child.name == "display-name")
+                .collect();
+            let change = names_change(EntityId::Category(cid.to_string()), &actuales, &nombres);
+            had_change = true;
+            if journal.ask(change) == Decision::Approved {
+                generated_category
+                    .children
+                    .retain(|child| child.name != "display-name");
+                for (i, nombre) in nombres.into_iter().enumerate() {
+                    generated_category.children.insert(i, nombre);
+                }
+                applied_any = true;
             }
         }
 
@@ -205,7 +281,18 @@ pub fn merge_sales(
         if let Some(seo) = child_named(stg, "page-attributes")
             && has_children(seo)
         {
-            replace(generated_category, ORDEN_CATEGORIA, seo.clone());
+            let change = node_change(
+                MergeSource::Sales,
+                EntityId::Category(cid.to_string()),
+                "page-attributes",
+                child_named(generated_category, "page-attributes"),
+                seo,
+            );
+            had_change = true;
+            if journal.ask(change) == Decision::Approved {
+                replace(generated_category, ORDEN_CATEGORIA, seo.clone());
+                applied_any = true;
+            }
         }
 
         // Baseline custom attributes win per id: the generated entry is
@@ -213,56 +300,56 @@ pub fn merge_sales(
         if let Some(attrs_stg) = child_named(stg, "custom-attributes")
             && has_children(attrs_stg)
         {
-            if child_named(generated_category, "custom-attributes").is_none() {
-                insert_in_order(
-                    generated_category,
-                    ORDEN_CATEGORIA,
-                    XmlNode::new("custom-attributes"),
-                );
-            }
-            let existentes: HashSet<String> = child_named(generated_category, "custom-attributes")
-                .map(|container| {
-                    container
-                        .children
-                        .iter()
-                        .filter(|attr| attr.name == "custom-attribute")
-                        .filter_map(|attr| attr_of(attr, "attribute-id").map(String::from))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let container = generated_category
-                .children
-                .iter_mut()
-                .find(|child| child.name == "custom-attributes")
-                .expect("custom-attributes container ensured above");
+            // Snapshot of the generated values: the "old" side of every
+            // per-attribute decision, taken before any push mutates them.
+            let attrs_gen = custom_attrs(generated_category);
             for attr in attrs_stg
                 .children
                 .iter()
                 .filter(|child| child.name == "custom-attribute")
             {
-                let remove_pos = attr_of(attr, "attribute-id")
-                    .filter(|id| existentes.contains(*id))
-                    .and_then(|id| {
-                        container.children.iter().position(|child| {
-                            child.name == "custom-attribute"
-                                && attr_of(child, "attribute-id") == Some(id)
-                        })
-                    });
-                if let Some(pos) = remove_pos {
-                    container.children.remove(pos);
+                // The XSD requires `attribute-id`; an id-less baseline copy
+                // has no identity to key a decision on, so it is applied
+                // exactly as the reference does.
+                let Some(attr_id) = attr_of(attr, "attribute-id") else {
+                    push_custom_attribute(generated_category, None, attr);
+                    continue;
+                };
+                let change = ProposedChange {
+                    source: MergeSource::Sales,
+                    entity: EntityId::Category(cid.to_string()),
+                    attribute: format!("custom-attribute:{attr_id}"),
+                    kind: if attrs_gen.contains_key(attr_id) {
+                        "updated"
+                    } else {
+                        "added"
+                    },
+                    old: attrs_gen.get(attr_id).cloned().unwrap_or_default(),
+                    proposed: texto_attr(attr),
+                };
+                had_change = true;
+                if journal.ask(change) != Decision::Approved {
+                    continue;
                 }
-                container.children.push(attr.clone());
+                push_custom_attribute(
+                    generated_category,
+                    attrs_gen.contains_key(attr_id).then_some(attr_id),
+                    attr,
+                );
+                applied_any = true;
             }
         }
 
-        report
-            .categorias_con_textos_de_staging
-            .push(cid.to_string());
+        if !had_change || applied_any {
+            report
+                .categorias_con_textos_de_staging
+                .push(cid.to_string());
+        }
     }
 
     // 2) Baseline-only categories after the last generated category, in
-    //    baseline document order; the report list itself is sorted
-    //    (`:251-258`).
+    //    baseline document order; the report list itself is sorted and
+    //    lists only the applied ones (`:251-258`).
     let posicion = out
         .children
         .iter()
@@ -273,11 +360,37 @@ pub fn merge_sales(
         .filter(|(id, _)| !gen_ids.contains(id.as_str()))
         .map(|(id, node)| (id.as_str(), *node))
         .collect();
-    let mut solo_ids: Vec<String> = solo.iter().map(|(id, _)| (*id).to_string()).collect();
-    solo_ids.sort();
-    report.categorias_de_staging = solo_ids;
-    for (i, (_, node)) in solo.into_iter().enumerate() {
-        out.children.insert(posicion + i, node.clone());
+    let mut applied: Vec<String> = Vec::new();
+    let mut rejected: Vec<String> = Vec::new();
+    for (id, node) in &solo {
+        let change = ProposedChange {
+            source: MergeSource::Sales,
+            entity: EntityId::Category((*id).to_string()),
+            attribute: "category".to_string(),
+            kind: "added",
+            old: String::new(),
+            proposed: serialize(node),
+        };
+        if journal.ask(change) == Decision::Approved {
+            applied.push((*id).to_string());
+        } else {
+            rejected.push((*id).to_string());
+        }
+    }
+    applied.sort();
+    let applied_set: HashSet<String> = applied.iter().cloned().collect();
+    report.categorias_de_staging = applied;
+    // A rejected category leaves the output's category set, so no later step
+    // can propose an assignment to a category the bundle does not contain.
+    for id in rejected {
+        categorias.remove(&id);
+    }
+    let mut insert_at = posicion;
+    for (id, node) in solo {
+        if applied_set.contains(id) {
+            out.children.insert(insert_at, node.clone());
+            insert_at += 1;
+        }
     }
 
     // Assignments already present in the generated file (`:261`).
@@ -311,7 +424,15 @@ pub fn merge_sales(
         if productos_master.contains(pid) && !asignados.contains(pid) {
             let primaria =
                 child_named(asig, "primary-flag").is_some() && !con_primaria.contains(pid);
-            if agregar(&mut out, &mut asignaciones, &categorias, cid, pid, primaria) {
+            if agregar(
+                &mut out,
+                &mut asignaciones,
+                &categorias,
+                cid,
+                pid,
+                primaria,
+                journal,
+            ) {
                 report
                     .fallback_staging
                     .entry(pid.to_string())
@@ -338,7 +459,15 @@ pub fn merge_sales(
         };
         if report.categorias_de_staging.iter().any(|solo| solo == cid)
             && productos_master.contains(pid)
-            && agregar(&mut out, &mut asignaciones, &categorias, cid, pid, false)
+            && agregar(
+                &mut out,
+                &mut asignaciones,
+                &categorias,
+                cid,
+                pid,
+                false,
+                journal,
+            )
         {
             report.asignaciones_de_staging.push(format!("{cid}:{pid}"));
         }
@@ -378,7 +507,15 @@ pub fn merge_sales(
         if padre != "root" && !asignado_a[pid].contains(padre) {
             continue;
         }
-        agregar(&mut out, &mut asignaciones, &categorias, marca, pid, false);
+        agregar(
+            &mut out,
+            &mut asignaciones,
+            &categorias,
+            marca,
+            pid,
+            false,
+            journal,
+        );
     }
     for (cid, pid) in &asignaciones {
         if marcas.values().any(|slug| slug == cid)
@@ -409,7 +546,9 @@ pub fn merge_sales(
 }
 
 /// Appends a `<category-assignment>` when the pair is new and the category
-/// exists in the union (`agregar`, `NI/ni_staging_merge.py:263-268`).
+/// exists in the union (`agregar`, `NI/ni_staging_merge.py:263-268`). The
+/// pair is a change: a rejected one is not appended, not recorded in
+/// `asignaciones`, and therefore never reported.
 fn agregar(
     out: &mut XmlNode,
     asignaciones: &mut BTreeSet<(String, String)>,
@@ -417,10 +556,22 @@ fn agregar(
     categoria: &str,
     producto: &str,
     primaria: bool,
+    journal: &mut DecisionJournal<'_>,
 ) -> bool {
     if asignaciones.contains(&(categoria.to_string(), producto.to_string()))
         || !categorias.contains(categoria)
     {
+        return false;
+    }
+    let change = ProposedChange {
+        source: MergeSource::Sales,
+        entity: EntityId::Product(producto.to_string()),
+        attribute: format!("category-assignment:{categoria}"),
+        kind: "added",
+        old: String::new(),
+        proposed: categoria.to_string(),
+    };
+    if journal.ask(change) != Decision::Approved {
         return false;
     }
     asignaciones.insert((categoria.to_string(), producto.to_string()));
@@ -440,6 +591,120 @@ fn nueva_asignacion(categoria: &str, producto: &str, primaria: bool) -> XmlNode 
         asignacion.child(XmlNode::text_node("primary-flag", "true"));
     }
     asignacion
+}
+
+/// `to_xml_string` of one node, without the XML declaration.
+fn serialize(node: &XmlNode) -> String {
+    to_xml_string(&XmlDocument {
+        declaration: false,
+        root: node.clone(),
+    })
+}
+
+/// The change for a node the merge would take from the baseline. `current`
+/// is the clean side: absent means the merge adds the element.
+fn node_change(
+    source: MergeSource,
+    entity: EntityId,
+    attribute: &str,
+    current: Option<&XmlNode>,
+    proposed: &XmlNode,
+) -> ProposedChange {
+    let (kind, old) = match current {
+        Some(node) => ("updated", serialize(node)),
+        None => ("added", String::new()),
+    };
+    ProposedChange {
+        source,
+        entity,
+        attribute: attribute.to_string(),
+        kind,
+        old,
+        proposed: serialize(proposed),
+    }
+}
+
+/// The change for a text value the merge would take from the baseline.
+fn text_change(
+    source: MergeSource,
+    entity: EntityId,
+    attribute: &str,
+    current: Option<&XmlNode>,
+    proposed: &str,
+) -> ProposedChange {
+    let (kind, old) = match current {
+        Some(node) => ("updated", node.text.clone()),
+        None => ("added", String::new()),
+    };
+    ProposedChange {
+        source,
+        entity,
+        attribute: attribute.to_string(),
+        kind,
+        old,
+        proposed: proposed.to_string(),
+    }
+}
+
+/// The change for a set of sibling `display-name` nodes, each side
+/// serialized and joined with `"\n"`.
+fn names_change(entity: EntityId, current: &[&XmlNode], proposed: &[XmlNode]) -> ProposedChange {
+    let (kind, old) = if current.is_empty() {
+        ("added", String::new())
+    } else {
+        (
+            "updated",
+            current
+                .iter()
+                .map(|node| serialize(node))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    };
+    ProposedChange {
+        source: MergeSource::Sales,
+        entity,
+        attribute: "display-names".to_string(),
+        kind,
+        old,
+        proposed: proposed
+            .iter()
+            .map(serialize)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// The baseline's custom attribute wins in place: the generated copy with
+/// the same id is removed first (only when the generated side had one, the
+/// reference's `existentes` gate), then the baseline copy is appended. The
+/// container is created only when something is actually pushed, so a
+/// category whose changes are all rejected keeps the clean shape.
+fn push_custom_attribute(
+    generated_category: &mut XmlNode,
+    remove_id: Option<&str>,
+    attr: &XmlNode,
+) {
+    if child_named(generated_category, "custom-attributes").is_none() {
+        insert_in_order(
+            generated_category,
+            ORDEN_CATEGORIA,
+            XmlNode::new("custom-attributes"),
+        );
+    }
+    let container = generated_category
+        .children
+        .iter_mut()
+        .find(|child| child.name == "custom-attributes")
+        .expect("custom-attributes container ensured above");
+    if let Some(id) = remove_id
+        && let Some(pos) = container.children.iter().position(|child| {
+            child.name == "custom-attribute" && attr_of(child, "attribute-id") == Some(id)
+        })
+    {
+        container.children.remove(pos);
+    }
+    container.children.push(attr.clone());
 }
 
 /// The comparable refinement signature of a category: `(type, attribute-id)`
@@ -506,8 +771,14 @@ fn normalizar_marca(texto: &str) -> String {
 /// Copies the baseline's custom attributes the generated product does not
 /// carry — an attribute the Sheet generates wins even when its value is
 /// blank — and whose own value is non-blank. Returns the copied ids in
-/// baseline document order (`NI/ni_staging_merge.py:156-178`).
-fn completar_atributos(generated_product: &mut XmlNode, stg: &XmlNode) -> Vec<String> {
+/// baseline document order (`NI/ni_staging_merge.py:156-178`). Each copy is
+/// a change: a rejected one is not copied and not reported.
+fn completar_atributos(
+    generated_product: &mut XmlNode,
+    stg: &XmlNode,
+    pid: &str,
+    journal: &mut DecisionJournal<'_>,
+) -> Vec<String> {
     let Some(stg_attrs) = child_named(stg, "custom-attributes") else {
         return Vec::new();
     };
@@ -535,6 +806,17 @@ fn completar_atributos(generated_product: &mut XmlNode, stg: &XmlNode) -> Vec<St
             continue;
         };
         if existentes.contains(attr_id) || texto_attr(attr).trim().is_empty() {
+            continue;
+        }
+        let change = ProposedChange {
+            source: MergeSource::Master,
+            entity: EntityId::Product(pid.to_string()),
+            attribute: format!("custom-attribute:{attr_id}"),
+            kind: "added",
+            old: String::new(),
+            proposed: texto_attr(attr),
+        };
+        if journal.ask(change) != Decision::Approved {
             continue;
         }
         if child_named(generated_product, "custom-attributes").is_none() {

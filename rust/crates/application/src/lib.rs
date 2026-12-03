@@ -2,6 +2,7 @@ pub mod generate_clean;
 pub mod inspect;
 pub mod inspection_state;
 pub mod merge_bundle;
+pub mod merge_review;
 pub mod ni;
 pub mod ports;
 pub mod progress;
@@ -10,6 +11,9 @@ pub mod template;
 pub use generate_clean::{Artifacts, CleanBundle, GenerateCleanCatalog};
 pub use merge_bundle::{
     ArtifactInputs, DECISION_REPORT_FILE, MergeBundle, MergeError, MergeInputs, merge_approve_all,
+};
+pub use merge_review::{
+    Decision, DecisionJournal, EntityId, LoggedChange, MergeSource, ProposedChange,
 };
 pub use ni::merge::merge_master;
 
