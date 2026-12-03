@@ -274,3 +274,28 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
         assert!(source.contains(needle), "missing {needle}");
     }
 }
+
+#[test]
+fn the_preview_is_invoked_from_exactly_one_callback() {
+    // The preview reads the inputs once per start-inspection; a second call
+    // site would mean two sources of the changeset.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(source.matches("merge_preview(").count(), 1);
+}
+
+#[test]
+fn the_merger_is_invoked_from_exactly_one_callback() {
+    // Exactly one write path: the apply handler.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(source.matches("merge_manual(").count(), 1);
+}
+
+#[test]
+fn the_emitter_is_invoked_from_exactly_one_callback() {
+    // The bundle reaches disk through emit_merge_bundle and nowhere else.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(source.matches("emit_merge_bundle(").count(), 1);
+}
