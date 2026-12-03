@@ -159,6 +159,23 @@ mod tests {
     }
 
     #[test]
+    fn a_mangled_name_collision_bumps_the_suffix_like_pandas() {
+        // pandas' `mangle_dupe_cols` keeps every column addressable when a
+        // later header already reads like an earlier mangled name:
+        // [A, A, A.1] -> A, A.1, A.1.1 (Stage 5 Task 4 ledger ruling; the
+        // basic `.1/.2` rule alone would emit a duplicate `A.1` here).
+        let headers = vec!["A".to_string(), "A".to_string(), "A.1".to_string()];
+        let row = ProductRow::from_cells(
+            &headers,
+            &["1".to_string(), "2".to_string(), "3".to_string()],
+        );
+        assert_eq!(row.columns, vec!["A", "A.1", "A.1.1"]);
+        assert_eq!(row.get("A"), "1");
+        assert_eq!(row.get("A.1"), "2");
+        assert_eq!(row.get("A.1.1"), "3");
+    }
+
+    #[test]
     fn unique_headers_are_not_mangled() {
         let headers = vec!["A".to_string(), "B".to_string()];
         let row = ProductRow::from_cells(&headers, &["1".to_string(), "2".to_string()]);
