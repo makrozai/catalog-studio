@@ -6,6 +6,7 @@ pub mod inventory;
 pub mod master;
 pub mod merge;
 pub mod options;
+pub mod phone_pricing;
 pub mod pricebook;
 pub mod pricing;
 pub mod rows;
@@ -40,6 +41,7 @@ pub use options::{
     format_price, phone_options_for_plan, plan_options_for_phone, product_options_for,
     shared_options,
 };
+pub use phone_pricing::{PROVISIONAL_MARKER, build_phone_pricing};
 pub use pricebook::{
     LIST_PRICEBOOK_ID, PRICEBOOK_NAMESPACE, SALE_PRICEBOOK_ID, build_list_pricebook,
     build_sale_pricebook,

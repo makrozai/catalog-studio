@@ -42,6 +42,11 @@ pub struct Rules {
     pub inventory_description: &'static str,
     pub inventory_full_header: bool,
     pub inventory_full_record: bool,
+    /// File-name suffix after `{output_prefix}-` for the PhonePricingMatrix
+    /// artifact; `None` = the country never emits it. NI's matrix comes from
+    /// the Vlocity job, so only HN builds it from the Sheet
+    /// (`HN/hn_core_phone_pricing.py:6-9`).
+    pub phone_pricing: Option<&'static str>,
     pub image_base_path: &'static str,
     /// `Some(url)` emits `<external-location>` with the url in both
     /// `http-url` and `https-url`; `None` emits `<internal-location>`.
@@ -71,6 +76,7 @@ pub static NI_RULES: Rules = Rules {
     inventory_description: "NI Inventory List",
     inventory_full_header: true,
     inventory_full_record: true,
+    phone_pricing: None,
     image_base_path: "/",
     image_external_url: None,
     image_check_url: None,
@@ -97,6 +103,7 @@ pub static HN_RULES: Rules = Rules {
     inventory_description: "HN Inventory List",
     inventory_full_header: false,
     inventory_full_record: false,
+    phone_pricing: Some("phonepricingmatrix"),
     image_base_path: "/",
     image_external_url: Some(
         "https://sf-api-stg.claro.com.hn/on/demandware.static/-/Sites-HN_master_catalog/default/",
@@ -135,7 +142,8 @@ pub fn image_location(rules: &Rules) -> XmlNode {
     }
 }
 
-/// The clean bundle's five catalog/artifact file names for these rules.
+/// The clean bundle's catalog/artifact file names for these rules: five
+/// always, plus the optional PhonePricingMatrix (`phone_pricing`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BundleNames {
     pub master: String,
@@ -143,10 +151,11 @@ pub struct BundleNames {
     pub pricebook_list: String,
     pub pricebook_sale: String,
     pub inventory: String,
+    pub phone_pricing: Option<String>,
 }
 
-/// File names are the contract: NI's five strings are pinned by the parity
-/// suites, HN's five by `fixtures/hn/current-generated/`.
+/// File names are the contract: NI's strings are pinned by the parity
+/// suites, HN's by `fixtures/hn/current-generated/`.
 pub fn bundle_names(rules: &Rules) -> BundleNames {
     BundleNames {
         master: format!("{}-master.xml", rules.output_prefix),
@@ -160,6 +169,9 @@ pub fn bundle_names(rules: &Rules) -> BundleNames {
             rules.output_prefix, rules.pricebook_sale_suffix
         ),
         inventory: format!("{}-inventory.xml", rules.output_prefix),
+        phone_pricing: rules
+            .phone_pricing
+            .map(|suffix| format!("{}-{}.xml", rules.output_prefix, suffix)),
     }
 }
 
@@ -238,6 +250,8 @@ mod tests {
         assert_eq!(NI_RULES.inventory_description, "NI Inventory List");
         assert!(NI_RULES.inventory_full_header);
         assert!(NI_RULES.inventory_full_record);
+        assert!(NI_RULES.phone_pricing.is_none());
+        assert!(bundle_names(&NI_RULES).phone_pricing.is_none());
     }
 
     #[test]
@@ -265,6 +279,11 @@ mod tests {
         assert_eq!(HN_RULES.inventory_description, "HN Inventory List");
         assert!(!HN_RULES.inventory_full_header);
         assert!(!HN_RULES.inventory_full_record);
+        assert_eq!(HN_RULES.phone_pricing, Some("phonepricingmatrix"));
+        assert_eq!(
+            bundle_names(&HN_RULES).phone_pricing.as_deref(),
+            Some("HN-cargaX-phonepricingmatrix.xml")
+        );
     }
 
     #[test]

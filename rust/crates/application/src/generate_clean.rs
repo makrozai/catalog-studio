@@ -122,6 +122,20 @@ impl GenerateCleanCatalog {
             }
             notes.push("inventory-allocation=absent-when-sheet-empty".to_string());
 
+            // 5C: HN's PhonePricingMatrix is built from the Sheet while
+            // Vlocity has no HN SKUs (`hn_core_phone_pricing.py:1-9`), so it
+            // ships with the per-object provisional marker and this manifest
+            // note; NI never names the file and stays at three artifacts.
+            if let Some(name) = &names.phone_pricing {
+                let body = crate::ni::build_phone_pricing(&workbook, rules)?;
+                manifest_artifacts.push(name.clone());
+                bundle_artifacts.push((name.clone(), body));
+                notes.push(
+                    "phonepricingmatrix-prices=provisional-sheet-generated-not-official"
+                        .to_string(),
+                );
+            }
+
             let uncovered = product_rows
                 .iter()
                 .filter(|row| !row.get("ITEM_CODE").is_empty() && price_pair(row).is_none())
