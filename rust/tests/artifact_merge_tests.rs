@@ -14,6 +14,7 @@ use catalog_application::ni::artifact_merge::{
 };
 use catalog_application::ni::{INVENTORY_LIST_ID, LIST_PRICEBOOK_ID, SALE_PRICEBOOK_ID};
 use catalog_application::{ArtifactInputs, MergeInputs, XmlReader, merge_approve_all};
+use catalog_countries::rules;
 use catalog_domain::{ArtifactReport, XmlDocument, XmlNode, to_xml_string};
 use catalog_infrastructure::XmlFileReader;
 use std::path::{Path, PathBuf};
@@ -582,8 +583,8 @@ fn real_fixture_merge_covers_the_sheet_and_preserves_the_rest() {
     let prices = priced_products(&rows);
     let records = inventory_records(&rows);
 
-    let clean_list = build_list_pricebook(&prices);
-    let clean_sale = build_sale_pricebook(&prices);
+    let clean_list = build_list_pricebook(&prices, &rules::NI_RULES);
+    let clean_sale = build_sale_pricebook(&prices, &rules::NI_RULES);
     let clean_inventory = build_inventory(&records);
     let baseline_list = XmlFileReader.read(Path::new(BM_LIST)).unwrap();
     let baseline_sale = XmlFileReader.read(Path::new(BM_SALE)).unwrap();

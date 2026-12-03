@@ -1,5 +1,5 @@
 use catalog_application::ni::{dedup_by, derive_category_code};
-use catalog_countries::ni_rules;
+use catalog_countries::rules;
 use catalog_domain::ProductRow;
 
 fn product_row(pairs: &[(&str, &str)]) -> ProductRow {
@@ -65,11 +65,11 @@ fn all_levels_empty_yields_an_empty_path() {
 
 #[test]
 fn ni_rules_carry_the_approved_constants() {
-    assert_eq!(ni_rules::RULES.currency, "NIO");
-    assert_eq!(ni_rules::RULES.master_catalog, "NI_master_catalog");
-    assert_eq!(ni_rules::RULES.sales_catalog, "NI_catalog_storefront");
-    assert_eq!(ni_rules::RULES.fixed_option_price, "666.00");
-    assert_eq!(ni_rules::RULES.prln_price, "60.00");
-    assert_eq!(ni_rules::RULES.payment_term, "18");
-    assert_eq!(ni_rules::RULES.image_base_path, "/");
+    assert_eq!(rules::NI_RULES.currency, "NIO");
+    assert_eq!(rules::NI_RULES.master_catalog, "NI_master_catalog");
+    assert_eq!(rules::NI_RULES.sales_catalog, "NI_catalog_storefront");
+    assert_eq!(rules::NI_RULES.fixed_option_price, "666.00");
+    assert_eq!(rules::NI_RULES.prln_price, "60.00");
+    assert_eq!(rules::NI_RULES.payment_term, "18");
+    assert_eq!(rules::NI_RULES.image_base_path, "/");
 }

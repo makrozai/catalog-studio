@@ -2,8 +2,27 @@ use catalog_application::ni::{
     OptionEntry, SharedOptionGroup, effective_option_price, format_price, phone_options_for_plan,
     plan_options_for_phone, product_options_for, shared_options,
 };
-use catalog_countries::ni_rules;
+use catalog_countries::rules;
 use catalog_domain::ProductRow;
+
+/// Test-side wrappers: the production signatures thread the country's
+/// rules, and these tests pin NI's values through `rules::NI_RULES`.
+fn plan_option(
+    item_code: &str,
+    relations: &[ProductRow],
+    plans: &[ProductRow],
+) -> Option<catalog_application::ni::ProductOption> {
+    plan_options_for_phone(item_code, relations, plans, &rules::NI_RULES)
+}
+
+fn product_options(
+    row: &ProductRow,
+    relations: &[ProductRow],
+    plans: &[ProductRow],
+    phones: &[ProductRow],
+) -> Option<Vec<OptionEntry>> {
+    product_options_for(row, relations, plans, phones, &rules::NI_RULES)
+}
 
 fn product_row(pairs: &[(&str, &str)]) -> ProductRow {
     let headers: Vec<String> = pairs.iter().map(|(key, _)| (*key).to_string()).collect();
@@ -30,17 +49,17 @@ fn price_formatting_normalizes_both_thousand_and_decimal_separators() {
 
 #[test]
 fn fixed_option_price_overrides_offer_price_when_configured() {
-    assert_eq!(ni_rules::RULES.fixed_option_price, "666.00");
+    assert_eq!(rules::NI_RULES.fixed_option_price, "666.00");
     let row = product_row(&[("ITEM_CODE", "A"), ("OFFER_PRICE", "999")]);
     assert_eq!(
-        effective_option_price(&row, &ni_rules::RULES),
+        effective_option_price(&row, &rules::NI_RULES),
         Some("666.00".into())
     );
 }
 
 #[test]
 fn shared_options_match_the_approved_groups_codes_and_prices() {
-    let groups = shared_options();
+    let groups = shared_options(&rules::NI_RULES);
     let ids: Vec<&str> = groups.iter().map(|group| group.option_id).collect();
     assert_eq!(
         ids,
@@ -112,7 +131,7 @@ fn only_payment_term_18_relations_are_used_and_duplicated_plans_collapse() {
             ("DEFAULT", ""),
         ]),
     ];
-    let option = plan_options_for_phone("A", &relations, &plans(&["P1", "P2"])).unwrap();
+    let option = plan_option("A", &relations, &plans(&["P1", "P2"])).unwrap();
     assert_eq!(option.option_id, "planesPostpagoOptions");
     assert_eq!(option.sort_mode.as_deref(), Some("price"));
     assert_eq!(option.values.len(), 1);
@@ -130,8 +149,8 @@ fn a_plan_missing_from_the_plan_sheet_is_skipped_and_no_option_is_emitted() {
         ("OFFER_PRICE", "500"),
         ("DEFAULT", "1"),
     ])];
-    assert!(plan_options_for_phone("A", &relations, &plans(&["P1"])).is_none());
-    assert!(plan_options_for_phone("A", &[], &plans(&["P1"])).is_none());
+    assert!(plan_option("A", &relations, &plans(&["P1"])).is_none());
+    assert!(plan_option("A", &[], &plans(&["P1"])).is_none());
 }
 
 #[test]
@@ -152,7 +171,7 @@ fn the_first_emitted_plan_becomes_default_when_none_is_marked() {
             ("DEFAULT", ""),
         ]),
     ];
-    let option = plan_options_for_phone("A", &relations, &plans(&["P1", "P2"])).unwrap();
+    let option = plan_option("A", &relations, &plans(&["P1", "P2"])).unwrap();
     assert_eq!(option.values[0].value_id, "P2");
     assert!(option.values[0].default);
     assert_eq!(option.values[1].value_id, "P1");
@@ -195,7 +214,7 @@ fn product_options_dispatch_follows_type_and_classification() {
     let no_plans: Vec<ProductRow> = vec![];
     let no_phones: Vec<ProductRow> = vec![];
 
-    let pospago = product_options_for(
+    let pospago = product_options(
         &product_row(&[("ATTR_CONF_TIPOPRODUCTO", "POSPAGO"), ("ITEM_CODE", "A")]),
         &no_relations,
         &no_plans,
@@ -206,7 +225,7 @@ fn product_options_dispatch_follows_type_and_classification() {
         vec!["postpagoOptions", "mesesContratoOptions"]
     );
 
-    let prepago = product_options_for(
+    let prepago = product_options(
         &product_row(&[("ATTR_CONF_TIPOPRODUCTO", "PREPAGO")]),
         &no_relations,
         &no_plans,
@@ -214,7 +233,7 @@ fn product_options_dispatch_follows_type_and_classification() {
     );
     assert_eq!(shared_ids(&prepago.unwrap()), vec!["prepagoOptions"]);
 
-    let con_equipo = product_options_for(
+    let con_equipo = product_options(
         &product_row(&[
             ("ATTR_CONF_TIPOPRODUCTO", "PLAN"),
             ("CLASIFICACION", "CON EQUIPO"),
@@ -228,7 +247,7 @@ fn product_options_dispatch_follows_type_and_classification() {
         vec!["mesesContratoOptions", "planConEquipoOptions"]
     );
 
-    let sin_equipo = product_options_for(
+    let sin_equipo = product_options(
         &product_row(&[
             ("ATTR_CONF_TIPOPRODUCTO", "PLAN"),
             ("CLASIFICACION", "SIN EQUIPO"),
@@ -242,7 +261,7 @@ fn product_options_dispatch_follows_type_and_classification() {
         vec!["planSinEquipoOptions", "mesesContratoOptions"]
     );
 
-    let plan_fijo = product_options_for(
+    let plan_fijo = product_options(
         &product_row(&[("ATTR_CONF_TIPOPRODUCTO", "PLANFIJO")]),
         &no_relations,
         &no_plans,
@@ -263,7 +282,7 @@ fn shared_ids(entries: &[OptionEntry]) -> Vec<&str> {
 
 #[test]
 fn shared_option_groups_are_reusable_by_id() {
-    let groups: Vec<SharedOptionGroup> = shared_options();
+    let groups: Vec<SharedOptionGroup> = shared_options(&rules::NI_RULES);
     assert_eq!(groups.len(), 5);
 }
 

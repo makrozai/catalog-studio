@@ -3,7 +3,9 @@ pub mod gt;
 pub mod hn;
 pub mod ni;
 pub mod ni_order;
-pub mod ni_rules;
+pub mod rules;
+
+pub use rules::{Rules, rules_for};
 
 use catalog_domain::{Country, TemplateSheet, TemplateSpec};
 

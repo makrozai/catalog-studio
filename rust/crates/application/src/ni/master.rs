@@ -2,7 +2,8 @@ use crate::ni::{
     AttributeValue, OptionEntry, collect_attributes, datasheet_html, dedup_by,
     derive_category_code, product_options_for, rows_na_only, rows_normalized, shared_options,
 };
-use catalog_countries::{CountrySpec, ni_rules};
+use catalog_countries::rules::Rules;
+use catalog_countries::{CountrySpec, rules_for};
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
     is_empty,
@@ -50,6 +51,7 @@ pub fn build_master(
         ));
     }
 
+    let rules = rules_for(spec.country);
     let mut findings = ValidationReport { findings: vec![] };
 
     let equipment = sheet(workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
@@ -108,8 +110,8 @@ pub fn build_master(
         "xmlns",
         "http://www.demandware.com/xml/impex/catalog/2006-10-31",
     );
-    root.attr("catalog-id", ni_rules::RULES.master_catalog);
-    add_header(&mut root);
+    root.attr("catalog-id", rules.master_catalog);
+    add_header(&mut root, rules);
     add_root_category(&mut root);
 
     // Parents first, in the reference's dataframe order.
@@ -140,12 +142,12 @@ pub fn build_master(
 
     // Then every child product.
     for row in products.iter().chain(plan_fijo.iter()).chain(plans.iter()) {
-        add_child(&mut root, row, &relations, &plans, &products);
+        add_child(&mut root, row, &relations, &plans, &products, rules);
     }
 
     // Finally the five shared product-options.
-    for group in shared_options() {
-        root.child(shared_option_node(&group));
+    for group in shared_options(rules) {
+        root.child(shared_option_node(&group, rules));
     }
 
     Ok((root, findings))
@@ -210,12 +212,12 @@ fn first_per(rows: &[ProductRow], key: &str) -> Vec<ProductRow> {
     kept
 }
 
-fn add_header(root: &mut XmlNode) {
+fn add_header(root: &mut XmlNode, rules: &Rules) {
     let mut header = XmlNode::new("header");
     let mut image_settings = XmlNode::new("image-settings");
 
     let mut location = XmlNode::new("internal-location");
-    location.attr("base-path", ni_rules::RULES.image_base_path);
+    location.attr("base-path", rules.image_base_path);
     image_settings.child(location);
 
     let mut view_types = XmlNode::new("view-types");
@@ -306,6 +308,7 @@ fn add_child(
     relations: &[ProductRow],
     plans: &[ProductRow],
     phones: &[ProductRow],
+    rules: &Rules,
 ) {
     let mut product = XmlNode::new("product");
     product.attr("product-id", row.get("ITEM_CODE"));
@@ -331,7 +334,7 @@ fn add_child(
     custom.child(datasheet);
     product.child(custom);
 
-    if let Some(entries) = product_options_for(row, relations, plans, phones) {
+    if let Some(entries) = product_options_for(row, relations, plans, phones, rules) {
         let mut options = XmlNode::new("options");
         for entry in entries {
             match entry {
@@ -341,7 +344,7 @@ fn add_child(
                     options.child(shared);
                 }
                 OptionEntry::Concrete(option) => {
-                    options.child(concrete_option_node(&option));
+                    options.child(concrete_option_node(&option, rules));
                 }
             }
         }
@@ -570,7 +573,7 @@ fn push_attribute(custom: &mut XmlNode, id: &str, value: &AttributeValue) {
     custom.child(attribute);
 }
 
-fn concrete_option_node(option: &crate::ni::ProductOption) -> XmlNode {
+fn concrete_option_node(option: &crate::ni::ProductOption, rules: &Rules) -> XmlNode {
     let mut node = XmlNode::new("option");
     node.attr("option-id", &option.option_id);
     if let Some(sort_mode) = &option.sort_mode {
@@ -593,7 +596,7 @@ fn concrete_option_node(option: &crate::ni::ProductOption) -> XmlNode {
 
         let mut prices = XmlNode::new("option-value-prices");
         let mut price = XmlNode::text_node("option-value-price", &value.price);
-        price.attr("currency", ni_rules::RULES.currency);
+        price.attr("currency", rules.currency);
         prices.child(price);
         option_value.child(prices);
         values.child(option_value);
@@ -603,7 +606,7 @@ fn concrete_option_node(option: &crate::ni::ProductOption) -> XmlNode {
     node
 }
 
-fn shared_option_node(group: &crate::ni::SharedOptionGroup) -> XmlNode {
+fn shared_option_node(group: &crate::ni::SharedOptionGroup, rules: &Rules) -> XmlNode {
     let mut node = XmlNode::new("product-option");
     node.attr("option-id", group.option_id);
 
@@ -623,7 +626,7 @@ fn shared_option_node(group: &crate::ni::SharedOptionGroup) -> XmlNode {
 
         let mut prices = XmlNode::new("option-value-prices");
         let mut price = XmlNode::text_node("option-value-price", &value.price);
-        price.attr("currency", ni_rules::RULES.currency);
+        price.attr("currency", rules.currency);
         prices.child(price);
         option_value.child(prices);
         values.child(option_value);

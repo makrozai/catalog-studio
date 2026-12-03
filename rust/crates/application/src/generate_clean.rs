@@ -3,7 +3,7 @@ use crate::ni::{
     build_sales, inventory_records, price_pair, priced_products, rows_normalized,
 };
 use crate::ports::WorkbookReader;
-use catalog_countries::CountrySpec;
+use catalog_countries::{CountrySpec, rules_for};
 use catalog_domain::{
     ArtifactManifest, Severity, ValidationFinding, ValidationReport, Workbook, XmlDocument,
     to_xml_string,
@@ -86,11 +86,11 @@ impl GenerateCleanCatalog {
 
             let list_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_list_pricebook(&priced),
+                root: build_list_pricebook(&priced, rules_for(spec.country)),
             });
             let sale_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_sale_pricebook(&priced),
+                root: build_sale_pricebook(&priced, rules_for(spec.country)),
             });
             let inventory_xml = to_xml_string(&XmlDocument {
                 declaration: true,

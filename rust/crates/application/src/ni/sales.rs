@@ -1,5 +1,5 @@
 use crate::ni::{GenerateError, dedup_by, derive_category_code, rows_na_only, rows_normalized};
-use catalog_countries::ni_rules;
+use catalog_countries::{rules::Rules, rules_for};
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
 };
@@ -18,6 +18,7 @@ pub fn build_sales(
         ));
     }
 
+    let rules = rules_for(spec.country);
     let mut findings = ValidationReport { findings: vec![] };
 
     let equipment = sheet(workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
@@ -75,8 +76,8 @@ pub fn build_sales(
         "xmlns",
         "http://www.demandware.com/xml/impex/catalog/2006-10-31",
     );
-    root.attr("catalog-id", ni_rules::RULES.sales_catalog);
-    add_header(&mut root);
+    root.attr("catalog-id", rules.sales_catalog);
+    add_header(&mut root, rules);
     add_static_root_category(&mut root);
 
     for name in sorted_by_depth(&hierarchy) {
@@ -405,12 +406,12 @@ fn refinement_definitions() -> Vec<XmlNode> {
         .collect()
 }
 
-fn add_header(root: &mut XmlNode) {
+fn add_header(root: &mut XmlNode, rules: &Rules) {
     let mut header = XmlNode::new("header");
     let mut image_settings = XmlNode::new("image-settings");
 
     let mut location = XmlNode::new("internal-location");
-    location.attr("base-path", ni_rules::RULES.image_base_path);
+    location.attr("base-path", rules.image_base_path);
     image_settings.child(location);
 
     let mut view_types = XmlNode::new("view-types");
