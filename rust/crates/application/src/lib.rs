@@ -13,7 +13,8 @@ pub use merge_bundle::{
     ArtifactInputs, DECISION_REPORT_FILE, MergeBundle, MergeError, MergeInputs, merge_approve_all,
 };
 pub use merge_review::{
-    Decision, DecisionJournal, EntityId, LoggedChange, MergeSource, ProposedChange,
+    Decision, DecisionJournal, EffectiveState, EntityId, LoggedChange, MergeReview, MergeSource,
+    ProposedChange, ReviewCounts, ReviewFilter, ReviewRow,
 };
 pub use ni::merge::merge_master;
 

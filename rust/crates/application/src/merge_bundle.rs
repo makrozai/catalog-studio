@@ -223,6 +223,7 @@ pub fn merge_approve_all(
             master: master_report,
             sales: sales_report,
             artifacts: artifact_report,
+            decisions: None,
         },
         manifest,
     })

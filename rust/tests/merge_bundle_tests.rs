@@ -21,6 +21,7 @@ fn minimal_bundle(run_id: &str) -> MergeBundle {
             master: MasterReport::default(),
             sales: SalesReport::default(),
             artifacts: None,
+            decisions: None,
         },
         manifest: ArtifactManifest {
             run_id: run_id.to_string(),

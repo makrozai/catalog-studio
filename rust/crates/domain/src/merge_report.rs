@@ -50,6 +50,42 @@ pub struct ArtifactReport {
     pub stock_preservados: u64,
 }
 
+/// One explicit entity-level selection in a manual merge
+/// (`product:<id>` / `category:<id>` key, `approved` / `rejected` action).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntityDecision {
+    pub entity: String,
+    pub action: String,
+}
+
+/// One explicit attribute-level selection in a manual merge: the override
+/// that beat the entity decision and the global default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttributeDecision {
+    pub entity: String,
+    pub attribute: String,
+    pub action: String,
+}
+
+/// One change with the decision it resolved to, in preview order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedChange {
+    pub entity: String,
+    pub attribute: String,
+    pub decision: String,
+}
+
+/// The manual selections and every resolution, stored in `merge-decision.json`
+/// next to the bundle (exit-gate line 4: manual decisions are traceable).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecisionRecord {
+    pub mode: String,
+    pub global: String,
+    pub entities: Vec<EntityDecision>,
+    pub overrides: Vec<AttributeDecision>,
+    pub resolved: Vec<ResolvedChange>,
+}
+
 /// The full decision report stored next to the merged bundle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MergeReport {
@@ -59,4 +95,8 @@ pub struct MergeReport {
     /// approve-all catalog report matches the approved fixture exactly.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifacts: Option<ArtifactReport>,
+    /// Present only for a manual merge; approve-all reports skip the key and
+    /// keep the exact approved shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<DecisionRecord>,
 }
