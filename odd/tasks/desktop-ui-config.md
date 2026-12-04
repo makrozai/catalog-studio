@@ -37,11 +37,11 @@ S5 — Verificación y entrega.
 ## Tasks
 
 - T1 — S1 — done — commit `07871b1` (ico6 tamaños + recurso PE via winresource + icono de ventana + NSIS Icon/UninstallIcon/DisplayIcon + release.yml)
-- T2 — S2 — done — commit "feat(generate): remove the discarded GT country from the picker" (RED observado → remoción → GREEN36/36)
-- T3 — S3 — pendiente — capa de config runtime (defaults + overlay JSON + save/load)
-- T4 — S3 — pendiente — vista Configuraciones en el rail (formulario por país, guardar/aplicar)
-- T5 — S4 — pendiente — selector internal/external en Generate con default por país
-- T6 — S5 — pendiente — gates + capturas + commits
+- T2 — S2 — done — commit `71a8798` (RED observado → remoción → GREEN36/36)
+- T3 — S3 — done — commit `7dac25d` (overlay effective_rules + tri-state + persistencia + rename9 call sites + serde)
+- T4 — S3 — done — commit `4b89cdf` (vista Configuraciones:6º item del rail, form21 campos, save→install, tests de contrato)
+- T5 — S4 — done — commit `242456e` (selector Internal/External por corrida, default por país, External deshabilitado sin url)
+- T6 — S5 — en curso — verificador independiente + assess RDD + cierre
 
 ## Log
 
@@ -49,3 +49,13 @@ L1 (verbatim): "ok primero algo reportado, el app al desplegarse sin icono, en s
 
 L2: Mapeo (gentle-ai-explore) con evidencia: icono ausente en las3 capas (sin .ico, sin recurso Windows, sin icono de ventana, sin Icon en NSIS); Rules centralizado en rules.rs:17-113 con dispatch `_ => &NI_RULES` (:118-123); GT bloqueado en4 puntos y descartado por el usuario (fixtures/gt/STATUS.md); legacy = constantes por país en Python (misma semántica); contrato del validador en canonical.rs:3-52 + inspect.rs:11-81 (sin validación de blancos, sin Pages).
 L3: Decisiones del orchestrador: (a) config JSON con defaults embebidos, ubicación exe-dir si escribible si no AppData; (b) blank = error en columnas requeridas, warning en opcionales (asunción marcada); (c) orden icono → GT → config → override → validador; (d) GT: solo se quita el botón, dominio y gates intactos.
+
+L4: T1 evidencia: ICO6 entries (16/32/48/64/128/256)18241 B verificado estructuralmente; ExtractAssociatedIcon ≠ icono genérico del sistema + esquina (18,16,24)=tile; en runtime: título 'Catalog Studio' propagado + cluster púrpura13×8 en el taskbar; NSIS Icon/UninstallIcon/DisplayIcon + staging del .ico en release.yml (makensis no está local — lo valida el workflow). fmt/clippy/tests verdes.
+
+L5: T2 evidencia: RED observado ("GT must not be offered in the generate picker",35/36) → remoción del SegmentItem GT → GREEN36/36. Commit `71a8798`.
+
+L6: T3 evidencia: `effective_rules` = defaults+overlay; sin overlay es ptr-idéntico a `rules_for` (test) — contrato intacto (los tests ptr::eq siguen pasando). Dos bugs reales encontrados por los tests: (1) el tri-state `Option<Option<T>>` perdía el clear en el roundtrip (null→None) → `deserialize_tri_state` + `skip_serializing_if`; (2) carrera entre tests paralelos sobre el overlay global → Mutex de tests. Rename de9 call sites productivos a `effective_rules` + actualización del needle `catalog_countries::effective_rules` en ui_shell_tests. serde+serde_json al crate countries (lock actualizado; ya estaban en el árbol). Commit `7dac25d`. **Risk T3: item5** — serde/serde_json pasan a formar parte del binario shippeado (aditivo, mismas versiones del lock).
+
+L7: T4 evidencia: vista Configuraciones con6º item del rail (pill activo verificado por píxeles en y380-422), form de21 campos en cards (labels mono + inputs + placeholders renderizados verificados), segmento NI activo, save → country-config.json + install inmediato (weak.upgrade idiom igual que el resto). Dos arreglos durante: binding loop por `width: root.width-242` → `horizontal-stretch`; `Country` es privado en catalog_countries → `catalog_domain::Country`. Test de contrato nuevo (settings + dispatch + export). Commit `4b89cdf`.
+
+L8: T5 evidencia: override de imágenes seteado ANTES de `GenerateCleanCatalog::run_with` y limpiado al volver (None = default del país); `External` deshabilitado (opacity0.45 verificado por píxeles) cuando el país no tiene `image_external_url`; default preseleccionado por país vía `push_image_defaults` + callback `country-changed` (aditivo). Tests nuevos: flip a Internal solo en la corrida, External sin url queda internal. Nota: SegmentItem border-radius8→16 (consistencia con los chips FilterItem). Commit `242456e`. **Risk T4/T5: item6** — los cambios visuales no tienen cobertura automatizada (los contract tests de texto + capturas por píxeles son su mitigación) → verificador independiente al final de F1.
