@@ -47,6 +47,8 @@ jobs:
           Copy-Item README.md staging/
           Compress-Archive -Path staging/* `
             -DestinationPath "dist/Catalog-Studio-$env:VERSION-windows-x64.zip" -Force
+          # Standalone brand icon next to the packages (the exe embeds it too).
+          Copy-Item rust/assets/brand/catalog-studio.ico dist/
 
       # NSIS is not on the current windows runner images; install it with
       # the preinstalled chocolatey and locate the binary explicitly (a
