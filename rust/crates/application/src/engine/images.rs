@@ -1,5 +1,5 @@
 //! Image groups for the master catalog, ported from
-//! `HN/hn_core_master_sales.py:96-227`.
+//! `legacy/HN/hn_core_master_sales.py:96-227`.
 //!
 //! Two modes, exactly like the reference: with verification data
 //! ([`ImageExistence`], the cache of `IMAGE_CHECK_BASE_URL` probes) the groups
@@ -11,11 +11,11 @@
 use catalog_domain::{ProductRow, XmlNode, is_empty};
 use std::collections::{HashMap, HashSet};
 
-/// `MAX_IMAGENES_POR_COLOR` (`HN/hn_core_master_sales.py:139`): how many
+/// `MAX_IMAGENES_POR_COLOR` (`legacy/HN/hn_core_master_sales.py:139`): how many
 /// images of one folder are probed per view type before stopping.
 pub const MAX_IMAGENES_POR_COLOR: usize = 8;
 
-/// `TAMANO_POR_VISTA_COLOR` (`HN/hn_core_master_sales.py:97`): the file size
+/// `TAMANO_POR_VISTA_COLOR` (`legacy/HN/hn_core_master_sales.py:97`): the file size
 /// each view type uses inside the per-color groups. Insertion order is the
 /// order the reference iterates the views when building them (`:210`) and the
 /// emission order of the groups (`:218`).
@@ -26,7 +26,7 @@ pub const TAMANO_POR_VISTA_COLOR: [(&str, &str); 3] = [
 ];
 
 /// The image paths a verification run proved to exist: the on-disk cache of
-/// `IMAGE_CHECK_BASE_URL` probes (`HN/hn_core_master_sales.py:101-133`),
+/// `IMAGE_CHECK_BASE_URL` probes (`legacy/HN/hn_core_master_sales.py:101-133`),
 /// keeping only the `true` entries — `imagen_existe` is `bool(cache.get(path))`
 /// (`:132-133`), so `false` and absent behave identically.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -47,13 +47,13 @@ impl ImageExistence {
     }
 
     /// Whether verification proved `path` to exist (`imagen_existe`,
-    /// `HN/hn_core_master_sales.py:132-133`).
+    /// `legacy/HN/hn_core_master_sales.py:132-133`).
     pub fn contains(&self, path: &str) -> bool {
         self.existing.contains(path)
     }
 }
 
-/// `candidatas_generales` (`HN/hn_core_master_sales.py:157-161`): the NI
+/// `candidatas_generales` (`legacy/HN/hn_core_master_sales.py:157-161`): the NI
 /// convention for the general group — large gets `_1.._3_312x400`, every
 /// other view gets `_1_210x180`.
 pub fn candidatas_generales(folder: &str, view: &str) -> Vec<String> {
@@ -66,7 +66,7 @@ pub fn candidatas_generales(folder: &str, view: &str) -> Vec<String> {
     }
 }
 
-/// `rutas_generales` (`HN/hn_core_master_sales.py:163-180`): with
+/// `rutas_generales` (`legacy/HN/hn_core_master_sales.py:163-180`): with
 /// verification data the existing `<folder>_<k>_312x400.jpg` prefix (k=1 up
 /// to the first missing one, the SAME list for small, medium and large, `:167`
 ///), falling back to the convention when none exists (`:178-180`).
@@ -82,7 +82,7 @@ pub fn rutas_generales(folder: &str, view: &str, existence: &ImageExistence) -> 
     }
 }
 
-/// `imagenes_de_color` (`HN/hn_core_master_sales.py:135-144`): the existing
+/// `imagenes_de_color` (`legacy/HN/hn_core_master_sales.py:135-144`): the existing
 /// `<carpeta>/<carpeta>_<k>_<tamano>.jpg` of `view`, k=1 up to the first
 /// missing one.
 pub fn imagenes_de_color(folder: &str, view: &str, existence: &ImageExistence) -> Vec<String> {
@@ -99,7 +99,7 @@ pub fn imagenes_de_color(folder: &str, view: &str, existence: &ImageExistence) -
         .collect()
 }
 
-/// `carpeta_por_color` (`HN/hn_core_master_sales.py:146-155`): for each
+/// `carpeta_por_color` (`legacy/HN/hn_core_master_sales.py:146-155`): for each
 /// non-empty `DEF_COLOR` the folder of its first variant (that `ITEM_CODE` is
 /// the folder the NI export picks), in first-seen order — the dict insertion
 /// order the reference iterates.
@@ -118,7 +118,7 @@ pub fn carpeta_por_color(children: &[ProductRow]) -> Vec<(String, String)> {
     carpetas
 }
 
-/// `add_product_images` (`HN/hn_core_master_sales.py:196-227`): for each view
+/// `add_product_images` (`legacy/HN/hn_core_master_sales.py:196-227`): for each view
 /// in `[large, medium, small]` one general group first (`:218-221`), then one
 /// group per color that has verified images, each prefixed by its
 /// `<variation attribute-id="cen_color">` element (`:223-227`).

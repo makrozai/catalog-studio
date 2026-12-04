@@ -11,14 +11,14 @@
 **Specs:**
 - `docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md` (Staging merge flow lines 192-214, NI extension lines 38-46, testing and acceptance)
 - `docs/roadmap/2026-12-01-rust-migration-plan.md` Stage 4, exit gate lines 111-119
-- `NI/ni_staging_merge.py` (374 lines) and `NI/tests/test_ni_staging_merge.py` (445 lines) — the reference
+- `legacy/NI/ni_staging_merge.py` (374 lines) and `legacy/NI/tests/test_ni_staging_merge.py` (445 lines) — the reference
 - `docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md:75-91` — approved artifact-merge and stock policy
 - `odd/tasks/project-audit-rust-migration.md` decisions L9, L10, L19, L20
 
 **Scope split:** roadmap Stage 4 also covers the three-level review UI, the manual-decision report, and the atomic *manual* bundle (work items 3-5, exit-gate lines 4 and 5). Those are Stage 4B. This plan covers the engine, the approve-all path, the artifact merge, and the engine decision report. Nothing in this plan wires the engine into the UI; that is Stage 4B.
 
 **Verified before planning:**
-- Running the reference merge on `fixtures/ni/current-generated/NI-cargaX-{master,sales}.xml` plus `backup-ni/backup_25-11-26_{master,storefront}_NI.xml` reproduces `fixtures/ni/current-generated/NI-2026-12-01-{master,sales}.xml` with **identical SHA-256** (3,363,757 and 74,770 bytes).
+- Running the reference merge on `fixtures/ni/current-generated/NI-cargaX-{master,sales}.xml` plus `legacy/backup-ni/backup_25-11-26_{master,storefront}_NI.xml` reproduces `fixtures/ni/current-generated/NI-2026-12-01-{master,sales}.xml` with **identical SHA-256** (3,363,757 and 74,770 bytes).
 - The same run's report is **value-identical** to the approved `reporte-staging.json`.
 - This proves the input set is complete and corresponds exactly to the approved baseline. It does **not** commit the Rust port to byte equality: the project's standing rule is *parity decided by `canonicalize`/`compare`, never byte equality* (our serializer also differs from ElementTree in indentation width, declaration format, and self-closing spacing by design). The port's gate is canonical equality; byte tests are used only for our own run-to-run determinism.
 
@@ -34,10 +34,10 @@
 - **No `HashMap` iteration may determine output order.** Where the reference sorts, we sort; where the reference walks a document (`findall`, dict insertion order), we walk our document-ordered `Vec`s.
 - Input XMLs use the single Demandware default namespace with no prefixed elements (verified for all four inputs); the port matches on raw names, which equals Python's `local()` for such documents.
 - Clean generation must not change. Every Stage 3 test stays green.
-- Fixtures and `NI/` are read-only. Test paths from a crate use `/../../../fixtures/...`; from the root package `/../fixtures/...`.
+- Fixtures and `legacy/NI/` are read-only. Test paths from a crate use `/../../../fixtures/...`; from the root package `/../fixtures/...`.
 - Windows builds go through `.superpowers/sdd/2026-12-04-stage4a-merge-engine/cargo.cmd`. **Task 1 first creates that directory by copying `cargo.cmd` and `quality.cmd` from `.superpowers/sdd/2026-12-03-stage3c-ui-shell/`** (they are repo-specific, not stage-specific).
 - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --workspace` pass at every task boundary; `cargo build --release` is required from Task 6 on (Tasks 1-5 run the first three).
-- `salida_ni/` and `backup-ni/` stay git-ignored; only the three copied fixtures below become tracked.
+- `salida_ni/` and `legacy/backup-ni/` stay git-ignored; only the three copied fixtures below become tracked.
 
 ### Fixture decision (flagged for review)
 
@@ -45,8 +45,8 @@ Task 1 copies three local files into tracked fixtures:
 
 | From (local, git-ignored) | To (tracked) | Size |
 | --- | --- | ---: |
-| `backup-ni/backup_25-11-26_master_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_master_NI.xml` | 2.7 MB |
-| `backup-ni/backup_25-11-26_storefront_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml` | 66 KB |
+| `legacy/backup-ni/backup_25-11-26_master_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_master_NI.xml` | 2.7 MB |
+| `legacy/backup-ni/backup_25-11-26_storefront_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml` | 66 KB |
 | `salida_ni/verification-20261201-191345/reporte-staging.json` | `fixtures/ni/merge-baseline/reporte-staging.json` | 22 KB |
 
 Rationale: the approve-all parity gate and the report-schema gate cannot run in a fresh clone otherwise, and the repository already tracks XML fixtures of the same class and size (`fixtures/ni/current-generated/NI-2026-12-01-master.xml` at 3.3 MB, `NI-cargaX-master.xml` at 3.1 MB). These are the second input pair that reproduces the approved baseline — ordinary merge inputs, not a special "staging" concept. **If the user prefers these to stay local, Task 1 stops at documenting the paths and the parity tests are marked `#[ignore]` with a ledger note instead.**
@@ -111,11 +111,11 @@ Seven tasks. Tasks 1-3 build the pure engine with tests that mirror the referenc
 **Interfaces:**
 - Consumes: `XmlNode` (Stage 3A).
 - Produces (all in `domain::xml_tree`):
-  - `insert_in_order(parent: &mut XmlNode, order: &[&str], node: XmlNode)` — inserts `node` before the first existing child whose rank in `order` is higher; **children not in `order` are skipped and never act as barriers** (reference guard `if nombre in orden and orden.index(nombre) > posicion`, `:66`). If `node`'s own name is not in `order`, append it (the reference raises `ValueError` here; every call site passes an in-table tag, so the fallback is unreachable — a comment cites `:63`). Reference: `NI/ni_staging_merge.py:61-69`.
+  - `insert_in_order(parent: &mut XmlNode, order: &[&str], node: XmlNode)` — inserts `node` before the first existing child whose rank in `order` is higher; **children not in `order` are skipped and never act as barriers** (reference guard `if nombre in orden and orden.index(nombre) > posicion`, `:66`). If `node`'s own name is not in `order`, append it (the reference raises `ValueError` here; every call site passes an in-table tag, so the fallback is unreachable — a comment cites `:63`). Reference: `legacy/NI/ni_staging_merge.py:61-69`.
   - `replace(parent: &mut XmlNode, order: &[&str], node: XmlNode)` — removes every same-name child, then `insert_in_order`. Reference: `:72-76`.
   - `by_id<'a>(root: &'a XmlNode, element: &str, attribute: &str) -> Vec<(String, &'a XmlNode)>` — the root's direct children carrying `element`, **in document order**, first position with last value on duplicate ids (Python dict-comprehension semantics, `:79-80`).
   - `has_children(node: &XmlNode) -> bool` — `!node.children.is_empty()` (reference `tiene_contenido`, `:100-101`, which counts child elements only).
-- Produces (in `countries::ni_order`): `ORDEN_PRODUCTO: &[&str]` (41 entries) and `ORDEN_CATEGORIA: &[&str]` (20 entries), copied verbatim from `NI/ni_staging_merge.py:34-44` and `:45-50`.
+- Produces (in `countries::ni_order`): `ORDEN_PRODUCTO: &[&str]` (41 entries) and `ORDEN_CATEGORIA: &[&str]` (20 entries), copied verbatim from `legacy/NI/ni_staging_merge.py:34-44` and `:45-50`.
 
 - [ ] **Step 0: Create the stage SDD directory**
 
@@ -225,7 +225,7 @@ Expected: FAIL — the modules do not exist.
 
 - [ ] **Step 4: Implement the helpers and order tables**
 
-Copy `ORDEN_PRODUCTO` and `ORDEN_CATEGORIA` verbatim from `NI/ni_staging_merge.py:34-50` and cite those lines in the code comment. Export both modules from the crates' `lib.rs`.
+Copy `ORDEN_PRODUCTO` and `ORDEN_CATEGORIA` verbatim from `legacy/NI/ni_staging_merge.py:34-50` and cite those lines in the code comment. Export both modules from the crates' `lib.rs`.
 
 - [ ] **Step 5: Run tests to verify they pass**
 
@@ -269,7 +269,7 @@ git commit -m "feat(rust): add merge fixtures, XML tree primitives, and NI order
 
 - [ ] **Step 1: Write the failing tests**
 
-`rust/tests/merge_master_tests.rs` mirrors the reference classes `MergeMasterTest` (`NI/tests/test_ni_staging_merge.py:183-284`) and `MergeMasterStagingAttributesTest` (`:286-333`) with small synthetic trees built through `XmlNode` — no fixture files, exactly as the reference does:
+`rust/tests/merge_master_tests.rs` mirrors the reference classes `MergeMasterTest` (`legacy/NI/tests/test_ni_staging_merge.py:183-284`) and `MergeMasterStagingAttributesTest` (`:286-333`) with small synthetic trees built through `XmlNode` — no fixture files, exactly as the reference does:
 
 ```rust
 fn catalog_with(products: Vec<XmlNode>) -> XmlNode { /* <catalog> wrapper */ }
@@ -311,7 +311,7 @@ Expected: FAIL — `merge_master` not found.
 
 - [ ] **Step 3: Implement `merge_master` and the report contracts**
 
-Work directly on the `XmlNode` tree: index both sides with `by_id` (document-ordered `Vec`), walk the **sorted** intersection, and emit a **new** tree so the inputs stay untouched. Read `NI/ni_staging_merge.py:111-178` before writing; it is the authority for ordering and for the "generated wins even if empty" rule. Create `domain/src/merge_report.rs` with all four report structs (pub items in a lib crate, so no dead-code warnings for the not-yet-used `SalesReport`/`ArtifactReport`/`MergeReport`).
+Work directly on the `XmlNode` tree: index both sides with `by_id` (document-ordered `Vec`), walk the **sorted** intersection, and emit a **new** tree so the inputs stay untouched. Read `legacy/NI/ni_staging_merge.py:111-178` before writing; it is the authority for ordering and for the "generated wins even if empty" rule. Create `domain/src/merge_report.rs` with all four report structs (pub items in a lib crate, so no dead-code warnings for the not-yet-used `SalesReport`/`ArtifactReport`/`MergeReport`).
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -352,7 +352,7 @@ git commit -m "feat(rust): port the NI master merge rules and report contracts"
 
 - [ ] **Step 1: Write the failing tests**
 
-Mirror `MergeSalesTest` (`NI/tests/test_ni_staging_merge.py:335-401`) with synthetic trees:
+Mirror `MergeSalesTest` (`legacy/NI/tests/test_ni_staging_merge.py:335-401`) with synthetic trees:
 
 ```rust
 #[test]
@@ -380,7 +380,7 @@ Expected: FAIL — `merge_sales` not found.
 
 - [ ] **Step 3: Implement `merge_sales`**
 
-Read `NI/ni_staging_merge.py:183-318` first (it includes `refinements`, `marcas_de_productos`, and `nueva_asignacion`, not just `merge_sales`). The `merged_master` parameter exists because assignment membership is decided against the merged master. Keep every iteration order identical to the reference: sorted where it sorts, document order where it calls `findall` or walks dict insertion order.
+Read `legacy/NI/ni_staging_merge.py:183-318` first (it includes `refinements`, `marcas_de_productos`, and `nueva_asignacion`, not just `merge_sales`). The `merged_master` parameter exists because assignment membership is decided against the merged master. Keep every iteration order identical to the reference: sorted where it sorts, document order where it calls `findall` or walks dict insertion order.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -499,7 +499,7 @@ Expected: FAIL — `merge_approve_all` not found (or fixture missing if Task 1 k
 
 - [ ] **Step 3: Implement the port, parser, and `merge_approve_all`**
 
-Read `NI/ni_staging_merge.py:330-340` (`merge_files`) for the call order: **master first, then sales with the already-merged master**. Then:
+Read `legacy/NI/ni_staging_merge.py:330-340` (`merge_files`) for the call order: **master first, then sales with the already-merged master**. Then:
 1. `parse_xml` in infrastructure — mirror `xml_canonical.rs`'s event loop (including quick-xml 0.42's separate `GeneralRef` events, see the comment at `:83`) but build `XmlNode` with document-ordered attributes, untrimmed leaf text, cleared container text, line-ending normalization, a single-root requirement, and a `PARSE_FAILED` error on mixed content.
 2. `XmlFileReader` in the same file.
 3. `merge_approve_all` in application — reads the four paths through the port, runs `merge_master` then `merge_sales`, serializes both with `to_xml_string` (two-space indentation and `UTF-8` declaration are ours by design), assembles `MergeReport`, builds the manifest. **No `std::fs` or `quick-xml` in application.**

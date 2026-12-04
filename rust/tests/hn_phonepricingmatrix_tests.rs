@@ -1,7 +1,7 @@
 //! HN PhonePricingMatrix parity (Stage 5 Task 8): the sheet-built custom
 //! objects match the captured baseline canonically, and every object carries
 //! the provisional-source marking the reference's warning requires
-//! (`HN/hn_core_phone_pricing.py:1-9`: Vlocity stays the official source and
+//! (`legacy/HN/hn_core_phone_pricing.py:1-9`: Vlocity stays the official source and
 //! the sheet amounts are not the official prices).
 
 use catalog_application::{Artifacts, GenerateCleanCatalog, WorkbookReader};

@@ -24,7 +24,7 @@
 - NI clean output remains exactly two catalog XML files: `NI-cargaX-master.xml` and `NI-cargaX-sales.xml`.
 - NI pricebooks/inventory remain separate optional artifacts; clean covers Sheet products only.
 - Empty `ATTR_LIMITE_INVENTARIO` must never produce an invented stock value.
-- Existing NI tests must remain green: `python -m unittest discover -s NI/tests -v`.
+- Existing NI tests must remain green: `python -m unittest discover -s legacy/NI/tests -v`.
 - Original Google Sheets must be captured in both XLSX form and the formatted-value form used by current `gspread.get_all_values()` behavior.
 
 ## External input required
@@ -298,7 +298,7 @@ secrets/
 salida_hn/
 salida_ni/
 backup/
-backup-ni/
+legacy/backup-ni/
 STAGINGSTORE/
 .archify/
 .playwright-mcp/
@@ -340,7 +340,7 @@ Run:
 
 ```bash
 .venv/Scripts/python.exe -m unittest discover -s tests/tools -v
-.venv/Scripts/python.exe -m unittest discover -s NI/tests -v
+.venv/Scripts/python.exe -m unittest discover -s legacy/NI/tests -v
 ```
 
 Expected: new fixture tests PASS and existing NI suite remains `27/27 OK`.

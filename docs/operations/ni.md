@@ -14,7 +14,7 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
 2. Export from the Result view to a folder of your choice — the two catalog
    XMLs (plus artifacts when enabled) and `manifest.json` land there.
 3. Import in Business Manager: `NI-<fecha>-master.xml` first, then
-   `NI-<fecha>-sales.xml`, then reindex (`NI/CONTEXT.md:131-134`).
+   `NI-<fecha>-sales.xml`, then reindex (`legacy/NI/CONTEXT.md:131-134`).
 4. Optional: staging merge (preview → review → decide → apply), or a
    sales-deletion preview for cleanup runs.
 
@@ -31,7 +31,7 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
 | Old storefront export (deletion) | `fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml` | The "old export" half of the deletion pair (feature spec S2, `odd/tasks/ni-hn-functional.md`) |
 
 The legacy Python flow reads the live Google Sheet through a service account
-instead (`NI/CONTEXT.md:30-36`); the app path above is local and credential-free.
+instead (`legacy/NI/CONTEXT.md:30-36`); the app path above is local and credential-free.
 
 ## Generate flow (clean, no staging)
 
@@ -73,7 +73,7 @@ Findings are structured codes with counters, not free text
 
 ## Business Manager import order (NI)
 
-From `NI/CONTEXT.md:131-134`:
+From `legacy/NI/CONTEXT.md:131-134`:
 
 1. `NI-<fecha>-master.xml` → catalog `NI_master_catalog`
 2. `NI-<fecha>-sales.xml` → catalog `NI_catalog_storefront`
@@ -83,7 +83,7 @@ The repository records import **modes only for HN**
 (`salida_hn/carga-2026-12-04/LEEME.txt:6-14`); no NI mode instruction exists
 in-repo, so confirm REPLACE/MERGE settings with the operator procedure before
 importing. The optional NI price books/inventory were historically loaded in
-BM manually (`HN/CONTEXT.md:33`); the app generates them with the same IDs
+BM manually (`legacy/HN/CONTEXT.md:33`); the app generates them with the same IDs
 (`NIO_list_price`, `NIO_sale_price`, `NI_ecomm_inventory`) documented in
 `docs/audit/2026-12-02-ni-pricebook-inventory-baseline.md:11-13`.
 
@@ -113,10 +113,10 @@ not a BM import), and `manifest.json`
 `docs/audit/2026-12-04-stage4a-merge-engine-verification.md:11`).
 
 The legacy equivalent is the six-path script
-`NI/ni_staging_merge.py …` or the combined runner `NI/ni_generar.py`
+`legacy/NI/ni_staging_merge.py …` or the combined runner `legacy/NI/ni_generar.py`
 (`README.md:80-92`). The legacy behavior it must reproduce — staging fills
 what the Sheet does not generate; the Sheet wins everywhere else — is
-documented in `NI/CONTEXT.md:138-147`.
+documented in `legacy/NI/CONTEXT.md:138-147`.
 
 ## Sales-deletion flow
 
@@ -131,18 +131,10 @@ run.
 - Output name: `NI-cargaX-sales-ELIMINAR.xml`, following the reference
   pattern `<prefix>-sales-ELIMINAR.xml`
   (`rust/tests/sales_deletion_tests.rs:382-391`,
-  `HN/hn_eliminar_sales.py:57`).
-- **Dependency guard:** if a *current* category hangs from a category selected
-  for deletion, the run refuses with an error and produces no document
-  (`rust/crates/application/src/engine/deletion.rs:166-189`,
-  `HN/hn_eliminar_sales.py:48-50`).
-- **Ordering:** categories children-before-parents (descending depth, then id
-  ascending), and `<category>` elements before `<category-assignment>` per the
-  XSD (`rust/crates/application/src/engine/deletion.rs:191-227`,
-  `HN/hn_eliminar_sales.py:54-59`).
-- Import mode: **DELETE** in `Catalogs > Import`. The only in-repo instruction
-  for this mode is the HN reference script (`HN/hn_eliminar_sales.py:9`); the
-  NI file is the same catalog-import class produced by the same engine.
+  `legacy/HN/hn_eliminar_sales.py:57`).
+- The shared rules - dependency guard, ordering, XSD order, and the DELETE
+  import mode - live in [sales-deletion.md](sales-deletion.md) with their
+  citations.
 
 The app's Deletion view currently **previews**: it runs the engine over the
 two picked files and shows category/assignment counts plus the output file
@@ -156,21 +148,21 @@ test, `rust/tests/sales_deletion_tests.rs:290`), not reference-proven
 
 NI images are internal: `<internal-location base-path="/"/>`, inside
 `Catalogs/NI_master_catalog/default/<ITEM_CODE>/`, with no URL verification
-(`NI/CONTEXT.md:192`; `docs/audit/2026-12-03-stage5-hn-clean-bundle-verification.md:17`).
+(`legacy/NI/CONTEXT.md:192`; `docs/audit/2026-12-03-stage5-hn-clean-bundle-verification.md:17`).
 The Generate view's optional image-cache field therefore changes nothing for
 NI runs — it exists for countries that verify external image URLs (HN).
 
 ## Known data caveats
 
 - **Provisional plan-option price:** plan options currently carry the
-  temporary fixed `666.00 NIO` (`NI/CONTEXT.md:156`,
+  temporary fixed `666.00 NIO` (`legacy/NI/CONTEXT.md:156`,
   `docs/audit/2026-12-01-business-rules-and-parity.md:52`).
 - **Out-of-tree category paths:** three paths are reported and not assigned
   (`docs/audit/2026-12-01-baseline-verification.md:36`).
 - **Products without category:** `I02.9622.368` and `I14.7413.045` inherit
   their staging assignments; `I02.9622.654` has neither and stays without
   category (not visible in the storefront)
-  (`docs/audit/2026-12-01-baseline-verification.md:37`, `NI/CONTEXT.md:163`).
+  (`docs/audit/2026-12-01-baseline-verification.md:37`, `legacy/NI/CONTEXT.md:163`).
 - **Pricebook baseline snapshot:** `ni-*-1-12-2026.xml` is a different
   snapshot from the current Sheet (two staging-only products, differing
   prices); value parity against it is explicitly not claimed

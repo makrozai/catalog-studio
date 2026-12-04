@@ -35,7 +35,7 @@ Ledger: every execution-time ruling is transcribed under "Execution-time rulings
 HN needs the same generation constants NI uses, with different values, and the engine must not hardcode a country (`rules.rs` module doc). The shape:
 
 - **`Rules`** — one struct of the values that truly differ per country (currency, catalog ids, price-book ids/suffixes, inventory profile, image settings, payment term, output prefix, phone-matrix file).
-- **`NI_RULES` / `HN_RULES`** — two static instances; NI's values copied from `NI/ni_core_cabecera_master_sales.py:4-30`, HN's from `HN/hn_core_cabecera_master_sales.py:2-41` plus the master-script constants.
+- **`NI_RULES` / `HN_RULES`** — two static instances; NI's values copied from `legacy/NI/ni_core_cabecera_master_sales.py:4-30`, HN's from `legacy/HN/hn_core_cabecera_master_sales.py:2-41` plus the master-script constants.
 - **`rules_for(country)`** — the only lookup; unknown countries fall back to NI (only NI and HN generate; GT is gated by `source_available`).
 - **Byte-identical tables stay shared**: attribute-prefix groups, `SKIP_ATTRIBUTES`, boolean ids — identical for both countries (`cabecera:43-51`, `hn_core_master_sales.py:638/:711`), so they remain module-level constants instead of per-country fields.
 - **Public NI value pins stay**: `LIST_PRICEBOOK_ID`/`SALE_PRICEBOOK_ID`/`INVENTORY_LIST_ID` remain exported as NI value pins for the existing tests; production reads ids from `rules_for` (ledger Task 2).

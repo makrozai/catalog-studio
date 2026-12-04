@@ -1,6 +1,6 @@
 //! Datasheet HTML emitted as the always-present `cenDataSheet` custom attribute.
 //!
-//! Extracted verbatim from `NI/ni_core_master_sales.py` (`datasheet_html`), keeping
+//! Extracted verbatim from `legacy/NI/ni_core_master_sales.py` (`datasheet_html`), keeping
 //! that file's line endings; `datasheet_tests.rs` re-extracts the Python literal and
 //! asserts byte equality, so this constant cannot drift from the reference.
 

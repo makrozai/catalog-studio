@@ -7,7 +7,7 @@ use catalog_domain::{
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Builds the NI sales `<catalog>` document, mirroring
-/// `NI/ni_core_category_sales.py:9-420`.
+/// `legacy/NI/ni_core_category_sales.py:9-420`.
 pub fn build_sales(
     workbook: &Workbook,
     spec: &CountrySpec,
@@ -197,7 +197,7 @@ fn sheet<'a>(
         })
 }
 
-/// The static `categories` table at `NI/ni_core_category_sales.py:37-191`,
+/// The static `categories` table at `legacy/NI/ni_core_category_sales.py:37-191`,
 /// including the ten root refinement definitions in their exact order.
 fn add_static_root_category(root: &mut XmlNode) {
     let mut category = XmlNode::new("category");
@@ -425,7 +425,7 @@ fn add_header(root: &mut XmlNode, rules: &Rules) {
     root.child(header);
 }
 
-/// `filas_validas_de_categorias` at `NI/ni_core_category_sales.py:196-238`:
+/// `filas_validas_de_categorias` at `legacy/NI/ni_core_category_sales.py:196-238`:
 /// a row is valid when its `CATEGORY_CODE` is exactly the chain of parent codes
 /// up to the root followed by its own `NAME`. Returns the branches that only
 /// exist as a `PARENT_CODE` (the deduced ones).
@@ -506,7 +506,7 @@ pub fn build_hierarchy(
     }
 
     // Branches that only appear as a PARENT_CODE hang from root
-    // (`NI/ni_core_category_sales.py:260-264`).
+    // (`legacy/NI/ni_core_category_sales.py:260-264`).
     let mut deduced: BTreeSet<String> = BTreeSet::new();
     let parents: Vec<String> = categories
         .iter()
@@ -524,7 +524,7 @@ pub fn build_hierarchy(
 }
 
 /// Drops whole deduced branches that no product uses
-/// (`NI/ni_core_category_sales.py:268-288`).
+/// (`legacy/NI/ni_core_category_sales.py:268-288`).
 fn prune_unused_deduced_branches(
     hierarchy: &mut HashMap<String, String>,
     product_sets: &[&[ProductRow]],
@@ -621,7 +621,7 @@ fn assign(
     }
 }
 
-/// `categorias_de_producto` at `NI/ni_core_category_sales.py:350-376`: every
+/// `categorias_de_producto` at `legacy/NI/ni_core_category_sales.py:350-376`: every
 /// cell may hold several `/`-separated paths separated by newlines; each leaf
 /// expands to its full chain, and a path that does not exist exactly in the
 /// tree is skipped and reported.

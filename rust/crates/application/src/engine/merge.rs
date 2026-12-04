@@ -2,7 +2,7 @@
 //! generated master and sales catalogs, with the Sheet winning on everything
 //! it generates.
 //!
-//! Master port of `NI/ni_staging_merge.py:111-178` (+ helpers `:83-97`),
+//! Master port of `legacy/NI/ni_staging_merge.py:111-178` (+ helpers `:83-97`),
 //! sales port of `:214-318` (+ helpers `:183-211`, `:104-106`). The
 //! reference is the authority for ordering and for the "generated wins even
 //! if empty" rule.
@@ -175,7 +175,7 @@ pub fn merge_master_decided(
 /// `merged_master` for product membership and brand rules.
 ///
 /// Returns the new tree — inputs stay untouched — plus the sales decision
-/// report. Reference: `NI/ni_staging_merge.py:214-318`. Every change is
+/// report. Reference: `legacy/NI/ni_staging_merge.py:214-318`. Every change is
 /// approved: this is the Stage 4A behavior.
 pub fn merge_sales(
     generated: &XmlNode,
@@ -554,7 +554,7 @@ pub fn merge_sales_decided(
 }
 
 /// Appends a `<category-assignment>` when the pair is new and the category
-/// exists in the union (`agregar`, `NI/ni_staging_merge.py:263-268`). The
+/// exists in the union (`agregar`, `legacy/NI/ni_staging_merge.py:263-268`). The
 /// pair is a change: a rejected one is not appended, not recorded in
 /// `asignaciones`, and therefore never reported.
 /// One category assignment through the journal. The two key sets stay
@@ -599,7 +599,7 @@ fn agregar(
 }
 
 /// A new `<category-assignment>` element, carrying `<primary-flag>` when
-/// primary (`NI/ni_staging_merge.py:207-211`).
+/// primary (`legacy/NI/ni_staging_merge.py:207-211`).
 fn nueva_asignacion(categoria: &str, producto: &str, primaria: bool) -> XmlNode {
     let mut asignacion = XmlNode::new("category-assignment");
     asignacion
@@ -726,7 +726,7 @@ fn push_custom_attribute(
 }
 
 /// The comparable refinement signature of a category: `(type, attribute-id)`
-/// pairs in document order (`NI/ni_staging_merge.py:183-186`).
+/// pairs in document order (`legacy/NI/ni_staging_merge.py:183-186`).
 fn refinements(node: &XmlNode) -> Vec<(Option<String>, Option<String>)> {
     node.children
         .iter()
@@ -747,7 +747,7 @@ fn refinements(node: &XmlNode) -> Vec<(Option<String>, Option<String>)> {
 }
 
 /// `product-id -> normalized brand`; a product without `<brand>` inherits
-/// from its first branded variant (`NI/ni_staging_merge.py:189-204`).
+/// from its first branded variant (`legacy/NI/ni_staging_merge.py:189-204`).
 fn marcas_de_productos(master: &XmlNode) -> BTreeMap<String, String> {
     let productos = by_id(master, "product", "product-id");
     let mut marcas: BTreeMap<String, String> = BTreeMap::new();
@@ -778,7 +778,7 @@ fn marcas_de_productos(master: &XmlNode) -> BTreeMap<String, String> {
     marcas
 }
 
-/// `normalizar_marca` (`NI/ni_staging_merge.py:104-106`): NFKD-fold to
+/// `normalizar_marca` (`legacy/NI/ni_staging_merge.py:104-106`): NFKD-fold to
 /// ASCII, trim, lowercase, whitespace runs become `-`.
 fn normalizar_marca(texto: &str) -> String {
     let folded = strip_to_ascii(texto);
@@ -789,7 +789,7 @@ fn normalizar_marca(texto: &str) -> String {
 /// Copies the baseline's custom attributes the generated product does not
 /// carry — an attribute the Sheet generates wins even when its value is
 /// blank — and whose own value is non-blank. Returns the copied ids in
-/// baseline document order (`NI/ni_staging_merge.py:156-178`). Each copy is
+/// baseline document order (`legacy/NI/ni_staging_merge.py:156-178`). Each copy is
 /// a change: a rejected one is not copied and not reported.
 fn completar_atributos(
     generated_product: &mut XmlNode,
@@ -858,7 +858,7 @@ fn completar_atributos(
 
 /// The comparable value of a `custom-attribute`: `<value>` children joined
 /// with `\n` (each trimmed), otherwise the element's own trimmed text, with
-/// line endings normalized — `NI/ni_staging_merge.py:83-90`.
+/// line endings normalized — `legacy/NI/ni_staging_merge.py:83-90`.
 fn texto_attr(node: &XmlNode) -> String {
     let texts: Vec<&str> = node
         .children
@@ -875,7 +875,7 @@ fn texto_attr(node: &XmlNode) -> String {
 }
 
 /// The `custom-attribute` children of a `custom-attributes` container as
-/// `attribute-id -> texto_attr` (`NI/ni_staging_merge.py:93-97`).
+/// `attribute-id -> texto_attr` (`legacy/NI/ni_staging_merge.py:93-97`).
 fn custom_attrs(node: &XmlNode) -> BTreeMap<String, String> {
     let Some(container) = child_named(node, "custom-attributes") else {
         return BTreeMap::new();
@@ -903,7 +903,7 @@ fn attr_of<'a>(node: &'a XmlNode, key: &str) -> Option<&'a str> {
 
 /// `by_id`'s positional counterpart: the child index of each `element`
 /// carrying `attribute`, in document order with the last duplicate winning —
-/// the Python dict semantics of `NI/ni_staging_merge.py:79-80`. `by_id` only
+/// the Python dict semantics of `legacy/NI/ni_staging_merge.py:79-80`. `by_id` only
 /// lends shared references, but the merge mutates the generated tree in
 /// place, so that side needs indices.
 fn positions_by_id(root: &XmlNode, element: &str, attribute: &str) -> Vec<(String, usize)> {

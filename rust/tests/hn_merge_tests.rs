@@ -755,17 +755,22 @@ fn is_sha256(value: &str) -> bool {
 }
 
 #[test]
-fn the_fixture_manifest_records_the_new_baselines_for_business_review() {
+fn the_fixture_manifest_records_the_approved_baselines() {
     let manifest: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(FIXTURE_MANIFEST).unwrap()).unwrap();
     assert_eq!(manifest["schema"], "fixture-directory-manifest/v1");
     assert_eq!(manifest["country"], "HN");
     assert_eq!(manifest["artifact_kind"], "merge-baseline");
 
-    // The reference block states the approval contract: NEW baselines
-    // produced by the Rust engine, approved rather than preserved.
+    // The reference block records the full approval contract: engine-produced
+    // baselines (never presented as preservation of a legacy implementation),
+    // originally up for business review and approved by the owner on
+    // 2026-12-03 with both observed outcomes accepted.
     let approval = manifest["reference"]["approval"].as_str().unwrap();
-    assert!(approval.contains("NEW baselines"), "{approval}");
+    assert!(
+        approval.contains("APPROVED by the business owner"),
+        "{approval}"
+    );
     assert!(approval.contains("business review"), "{approval}");
     assert!(approval.contains("not preservation"), "{approval}");
 

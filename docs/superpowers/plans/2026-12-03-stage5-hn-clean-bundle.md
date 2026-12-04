@@ -4,14 +4,14 @@
 
 **Goal:** Make HN clean generation produce the approved HN bundle — master, sales, both price books, inventory, and PhonePricingMatrix — matching the captured baselines canonically, with per-run image settings (internal default, optional external mode), while NI output stays byte-identical.
 
-**Architecture:** The country adapter pattern from the design spec (lines 157-167) is completed: one shared `Rules` struct in `catalog-countries` (renamed from `ni_rules`) carries the constants that truly vary per country — catalog IDs, currency, payment term, output prefix, price book/inventory IDs, allocation, and image settings — and the application reads them through `rules_for(country)` instead of importing NI constants directly. Shared XML construction stays where it is; the HN reference (`HN/*.py`, read-only) is the behavioral authority and the captured baselines are the parity truth. Image settings follow the reference's `agregar_ubicacion_imagenes`: `<internal-location base-path="/"/>` by default, `<external-location>` with the same URL in both `http-url` and `https-url` when configured; no network call is ever made by the app or its tests.
+**Architecture:** The country adapter pattern from the design spec (lines 157-167) is completed: one shared `Rules` struct in `catalog-countries` (renamed from `ni_rules`) carries the constants that truly vary per country — catalog IDs, currency, payment term, output prefix, price book/inventory IDs, allocation, and image settings — and the application reads them through `rules_for(country)` instead of importing NI constants directly. Shared XML construction stays where it is; the HN reference (`legacy/HN/*.py`, read-only) is the behavioral authority and the captured baselines are the parity truth. Image settings follow the reference's `agregar_ubicacion_imagenes`: `<internal-location base-path="/"/>` by default, `<external-location>` with the same URL in both `http-url` and `https-url` when configured; no network call is ever made by the app or its tests.
 
 **Tech Stack:** Rust 1.100.1, edition 2024, existing `XmlNode`/`to_xml_string`, `canonicalize`/`compare`/`as_repository_text` (Stage 3 parity pattern), `CalamineReader`, `RunDirectory`. **No new external crates and no Cargo.toml changes.**
 
 **Specs:**
 - `docs/roadmap/2026-12-01-rust-migration-plan.md` Stage 5 (lines 121-142, quoted verbatim below).
 - `docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md` — country adapters lines 157-167, approved decisions lines 341/351/353, testing and acceptance lines 305-326.
-- `HN/` (read-only reference): `hn_core_cabecera_master_sales.py` (config and image function), `hn_core_master_sales.py`, `hn_core_category_sales.py`, `hn_core_pricebook_inventory.py`, `hn_core_phone_pricing.py`, `CONTEXT.md`.
+- `legacy/HN/` (read-only reference): `hn_core_cabecera_master_sales.py` (config and image function), `hn_core_master_sales.py`, `hn_core_category_sales.py`, `hn_core_pricebook_inventory.py`, `hn_core_phone_pricing.py`, `CONTEXT.md`.
 - `docs/audit/2026-12-01-business-rules-and-parity.md` (HN clean row line 177: "Full XML trees, all 5 shared options, prices and stock").
 - `docs/audit/2026-12-01-current-state.md:127-132` (HN module line counts).
 
@@ -19,7 +19,7 @@
 
 ## Global Constraints
 
-- `HN/`, `NI/`, and all fixtures are **read-only**. Test paths from a crate use `/../../../fixtures/...`; from the root package `/../fixtures/...`.
+- `legacy/HN/`, `legacy/NI/`, and all fixtures are **read-only**. Test paths from a crate use `/../../../fixtures/...`; from the root package `/../fixtures/...`.
 - **NI must not move.** Every NI suite stays green unchanged: `ni_master_parity_tests`, `ni_sales_parity_tests`, `clean_parity_tests`, `ni_pricebook_tests`, `ni_inventory_tests`, `ni_artifact_tests`, `merge_*`, `rows_tests`, `structure_tests`. Any constant extraction keeps NI's values byte-identical.
 - **Parity is decided by `canonicalize`/`compare` with `as_repository_text` on both sides** (the `ni_master_parity_tests.rs:22-24` pattern). Byte comparisons are reserved for our own repeated runs.
 - **No network, ever.** The app and its tests perform no HTTP calls; image-verification settings are configuration only, and any check that would need the network is explicitly marked unavailable rather than attempted (roadmap 5E).
@@ -27,7 +27,7 @@
 - The run manifest records the real country (`Hn`) and the real input paths; no value is invented.
 - **No `HashMap` iteration may determine output order** (document order, `BTreeMap`, or explicit sorts only).
 - Application stays free of `std::fs`/`quick-xml` (ports only); file I/O lives in infrastructure.
-- Fix the reference's behavior, not the test: where the HN reference and a Rust test disagree, the reference (`HN/*.py`) and the captured baseline decide, and the ruling goes to the SDD ledger.
+- Fix the reference's behavior, not the test: where the HN reference and a Rust test disagree, the reference (`legacy/HN/*.py`) and the captured baseline decide, and the ruling goes to the SDD ledger.
 - Gates at every task boundary: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace`; `cargo build --release` at Task 9.
 - Windows builds go through `.superpowers/sdd/2026-12-03-stage5-hn-clean-bundle/cargo.cmd`. **Task 1 first creates that directory by copying `cargo.cmd` and `quality.cmd` from `.superpowers/sdd/2026-12-04-stage4a-merge-engine/`** (the 4B workspace was deleted at its close).
 - Rust edition 2024: `gen` is reserved — never use it as an identifier.
@@ -36,7 +36,7 @@
 ## Review Focus
 
 1. **Parameterizing constants is the classic way to move NI.** Every hardcoded value the extraction touches (`NI-cargaX`, `NIO_list_price`/`NIO_sale_price`, `NI_ecomm_inventory`, `NI_master_catalog`, `image_base_path`) is currently proven by NI parity; Task 1 and Task 2 keep every NI suite green as the differential check, and `rows_tests.rs:74` (`image_base_path == "/"`) is the canary.
-2. **The HN header is external, NI's is internal.** `fixtures/hn/current-generated/HN-cargaX-master.xml:5` uses `<external-location>` with the same URL in `http-url` and `https-url` (the reference's `agregar_ubicacion_imagenes`, `HN/hn_core_cabecera_master_sales.py:78-86`), while `NI-cargaX-master.xml:5` uses `<internal-location base-path="/"/>`. A generator that still emits internal for HN fails master parity immediately; Task 2 pins both modes, Task 4 pins the HN block.
+2. **The HN header is external, NI's is internal.** `fixtures/hn/current-generated/HN-cargaX-master.xml:5` uses `<external-location>` with the same URL in `http-url` and `https-url` (the reference's `agregar_ubicacion_imagenes`, `legacy/HN/hn_core_cabecera_master_sales.py:78-86`), while `NI-cargaX-master.xml:5` uses `<internal-location base-path="/"/>`. A generator that still emits internal for HN fails master parity immediately; Task 2 pins both modes, Task 4 pins the HN block.
 3. **The reference's image verification is network-bound and its cache is gitignored** (`IMAGE_CHECK_BASE_URL`, `HN-imagenes-cache.json` — `hn_core_cabecera_master_sales.py:19-21`). If the captured baseline's image groups depend on that verification, offline Rust cannot re-derive them: the baseline is the truth, and any rule needed to reproduce it is read from `hn_core_master_sales.py` at execution and ledgered (5E: network checks marked unavailable, never attempted).
 4. **Tab discovery must be name-based.** HN's four data tabs sit after three working tabs at fallback positions 3-6 (`hn_core_cabecera_master_sales.py:70-75`); the positions are the reference's rename fallback, not an address. Inspection must find the tabs by name and Task 3 proves it on the real workbook.
 5. **Price selection and omitted SKUs are HN's rules, not NI's.** 5B's gate names them explicitly; the price book logic must mirror `hn_core_pricebook_inventory.py` (106 lines) — which SKUs are omitted, list vs sale selection — not NI's assumptions.
@@ -109,11 +109,11 @@ pub struct Rules {
 }
 
 pub static NI_RULES: Rules = Rules { /* the exact current ni_rules values plus the current hardcoded names */ };
-pub static HN_RULES: Rules = Rules { /* from HN/hn_core_cabecera_master_sales.py:2-41, see below */ };
+pub static HN_RULES: Rules = Rules { /* from legacy/HN/hn_core_cabecera_master_sales.py:2-41, see below */ };
 pub fn rules_for(country: Country) -> &'static Rules;
 ```
 
-HN values (all quoted from `HN/hn_core_cabecera_master_sales.py`):
+HN values (all quoted from `legacy/HN/hn_core_cabecera_master_sales.py`):
 
 | Field | Value | Source |
 | --- | --- | --- |
@@ -281,7 +281,7 @@ Expected: FAIL — the test file does not exist yet (or the spec rejects the wor
 
 - [ ] **Step 3: Implement the test; adjust `hn.rs` only if the workbook demands it**
 
-If inspection fails, diagnose against `HN/hn_core_cabecera_master_sales.py:70-75` (tab names and fallback positions) and the audit's "Tab **name** is the identifier" rule (`docs/audit/2026-12-01-business-rules-and-parity.md:9-15`) before touching the spec. Any spec change gets a ledger ruling.
+If inspection fails, diagnose against `legacy/HN/hn_core_cabecera_master_sales.py:70-75` (tab names and fallback positions) and the audit's "Tab **name** is the identifier" rule (`docs/audit/2026-12-01-business-rules-and-parity.md:9-15`) before touching the spec. Any spec change gets a ledger ruling.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -336,7 +336,7 @@ Expected: FAIL — either the file does not exist, or (more likely once written)
 
 - [ ] **Step 3: Close the parity gaps the diff reveals**
 
-Work the differences in the order the reference explains them: header/image settings (Task 2's emission), then catalog IDs and payment term, then the five shared options, then OFFER_PRICE handling (`PRECIO_FIJO_OPCION = None` → the sheet's value), then any HN-specific transforms (tab-derived fields, catalogs, staging images per `HN/CONTEXT.md:24-33`). Every rule change cites the reference line in a code comment, as the NI ports do. Never edit the baseline or the source fixture.
+Work the differences in the order the reference explains them: header/image settings (Task 2's emission), then catalog IDs and payment term, then the five shared options, then OFFER_PRICE handling (`PRECIO_FIJO_OPCION = None` → the sheet's value), then any HN-specific transforms (tab-derived fields, catalogs, staging images per `legacy/HN/CONTEXT.md:24-33`). Every rule change cites the reference line in a code comment, as the NI ports do. Never edit the baseline or the source fixture.
 
 The 5A gate's "five shared options" are these, verbatim from `hn_core_master_sales.py:1058-1084` (the emission loop follows at `:1086-1088`; the NI twin dict is `core_master_sales.py:1058-1084` with the PRLN price 60.00 instead of 10.00):
 
@@ -422,7 +422,7 @@ git commit -m "feat(rust): match the approved HN sales baseline canonically"
 - Test: `rust/tests/hn_pricebook_tests.rs`
 
 **Interfaces:**
-- Consumes: `rules_for(Country::Hn)` price book IDs, `HN/hn_core_pricebook_inventory.py` (106 lines — the whole reference), baselines `HN-cargaX-pricebook-HNL_list_price.xml` and `HN-cargaX-pricebook-HNL_sale_price.xml`.
+- Consumes: `rules_for(Country::Hn)` price book IDs, `legacy/HN/hn_core_pricebook_inventory.py` (106 lines — the whole reference), baselines `HN-cargaX-pricebook-HNL_list_price.xml` and `HN-cargaX-pricebook-HNL_sale_price.xml`.
 - Produces: canonical equality for **both** books, with explicit assertions for price selection (which price column wins) and omitted SKUs (which products are absent from the books).
 
 - [ ] **Step 1: Write the failing tests**
@@ -524,7 +524,7 @@ git commit -m "feat(rust): match the approved HN inventory baseline"
 - Test: `rust/tests/hn_phonepricingmatrix_tests.rs`
 
 **Interfaces:**
-- Consumes: `HN/hn_core_phone_pricing.py` (93 lines, with the Vlocity/provisional warning at `:1-9`), baseline `HN-cargaX-phonepricingmatrix.xml` (5,665 B, `artifact_kind: custom-object`).
+- Consumes: `legacy/HN/hn_core_phone_pricing.py` (93 lines, with the Vlocity/provisional warning at `:1-9`), baseline `HN-cargaX-phonepricingmatrix.xml` (5,665 B, `artifact_kind: custom-object`).
 - Produces: a `hn` module (e.g. `rust/crates/application/src/ni/phone_pricing.rs` — **ruling:** keep it beside the shared engine; the artifact is HN-only today, and a `hn/` module directory is not warranted for one file) generating the custom-object XML; canonical parity against the baseline; and the provisional-source marking the gate requires: Sheet-generated objects are labeled provisional in the output/manifest such that no official-price claim is made (the reference: "Vlocity sigue siendo la fuente oficial; los importes NO son los oficiales").
 
 - [ ] **Step 1: Write the failing tests**

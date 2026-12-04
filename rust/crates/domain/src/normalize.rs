@@ -2,7 +2,7 @@ use crate::CellValue;
 use unicode_normalization::UnicodeNormalization;
 
 /// The eleven columns pandas fills with the literal `vacio` when the cell is
-/// missing. Copied from `NI/ni_core_cabecera_master_sales.py:184-194`.
+/// missing. Copied from `legacy/NI/ni_core_cabecera_master_sales.py:184-194`.
 pub const FILL_COLUMNS: [&str; 11] = [
     "DEF_COLOR",
     "DEF_CAPACIDAD",
@@ -18,7 +18,7 @@ pub const FILL_COLUMNS: [&str; 11] = [
 ];
 
 /// The five columns that get `\n -> -` and NFKD/ASCII stripping, from
-/// `NI/ni_core_cabecera_master_sales.py:196-206`.
+/// `legacy/NI/ni_core_cabecera_master_sales.py:196-206`.
 const TEXT_COLUMNS: [&str; 5] = [
     "NAME",
     "DESCRIPTION",
@@ -35,7 +35,7 @@ const PANDAS_NA: [&str; 19] = [
     "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a", "nan", "null",
 ];
 
-/// Mirrors `es_vacio` in `NI/ni_core_master_sales.py:21-25`: strip, lowercase,
+/// Mirrors `es_vacio` in `legacy/NI/ni_core_master_sales.py:21-25`: strip, lowercase,
 /// then compare against `{"", "vacio", "nan"}`.
 pub fn is_empty(value: &str) -> bool {
     let normalized = value.trim().to_lowercase();
@@ -92,7 +92,7 @@ fn is_pandas_na(raw: &str) -> bool {
 /// `normalize('NFKD')` followed by `encode('ascii', errors='ignore')`.
 ///
 /// Public because the NI sales merge reuses it for `normalizar_marca`
-/// (`NI/ni_staging_merge.py:104-106`) instead of depending on
+/// (`legacy/NI/ni_staging_merge.py:104-106`) instead of depending on
 /// `unicode-normalization` a second time.
 pub fn strip_to_ascii(value: &str) -> String {
     value

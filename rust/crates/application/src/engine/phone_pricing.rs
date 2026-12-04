@@ -1,5 +1,5 @@
 //! HN's PhonePricingMatrix (Stage 5 Task 8): the custom objects
-//! `HN/hn_core_phone_pricing.py` builds from the Sheet while Vlocity has no
+//! `legacy/HN/hn_core_phone_pricing.py` builds from the Sheet while Vlocity has no
 //! HN SKUs yet. The reference states the amounts are NOT the official prices
 //! (`:1-9`), so every generated object ships with [`PROVISIONAL_MARKER`] and
 //! the clean bundle records the same marking in its manifest note.
@@ -17,7 +17,7 @@ const TIPO_FLUJO: &str = "PCELN";
 /// and the sheet amounts are not the official ones; the comment is dropped by
 /// canonicalization (`xml_canonical.rs:95`), so parity is unaffected while
 /// the delivered file marks each object.
-pub const PROVISIONAL_MARKER: &str = "<!-- PROVISIONAL: sheet-generated price; Vlocity remains the official source (HN/hn_core_phone_pricing.py:1-9) -->";
+pub const PROVISIONAL_MARKER: &str = "<!-- PROVISIONAL: sheet-generated price; Vlocity remains the official source (legacy/HN/hn_core_phone_pricing.py:1-9) -->";
 
 /// Builds the `<custom-objects>` document for these rules' payment term.
 ///

@@ -1,10 +1,10 @@
 //! Country generation rules: the constants that truly vary per country,
 //! plus the shared attribute-prefix tables (byte-identical for NI and HN —
-//! `HN/hn_core_cabecera_master_sales.py:43-51` mirrors
-//! `NI/ni_core_cabecera_master_sales.py:35-43`).
+//! `legacy/HN/hn_core_cabecera_master_sales.py:43-51` mirrors
+//! `legacy/NI/ni_core_cabecera_master_sales.py:35-43`).
 //!
 //! This module replaces `ni_rules`: the values move, NI keeps every one of
-//! them, and HN gains its own set from `HN/hn_core_cabecera_master_sales.py`
+//! them, and HN gains its own set from `legacy/HN/hn_core_cabecera_master_sales.py`
 //! (constants at `:2-51`, shared-option prices at
 //! `hn_core_master_sales.py:1058-1084`).
 
@@ -45,7 +45,7 @@ pub struct Rules {
     /// File-name suffix after `{output_prefix}-` for the PhonePricingMatrix
     /// artifact; `None` = the country never emits it. NI's matrix comes from
     /// the Vlocity job, so only HN builds it from the Sheet
-    /// (`HN/hn_core_phone_pricing.py:6-9`).
+    /// (`legacy/HN/hn_core_phone_pricing.py:6-9`).
     pub phone_pricing: Option<&'static str>,
     pub image_base_path: &'static str,
     /// `Some(url)` emits `<external-location>` with the url in both
@@ -56,8 +56,8 @@ pub struct Rules {
     pub image_check_url: Option<&'static str>,
 }
 
-/// NI's values, copied from `NI/ni_core_cabecera_master_sales.py:4-30` and
-/// the shared-option block at `NI/ni_core_master_sales.py:1058-1084`.
+/// NI's values, copied from `legacy/NI/ni_core_cabecera_master_sales.py:4-30` and
+/// the shared-option block at `legacy/NI/ni_core_master_sales.py:1058-1084`.
 pub static NI_RULES: Rules = Rules {
     currency: "NIO",
     master_catalog: "NI_master_catalog",
@@ -82,7 +82,7 @@ pub static NI_RULES: Rules = Rules {
     image_check_url: None,
 };
 
-/// HN's values, copied from `HN/hn_core_cabecera_master_sales.py:2-41`.
+/// HN's values, copied from `legacy/HN/hn_core_cabecera_master_sales.py:2-41`.
 /// The external url is the staging CDN the captured baseline uses
 /// (`HN-cargaX-master.xml:5-8`); the check url is carried but never called.
 pub static HN_RULES: Rules = Rules {
@@ -124,7 +124,7 @@ pub fn rules_for(country: Country) -> &'static Rules {
 
 /// The `<image-settings>` location child for these rules: external when the
 /// country configured a url (the reference's `agregar_ubicacion_imagenes`,
-/// `HN/hn_core_cabecera_master_sales.py:78-86` — the same url goes into both
+/// `legacy/HN/hn_core_cabecera_master_sales.py:78-86` — the same url goes into both
 /// `http-url` and `https-url`), internal otherwise.
 pub fn image_location(rules: &Rules) -> XmlNode {
     match rules.image_external_url {
@@ -176,8 +176,8 @@ pub fn bundle_names(rules: &Rules) -> BundleNames {
 }
 
 /// Prefix groups in emission order, copied from
-/// `NI/ni_core_cabecera_master_sales.py:35-43` (identical in
-/// `HN/hn_core_cabecera_master_sales.py:43-51`). Each group is an independent
+/// `legacy/NI/ni_core_cabecera_master_sales.py:35-43` (identical in
+/// `legacy/HN/hn_core_cabecera_master_sales.py:43-51`). Each group is an independent
 /// pass over the worksheet columns, exactly like the five loops in
 /// `add_custom_attributes`.
 pub const ATTR_PREFIXES: [&str; 14] = [
@@ -202,11 +202,11 @@ pub const DESCRIPCION_PREFIXES: [&str; 1] = ["descripcion_"];
 pub const PLAN_PREFIXES: [&str; 1] = ["plan_"];
 pub const HOGAR_PREFIXES: [&str; 1] = ["hogar_"];
 
-/// `skip_attrs` from `NI/ni_core_master_sales.py:638` (identical in
-/// `HN/hn_core_master_sales.py:638`).
+/// `skip_attrs` from `legacy/NI/ni_core_master_sales.py:638` (identical in
+/// `legacy/HN/hn_core_master_sales.py:638`).
 pub const SKIP_ATTRIBUTES: [&str; 3] = ["category_code", "attr_conf_esim", "attr_conf_tipo_sim"];
 
-/// `ATRIBUTOS_LISTA` from `NI/ni_core_master_sales.py:13-19`: emitted as one
+/// `ATRIBUTOS_LISTA` from `legacy/NI/ni_core_master_sales.py:13-19`: emitted as one
 /// `<value>` child per bullet/newline item. HN declares the same ids as a
 /// dict (`hn_core_master_sales.py:13`); membership is what both loops use,
 /// and Task 4's canonical parity confirms the content matches.

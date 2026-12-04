@@ -92,7 +92,7 @@ Test breakdown: 3 unit (`platform`, shell assets), 4 `catalog_tests`, 4 `generat
 | Dark `#250d3a` background, approved text/action colors | PASS | all screenshots |
 | Logo, Outfit headings, Work Sans body, JetBrains Mono IDs from bundled assets | PASS | all screenshots |
 | AboutSlint opens from the top-level control | PASS | `SPIKE-ABOUT.png` |
-| NI/GT/HN selection and `.xlsx` picker work; cancel does not advance state | PASS | `SPIKE-GENERATE-CANCELLED.png` + §3.3 |
+| legacy/NI/GT/HN selection and `.xlsx` picker work; cancel does not advance state | PASS | `SPIKE-GENERATE-CANCELLED.png` + §3.3 |
 | Validation summary shows cancel / generate-anyway actions | **PARTIAL** — UI states exist, but counts are synthetic; real parsing is Stage 2 | `src/generate.rs`, `ui/generate.slint` |
 | 2,000-row catalog scrolls responsively; detail/search work | PASS | `SPIKE-CATALOG.png`, `SPIKE-CATALOG-SEARCH.png` |
 | Merge counters and overrides behave as tested | PASS | `merge_tests.rs` (5 tests) + `SPIKE-MERGE.png` |

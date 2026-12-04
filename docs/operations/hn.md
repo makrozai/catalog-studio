@@ -37,7 +37,7 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
 ## Generate flow (clean, no staging)
 
 Legacy commands (run from an output folder; XMLs land in the current
-directory) are in `HN/CONTEXT.md:9-14`. In the app: pick country **HN**,
+directory) are in `legacy/HN/CONTEXT.md:9-14`. In the app: pick country **HN**,
 select the workbook, optionally pick the image cache, inspect, generate
 (`rust/ui/generate.slint:6-27`).
 
@@ -91,12 +91,12 @@ another catalog of the instance and are **not** updated — normal), sales
 29 categories / 297 assignments, 104 prices per price book, 104 inventory
 records, 51 phone-pricing objects.
 
-Import caveats from the LEEME (`:33-38`): MERGE does not delete previous
+Import caveats from the LEEME (`salida_hn/carga-2026-12-04/LEEME.txt:33-38`): MERGE does not delete previous
 assignments — phones that moved PREPAGO → POSPAGO can remain in the site's
 prepago category until those assignments are removed — and `I.7033.344` keeps
 showing old assignments/attributes until its catalog-ownership conflict is
-resolved. The catalog-ownership product list is in `HN/CONTEXT.md:65-69`.
-Deleting catalog content is a separate operation: `HN/CONTEXT.md:82-83` records
+resolved. The catalog-ownership product list is in `legacy/HN/CONTEXT.md:65-69`.
+Deleting catalog content is a separate operation: `legacy/HN/CONTEXT.md:82-83` records
 `HN-cargaX-master-ELIMINAR.xml` with DELETE mode for products Replace does not
 remove.
 
@@ -134,19 +134,14 @@ Purpose: emit the categories/assignments present in an old SFCC storefront
 export but absent from the current sales document.
 
 - Reference command (`fixtures/hn/deletion/manifest.json:7-10`):
-  `python HN/hn_eliminar_sales.py <old_export> <current_sales> <prefix>` →
-  `<prefix>-sales-ELIMINAR.xml` (`HN/hn_eliminar_sales.py:4-8`).
+  `python legacy/HN/hn_eliminar_sales.py <old_export> <current_sales> <prefix>` →
+  `<prefix>-sales-ELIMINAR.xml` (`legacy/HN/hn_eliminar_sales.py:4-8`).
 - Captured baseline run: 361 assignments and 359 categories to delete, output
   `HN-cargaX-sales-ELIMINAR.xml` with input hashes recorded in
   `fixtures/hn/deletion/manifest.json`.
-- **Dependency guard:** refuses with an error and no output when a current
-  category hangs from a doomed one (`HN/hn_eliminar_sales.py:48-50`;
-  Rust port `rust/crates/application/src/engine/deletion.rs:166-189`).
-- **Ordering:** children before parents (descending depth then id), categories
-  before assignments per the XSD (`HN/hn_eliminar_sales.py:54-59`;
-  `rust/crates/application/src/engine/deletion.rs:191-227`).
-- Import mode: **DELETE** in `Catalogs > Import`
-  (`HN/hn_eliminar_sales.py:9`).
+- The shared rules - dependency guard, ordering, XSD order, and the DELETE
+  import mode - live in [sales-deletion.md](sales-deletion.md) with their
+  citations.
 - In the app, the Deletion view runs the same engine as a **preview** —
   counts plus the output file name, no file written
   (`rust/src/lib.rs:1092-1151`); parity against the captured baseline is
@@ -155,7 +150,7 @@ export but absent from the current sales document.
 ## Optional image cache
 
 HN development runs reference images on the external staging CDN and verify
-which files exist (`HN/CONTEXT.md:43-47`). The cache records verified
+which files exist (`legacy/HN/CONTEXT.md:43-47`). The cache records verified
 per-color image groups:
 
 - **App:** pick a cache file in the Generate view (`rust/ui/generate.slint:24`).
@@ -166,10 +161,10 @@ per-color image groups:
   `docs/audit/2026-12-03-stage5-hn-clean-bundle-verification.md:136`).
   `fixtures/hn/HN-imagenes-cache.json` is the promoted baseline cache.
 - **Legacy Python:** cache file `HN-imagenes-cache.json`; delete it to force
-  re-verification (`HN/CONTEXT.md:43-45`).
+  re-verification (`legacy/HN/CONTEXT.md:43-45`).
 - For staging/production the guide sets `IMAGE_EXTERNAL_BASE_URL = None`,
   emitting `<internal-location base-path="/"/>`
-  (`HN/CONTEXT.md:47`).
+  (`legacy/HN/CONTEXT.md:47`).
 
 ## Known data caveats
 
@@ -190,17 +185,14 @@ Other standing caveats:
 
 - **PhonePricingMatrix is provisional** — sheet-generated objects are marked
   provisional; Vlocity remains the official source and `FINAL_PLAN_PRICE` is
-  an assumption to validate with integration (`HN/CONTEXT.md:56-63`,
+  an assumption to validate with integration (`legacy/HN/CONTEXT.md:56-63`,
   `docs/audit/2026-12-03-stage5-hn-clean-bundle-verification.md:15`).
 - **Catalog-ownership products** (`I.7033.221`, `I02.7033.221`,
   `I.7033.344`, `I02.7033.345`, `I.0748.025`, `I22.0748.025`,
   `I02.2965.606`, …) are not updated by master import
-  (`HN/CONTEXT.md:65-69`, `salida_hn/carga-2026-12-04/LEEME.txt:17-19`).
-- **25 duplicate equipment rows** are discarded (first kept) with warnings;
-  sheet data, not defects of the generator
-  (`docs/audit/2026-12-01-baseline-verification.md:64`).
+  (`legacy/HN/CONTEXT.md:65-69`, `salida_hn/carga-2026-12-04/LEEME.txt:17-19`).
 - **Inventory allocation** is a fixed 1000 per priced SKU in HN (the sheet
-  column is ignored) — `HN/hn_core_pricebook_inventory.py:93-95`, pinned as
+  column is ignored) — `legacy/HN/hn_core_pricebook_inventory.py:93-95`, pinned as
   `inventory_allocation = Some("1000")` in
   `docs/audit/2026-12-03-stage5-hn-clean-bundle-verification.md:56`.
 - **PRLN shared option** is 10.00 HNL (`docs/audit/2026-12-01-baseline-verification.md:52`).

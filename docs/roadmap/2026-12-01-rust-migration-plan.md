@@ -164,15 +164,15 @@ Every stage produces a small reviewable work unit with its tests and documentati
 ### Work
 
 - Reuse the common merge traversal/review engine.
-- Configure HN/GT merge policies and artifact coverage explicitly.
+- Configure legacy/HN/GT merge policies and artifact coverage explicitly.
 - Create expected approve-all and manual-decision baselines with business review.
-- Apply the common sales-deletion engine to NI/GT after HN proves its baseline; require per-country old/current sales fixtures and dependency checks.
+- Apply the common sales-deletion engine to legacy/NI/GT after HN proves its baseline; require per-country old/current sales fixtures and dependency checks.
 - Re-run every NI parity test to prevent shared-engine regressions.
 
 ### Exit gate
 
-- HN/GT clean outputs remain unchanged.
-- HN/GT merge previews and final decisions are traceable.
+- legacy/HN/GT clean outputs remain unchanged.
+- legacy/HN/GT merge previews and final decisions are traceable.
 - Sales-deletion XML matches expected per-country fixtures, including guards and ordering; no BM deletion/import or master-product deletion occurs.
 - New merge baselines are approved rather than presented as preservation of a pre-existing merge implementation.
 - All NI merge parity tests remain green.

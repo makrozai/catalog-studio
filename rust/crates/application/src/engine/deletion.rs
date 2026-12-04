@@ -1,5 +1,5 @@
 //! Common sales-deletion engine (S1 + S2): the port of
-//! `HN/hn_eliminar_sales.py:18-66`.
+//! `legacy/HN/hn_eliminar_sales.py:18-66`.
 //!
 //! Input is any pair of catalog documents — an old storefront export and
 //! the current sales XML. Output is a `<catalog>` carrying the old

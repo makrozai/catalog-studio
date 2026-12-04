@@ -13,7 +13,7 @@ pub enum AttributeValue {
 /// Collects every custom attribute for a row in the reference's emission
 /// order: five independent passes over the worksheet columns
 /// (`ATTR`, `CEN`, `DESCRIPCION`, `PLAN`, `HOGAR`) from
-/// `NI/ni_core_master_sales.py:633-761`.
+/// `legacy/NI/ni_core_master_sales.py:633-761`.
 ///
 /// The trailing `cenDataSheet` attribute is appended by the master builder,
 /// not here, because it does not come from a column.
@@ -110,7 +110,7 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
     attributes
 }
 
-/// Code maps from `NI/ni_core_master_sales.py:655-685`. Values reaching this
+/// Code maps from `legacy/NI/ni_core_master_sales.py:655-685`. Values reaching this
 /// point are already trimmed for the three mapped ids.
 fn map_attr_value(id: &str, value: &str) -> String {
     match id {
@@ -139,14 +139,14 @@ fn map_attr_value(id: &str, value: &str) -> String {
     }
 }
 
-/// `convert_boolean_support` at `NI/ni_core_master_sales.py:347`: only the
+/// `convert_boolean_support` at `legacy/NI/ni_core_master_sales.py:347`: only the
 /// literal `yes` (any case, trimmed) becomes `true`; everything else is false.
 fn is_yes(value: &str) -> bool {
     value.trim().eq_ignore_ascii_case("yes")
 }
 
 /// Splits a list attribute the way `convert_values_custom_attribute` does at
-/// `NI/ni_core_master_sales.py:302`: a `-` or `•` starts a new item when it is
+/// `legacy/NI/ni_core_master_sales.py:302`: a `-` or `•` starts a new item when it is
 /// at the start of the value, right after a newline, or after any whitespace —
 /// so `Wi-Fi` and `Octa-Core` stay whole while `a - b` splits.
 fn split_list(value: &str) -> Vec<String> {

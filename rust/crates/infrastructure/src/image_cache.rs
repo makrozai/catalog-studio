@@ -1,5 +1,5 @@
 //! The image-verification cache: the flat `{"path": bool}` JSON the
-//! reference generator writes (`HN/hn_core_cabecera_master_sales.py:21`).
+//! reference generator writes (`legacy/HN/hn_core_cabecera_master_sales.py:21`).
 //! File I/O lives in this layer; the application receives the parsed map
 //! through `ImageExistence::from_cache`.
 

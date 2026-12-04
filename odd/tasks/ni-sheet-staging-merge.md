@@ -1,7 +1,7 @@
 # NI: generar XML desde el Sheet nuevo y preservar cambios de staging
 
 Port de la generacion de NI al nivel de HN, leyendo el Sheet `1rWHw_0w1R182zzNgyis7ygY5xsGX9bwT1k-mLjALceY`,
-y un paso automatico que fusiona en los XML generados las configuraciones de staging (`backup-ni/`).
+y un paso automatico que fusiona en los XML generados las configuraciones de staging (`legacy/backup-ni/`).
 
 ## Specs
 
@@ -17,9 +17,9 @@ y un paso automatico que fusiona en los XML generados las configuraciones de sta
 ## Tasks
 
 - T1 [S1,S2,S3,S7] Portar scripts HN a NI (cabecera, master, category) con constantes NI y CATEGORY_CODE derivado. Route: inline. Commit: c25a3f7 (slice 1, ~518 lineas: port HN mayormente copiado). Evidencia: 174 productos, 24 categorias, 331 asignaciones; 3 productos sin categoria valida (I02.9622.368, I02.9622.654, I14.7413.045).
-- T2 [S4,S5,S6] Modulo `NI/ni_staging_merge.py` + tests unitarios con fixtures. Route: inline (test-first). Commit: 0abc0a7 (slice 2, ~650 lineas; 17 tests OK).
+- T2 [S4,S5,S6] Modulo `legacy/NI/ni_staging_merge.py` + tests unitarios con fixtures. Route: inline (test-first). Commit: 0abc0a7 (slice 2, ~650 lineas; 17 tests OK).
 - T2b [S4 (L4)] Preservar custom attributes solo-staging en productos comunes + test. Route: gentle-ai-worker (context backstop). Commit: 91813bf (con T3; 27 tests OK).
-- T3 [S8] Runner `NI/ni_generar.py` (genera, fusiona, reporta diff vs staging) + docs NI/CONTEXT.md. Route: gentle-ai-worker (junto con T2b). Commit: 91813bf.
+- T3 [S8] Runner `legacy/NI/ni_generar.py` (genera, fusiona, reporta diff vs staging) + docs legacy/NI/CONTEXT.md. Route: gentle-ai-worker (junto con T2b). Commit: 91813bf.
 - T4 [S1-S8] Generar con el Sheet real, comparar contra backup-ni, verificacion independiente. Route: gentle-ai-verify. Commit: n/a (sin cambios). Evidencia: PASS S1-S8; salida real en salida_ni/2026-11-27 (exit 0).
 
 ## Log

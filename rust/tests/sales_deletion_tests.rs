@@ -1,5 +1,5 @@
 //! Sales-deletion engine (S1 + S2): the common port of
-//! `HN/hn_eliminar_sales.py:18-66`.
+//! `legacy/HN/hn_eliminar_sales.py:18-66`.
 //!
 //! HN is reference-proven against the captured baseline in
 //! `fixtures/hn/deletion/`. NI has no legacy deletion script, so its
@@ -288,7 +288,7 @@ fn depth_of(start: &str, categories: &HashMap<String, Option<String>>) -> usize 
 
 #[test]
 fn ni_deletion_matches_independent_set_differences_and_ordering() {
-    // No legacy NI deletion script exists (`NI/` has no `*eliminar*`), so
+    // No legacy NI deletion script exists (`legacy/NI/` has no `*eliminar*`), so
     // NI's expectations are derived here from the two inputs by hand:
     // this test is engine-proven, not reference-proven.
     let old = read_catalog(NI_OLD_EXPORT);

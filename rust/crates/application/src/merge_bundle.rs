@@ -2,7 +2,7 @@
 //! [`XmlReader`] port, run the master and sales merges, and assemble the
 //! importable bundle, the typed decision report, and the manifest.
 //!
-//! The call order mirrors `NI/ni_staging_merge.py:330-340` (`merge_files`):
+//! The call order mirrors `legacy/NI/ni_staging_merge.py:330-340` (`merge_files`):
 //! master first, then sales against the **already-merged** master. No file
 //! writing happens here — emission is Task 6.
 
@@ -184,7 +184,7 @@ fn merge_country(
 
 /// Reads the four (or ten) inputs through the port and runs the four merges
 /// against one journal — the shared path of preview, approve-all, and manual.
-/// The call order mirrors `NI/ni_staging_merge.py:330-340` (`merge_files`):
+/// The call order mirrors `legacy/NI/ni_staging_merge.py:330-340` (`merge_files`):
 /// master first, then sales against the **already-merged** master.
 fn run_merges(
     reader: &dyn XmlReader,

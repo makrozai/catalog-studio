@@ -433,7 +433,7 @@ Confirm and record:
 - dark `#250d3a` background and approved text/action colors
 - logo, Outfit headings, Work Sans body, JetBrains Mono IDs render from bundled assets
 - AboutSlint opens from the top-level menu
-- NI/GT/HN selection and `.xlsx` picker work; cancel does not advance state
+- legacy/NI/GT/HN selection and `.xlsx` picker work; cancel does not advance state
 - validation summary shows cancel/generate-anyway actions
 - 2,000-row catalog scrolls responsively and detail/search work
 - merge counters and overrides behave as tested

@@ -1,4 +1,4 @@
-//! Master-merge tests mirroring `NI/tests/test_ni_staging_merge.py`
+//! Master-merge tests mirroring `legacy/NI/tests/test_ni_staging_merge.py`
 //! (`MergeMasterTest` `:183-284`, `MergeMasterStagingAttributesTest` `:286-333`).
 
 use catalog_application::engine::merge::{merge_master, merge_master_decided};

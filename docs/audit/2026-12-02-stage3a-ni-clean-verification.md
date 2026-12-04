@@ -71,17 +71,17 @@ All through `.superpowers/sdd/2026-12-02-stage3a-ni-clean-catalog/cargo.cmd`, wh
 
 | Behaviour | Reference | Evidence |
 | --- | --- | --- |
-| Cell cleaning order (pandas NA → `fillna('vacio')` → `\n`→`-` → NFKD/ASCII) | `NI/ni_core_cabecera_master_sales.py:184-206` | 10 normalization tests |
+| Cell cleaning order (pandas NA → `fillna('vacio')` → `\n`→`-` → NFKD/ASCII) | `legacy/NI/ni_core_cabecera_master_sales.py:184-206` | 10 normalization tests |
 | pandas default `na_values` (three `N/A` cells in the NI fixture) | `pd.read_csv(dtype=str)` at `:120` | `pandas_na_literals_are_treated_as_missing_before_anything_else` |
 | Duplicate `ITEM_CODE` keeps first, sorted warning list | `:123-129` | `rows_tests` |
 | Category path derivation | `:132-152` | `rows_tests` |
-| Custom attributes: five prefix groups, **prefix-outer/column-inner** | `NI/ni_core_master_sales.py:633-761` | 8 attribute tests + baseline parity |
+| Custom attributes: five prefix groups, **prefix-outer/column-inner** | `legacy/NI/ni_core_master_sales.py:633-761` | 8 attribute tests + baseline parity |
 | List splitting requires a bullet; bare newlines do not split | `:302` | `a_bare_newline_does_not_split_a_list_item` |
 | Always-present `cenDataSheet` HTML | `:351-631` | `embedded_datasheet_matches_the_python_reference` |
 | Prices: `formatear_precio`, `666.00` override, `PAYMENT_TERM == '18'` | `:34-46`, `:763-832` | 9 option tests |
 | Shared options (5 groups, PRLN 60.00) | `:1058-1084` | `shared_options_match_the_approved_groups_codes_and_prices` |
 | Parents then children, images only on parents | `:963-1052` | master parity |
-| Sales: two-phase category validation, deduced-branch pruning, five assignment passes | `NI/ni_core_category_sales.py:196-412` | 7 category tests + sales parity |
+| Sales: two-phase category validation, deduced-branch pruning, five assignment passes | `legacy/NI/ni_core_category_sales.py:196-412` | 7 category tests + sales parity |
 
 ## Open items carried to the next stage
 

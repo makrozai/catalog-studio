@@ -5,8 +5,8 @@
   "artifact_kind": "deletion",
   "captured_at": "2026-12-03T00:00:00+00:00",
   "reference": {
-    "script": "HN/hn_eliminar_sales.py",
-    "command": "python HN/hn_eliminar_sales.py <old_export> <current_sales> <prefix>",
+    "script": "legacy/HN/hn_eliminar_sales.py",
+    "command": "python legacy/HN/hn_eliminar_sales.py <old_export> <current_sales> <prefix>",
     "result": "361 asignaciones y 359 categorias a eliminar"
   },
   "inputs": [
