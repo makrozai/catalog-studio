@@ -1,0 +1,2308 @@
+{
+  "master": {
+    "solo_staging": [],
+    "solo_generado": [
+      "I.0748.025",
+      "I.7033.221",
+      "I.7033.344",
+      "I02.2965.606",
+      "I02.7033.221",
+      "I02.7033.345",
+      "I02.7033.373",
+      "I22.0748.025"
+    ],
+    "imagenes_de_staging": [
+      "F01.0001.007A",
+      "F01.0001.012A",
+      "F01.0001.020A",
+      "F01.0001.021A",
+      "F01.0001.024A",
+      "F01.0001.025A",
+      "F01.0001.028A",
+      "F01.0001.030A",
+      "F01.0001.031A",
+      "F01.0001.032A",
+      "F01.0001.033A",
+      "F01.0001.034A",
+      "F01.0001.036A",
+      "F01.0001.037A",
+      "F01.0001.045A",
+      "F01.0001.046A",
+      "F01.0001.060A",
+      "F01.0001.061A",
+      "F01.0001.062A",
+      "F01.0001.063A",
+      "F01.0001.064A",
+      "F01.0001.066A",
+      "F01.0001.067A",
+      "F01.0001.068A",
+      "F01.0001.069A",
+      "F01.0001.071A",
+      "F01.0001.073A",
+      "F01.0001.074A",
+      "F01.0001.075A",
+      "F01.0002.001A",
+      "F01.0003.001A",
+      "I.0009.032",
+      "I.0748.011",
+      "I.2965.681",
+      "I.2965.690",
+      "I.4441.983",
+      "I.4441.986",
+      "I.7033.205",
+      "I.7033.328",
+      "I.7033.363",
+      "I.7033.373",
+      "I.7033.394",
+      "I.7033.410",
+      "I.7033.421",
+      "I.7070.192",
+      "I.9622.127",
+      "I.9622.283",
+      "I.9622.303",
+      "I.9622.315",
+      "I.9622.335",
+      "I.9625.094",
+      "I.9625.100",
+      "I.9625.104",
+      "I.9625.226",
+      "I.9625.244",
+      "I.9625.294",
+      "I.9625.295",
+      "I.9625.296",
+      "I.9625.300",
+      "I.9625.301",
+      "I.9625.302",
+      "I.9625.303",
+      "I.9625.376",
+      "I.9625.377",
+      "Z04.9385.000A",
+      "Z04.9386.000A",
+      "Z04.9387.000A",
+      "Z04.9388.000A",
+      "Z04.9389.000A",
+      "Z04.9390.000A"
+    ],
+    "seo_de_staging": [],
+    "classification_de_staging": [],
+    "online_flag_distinto": [],
+    "atributos_de_staging": {},
+    "diferencias_atributos": {}
+  },
+  "sales": {
+    "categorias_con_textos_de_staging": [
+      "accesorios-moviles",
+      "adaptadores-y-cables",
+      "audifonos",
+      "audifonos-y-bocinas",
+      "banda",
+      "cargadores",
+      "con-equipo",
+      "consolas-gaming",
+      "controles",
+      "controles-claro",
+      "doble-play",
+      "equipos-claro-hogar",
+      "equipos-y-accesorios",
+      "laptops",
+      "one-play",
+      "planes-claro-hogar",
+      "planes-pospago",
+      "pospago",
+      "prepago",
+      "sin-equipo",
+      "smartwatch-y-smartbands",
+      "smartwatchs",
+      "tablets",
+      "telefonos",
+      "telefonos-fijo",
+      "televisores",
+      "triple-play",
+      "ultra-wifi"
+    ],
+    "categorias_de_staging": [
+      "1",
+      "10",
+      "11",
+      "11 Lite",
+      "11T",
+      "12",
+      "13",
+      "14",
+      "16promax",
+      "17air",
+      "17promax",
+      "17t",
+      "1SE",
+      "20",
+      "3",
+      "3 4",
+      "5 Lite",
+      "50",
+      "600e",
+      "70",
+      "A01",
+      "A02",
+      "A03",
+      "A03 Core",
+      "A03S",
+      "A04s",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "A16",
+      "A20",
+      "A21S",
+      "A22",
+      "A23",
+      "A24",
+      "A30",
+      "A31",
+      "A31 Lite",
+      "A32",
+      "A33",
+      "A34",
+      "A5",
+      "A51",
+      "A52s",
+      "A53",
+      "A54",
+      "A7",
+      "A70",
+      "A71",
+      "A77",
+      "A8",
+      "Addons Claro Hogar",
+      "Alcatel",
+      "Alcatel-1",
+      "Alcatel-10",
+      "Alcatel-11",
+      "Alcatel-12",
+      "Alcatel-13",
+      "Alcatel-14",
+      "Alcatel-15",
+      "Alcatel-2",
+      "Alcatel-3",
+      "Alcatel-4",
+      "Alcatel-5",
+      "Alcatel-6",
+      "Alcatel-7",
+      "Alcatel-8",
+      "Alcatel-9",
+      "Azumi",
+      "Azumi-1",
+      "Azumi-10",
+      "Azumi-11",
+      "Azumi-12",
+      "Azumi-13",
+      "Azumi-14",
+      "Azumi-15",
+      "Azumi-2",
+      "Azumi-3",
+      "Azumi-4",
+      "Azumi-5",
+      "Azumi-6",
+      "Azumi-7",
+      "Azumi-8",
+      "Azumi-9",
+      "BLADE A71",
+      "C01 Plus",
+      "Celulares",
+      "Celulares-1",
+      "ConEquipo-1",
+      "D50L",
+      "E20",
+      "E30",
+      "E40",
+      "E6 PLAY",
+      "E6S",
+      "E7",
+      "E7i POWER",
+      "E8 PLAY",
+      "Edge 20",
+      "Fijo",
+      "G 20",
+      "G 50",
+      "G10",
+      "G100",
+      "G20",
+      "G22",
+      "G50",
+      "G60 S",
+      "G72",
+      "G8",
+      "G8 POWER LITE",
+      "G9 POWER",
+      "Honor",
+      "Honor-1",
+      "Honor-10",
+      "Honor-11",
+      "Honor-12",
+      "Honor-13",
+      "Honor-14",
+      "Honor-15",
+      "Honor-2",
+      "Honor-3",
+      "Honor-4",
+      "Honor-5",
+      "Honor-6",
+      "Honor-7",
+      "Honor-8",
+      "Honor-9",
+      "Huawei",
+      "Huawei-1",
+      "Huawei-10",
+      "Huawei-11",
+      "Huawei-12",
+      "Huawei-13",
+      "Huawei-14",
+      "Huawei-15",
+      "Huawei-2",
+      "Huawei-3",
+      "Huawei-4",
+      "Huawei-5",
+      "Huawei-6",
+      "Huawei-7",
+      "Huawei-8",
+      "Huawei-9",
+      "K22",
+      "K22 PLUS",
+      "K40",
+      "K41S",
+      "K42",
+      "K50S",
+      "K51S",
+      "K52",
+      "K61",
+      "K62",
+      "K71",
+      "Kodak",
+      "Kodak-1",
+      "Kodak-10",
+      "Kodak-11",
+      "Kodak-12",
+      "Kodak-13",
+      "Kodak-14",
+      "Kodak-15",
+      "Kodak-2",
+      "Kodak-3",
+      "Kodak-4",
+      "Kodak-5",
+      "Kodak-6",
+      "Kodak-7",
+      "Kodak-8",
+      "Kodak-9",
+      "LG",
+      "LG-1",
+      "LG-10",
+      "LG-11",
+      "LG-12",
+      "LG-13",
+      "LG-14",
+      "LG-15",
+      "LG-2",
+      "LG-3",
+      "LG-4",
+      "LG-5",
+      "LG-6",
+      "LG-7",
+      "LG-8",
+      "LG-9",
+      "Logic",
+      "Logic-1",
+      "Logic-10",
+      "Logic-11",
+      "Logic-12",
+      "Logic-13",
+      "Logic-14",
+      "Logic-15",
+      "Logic-2",
+      "Logic-3",
+      "Logic-4",
+      "Logic-5",
+      "Logic-6",
+      "Logic-7",
+      "Logic-8",
+      "Logic-9",
+      "Mate 20",
+      "Mate 50 Pro",
+      "MatePad",
+      "Motorola",
+      "Motorola-1",
+      "Motorola-10",
+      "Motorola-11",
+      "Motorola-12",
+      "Motorola-13",
+      "Motorola-14",
+      "Motorola-15",
+      "Motorola-2",
+      "Motorola-3",
+      "Motorola-4",
+      "Motorola-5",
+      "Motorola-6",
+      "Motorola-7",
+      "Motorola-8",
+      "Motorola-9",
+      "Movil",
+      "NOTE 10",
+      "NOTE 20",
+      "Nokia",
+      "Nokia-1",
+      "Nokia-10",
+      "Nokia-11",
+      "Nokia-12",
+      "Nokia-13",
+      "Nokia-14",
+      "Nokia-15",
+      "Nokia-2",
+      "Nokia-3",
+      "Nokia-4",
+      "Nokia-5",
+      "Nokia-6",
+      "Nokia-7",
+      "Nokia-8",
+      "Nokia-9",
+      "Note 10S",
+      "Nova 10 Pro",
+      "Nova 10se",
+      "Nova 5T",
+      "Nova 8i",
+      "Nova 9",
+      "Nova Y60",
+      "Nova Y61",
+      "Oppo",
+      "Oppo-1",
+      "Oppo-10",
+      "Oppo-11",
+      "Oppo-12",
+      "Oppo-13",
+      "Oppo-14",
+      "Oppo-15",
+      "Oppo-2",
+      "Oppo-3",
+      "Oppo-4",
+      "Oppo-5",
+      "Oppo-6",
+      "Oppo-7",
+      "Oppo-8",
+      "Oppo-9",
+      "P30",
+      "P40",
+      "P50",
+      "Plan Claro Hogar",
+      "Planes Postpago",
+      "Planes de Claro Hogar",
+      "Postpago",
+      "Prepago",
+      "Prepago2",
+      "Q60",
+      "Redmi11",
+      "Reno 6 Lite",
+      "Reno7",
+      "S20",
+      "S21",
+      "S22",
+      "S23",
+      "SE",
+      "Samsung",
+      "Serie Redmi",
+      "SinEquipo-1",
+      "TCL",
+      "Tab A7",
+      "Tab A7 Lite",
+      "V10",
+      "V20",
+      "V5 Plus",
+      "Velvet",
+      "X7",
+      "X7a",
+      "X8",
+      "X9",
+      "XR",
+      "Xiaomi",
+      "Xiaomi 12",
+      "Y5P",
+      "Y6",
+      "Y6P",
+      "Y7",
+      "Y70",
+      "Y7A",
+      "Y8",
+      "Y9",
+      "Y9 Prime",
+      "Y90",
+      "Y9S",
+      "Z FLIP",
+      "Z FOLD",
+      "ZTE",
+      "a06",
+      "a07",
+      "a31prime",
+      "a37",
+      "a57",
+      "accesorio-movil",
+      "alcatel",
+      "apple",
+      "celulares",
+      "conectividad-ultra",
+      "control",
+      "edge70fusion",
+      "equipopostpago",
+      "g06",
+      "g77",
+      "galaxya16",
+      "galaxya56",
+      "honor",
+      "iPhone",
+      "laptop",
+      "motorola",
+      "planclarohogar",
+      "planes-claro-hogar-addon",
+      "planesclarohogar",
+      "planespostpago",
+      "planpostpago",
+      "planserviciofijo",
+      "postpago",
+      "redmia7",
+      "renovacion",
+      "renovacion-postpago",
+      "renovaciones-prepago",
+      "router",
+      "s26plus",
+      "s26ultra",
+      "samsung",
+      "telefono",
+      "telefono-fijo",
+      "televisor",
+      "v70max",
+      "wifi-mesh",
+      "xiaomi",
+      "zte"
+    ],
+    "asignaciones_de_staging": [],
+    "refinements_distintos": [],
+    "fallback_staging": {},
+    "marcas": {}
+  },
+  "decisions": {
+    "mode": "manual",
+    "global": "approved",
+    "entities": [],
+    "overrides": [
+      {
+        "entity": "product:I.2965.601",
+        "attribute": "images",
+        "action": "rejected"
+      }
+    ],
+    "resolved": [
+      {
+        "entity": "product:I.2965.601",
+        "attribute": "images",
+        "decision": "rejected"
+      },
+      {
+        "entity": "product:I.9622.335",
+        "attribute": "images",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:telefono",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:renovacion",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Fijo",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Movil",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:renovacion-postpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:ConEquipo-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:SinEquipo-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:renovaciones-prepago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Celulares-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Plan Claro Hogar",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:planes-claro-hogar-addon",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Addons Claro Hogar",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Planes de Claro Hogar",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Postpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Planes Postpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Prepago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Celulares",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:1SE",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-1",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:V5 Plus",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:5 Lite",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:50",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:70",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-3",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:X7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:X7a",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:X8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:X9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Mate 20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Mate 50 Pro",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:MatePad",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova 10 Pro",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova 10se",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova 5T",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova 8i",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova 9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova Y60",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nova Y61",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:P30",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:P40",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:P50",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y5P",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y6P",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y70",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y7A",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y9 Prime",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y90",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Y9S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:D50L",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K22",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K22 PLUS",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K40",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K41S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K42",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K50S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K51S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K52",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K61",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K62",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:K71",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-6",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Q60",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Velvet",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E30",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E40",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E6 PLAY",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E6S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E7i POWER",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:E8 PLAY",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Edge 20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G100",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G22",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G50",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G60 S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G72",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G8 POWER LITE",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G9 POWER",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-8",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:3 4",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:C01 Plus",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G 20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G 50",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:G10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-9",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A16",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A54",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A77",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Reno 6 Lite",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Reno7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Samsung",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A01",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A02",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A03",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A03 Core",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A03S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A04s",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A21S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A22",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A23",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A24",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A30",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A31",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A32",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A33",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A34",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A51",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A52s",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A53",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A70",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A71",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:NOTE 10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:NOTE 20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:S20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:S21",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:S22",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:S23",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Tab A7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Tab A7 Lite",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Z FLIP",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Z FOLD",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:TCL",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Xiaomi",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:11 Lite",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:11T",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Note 10S",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Redmi11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Serie Redmi",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Xiaomi 12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:ZTE",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A31 Lite",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A5",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:A7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:BLADE A71",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:V10",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:V20",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:iPhone",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:11",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:12",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:13",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:14",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Alcatel-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Azumi-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Honor-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Huawei-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Kodak-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:LG-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Logic-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Motorola-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Nokia-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Oppo-15",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:SE",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:XR",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:Prepago2",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:accesorio-movil",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:control",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:laptop",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:router",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:televisor",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:conectividad-ultra",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:telefono-fijo",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:wifi-mesh",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:planserviciofijo",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:planesclarohogar",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:planclarohogar",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:postpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:planespostpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:equipopostpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:planpostpago",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:celulares",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:alcatel",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:a31prime",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:apple",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:16promax",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:17air",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:17promax",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:honor",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:600e",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:motorola",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:edge70fusion",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:g06",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:g77",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:samsung",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:a06",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:a07",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:a37",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:a57",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:galaxya16",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:galaxya56",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:s26plus",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:s26ultra",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:xiaomi",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:17t",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:redmia7",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:zte",
+        "attribute": "category",
+        "decision": "approved"
+      },
+      {
+        "entity": "category:v70max",
+        "attribute": "category",
+        "decision": "approved"
+      }
+    ]
+  }
+}

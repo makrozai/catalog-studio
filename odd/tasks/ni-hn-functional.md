@@ -34,7 +34,7 @@ S8 — Close: full battery including `build --release`, feature-doc updates, pus
 
 ## Tasks
 
-- T1 [S1+S2] delegated writer — the common sales-deletion engine + HN parity + NI independent expectations (one unit: one engine, two countries, code+tests together).
+- T1 [S1+S2] delegated writer — the common sales-deletion engine + HN parity + NI independent expectations (one unit: one engine, two countries, code+tests together). **DONE** — commit `ffcbf99` (6 tests: HN canonical parity vs the captured baseline, guard, ordering, NI independent expectations, missing catalog-id, file-name; workspace 267 passed / 0 failed / 2 ignored).
 - T2 [S3] delegated writer — HN merge generalization + baselines presented for approval.
 - T3 [S5] delegated writer — Deletion view + Catalog view + open-folder workflow.
 - T4 [S4+S6+S7] delegated writer — CI + operational docs + evidence dashboard (non-code surface).
@@ -44,3 +44,4 @@ S8 — Close: full battery including `build --release`, feature-doc updates, pus
 
 L1 (user, verbatim): "ejecuta todo, lo de GT no generes nada porque no tenemos mas informacion. solo que sea funcional NI y HN que ya hacemos trabajos con eso"
 L2: batch grounded before Task 1: the5D inputs were found in the repository (`STAGINGSTORE/backup_storefront_HN.xml` = the SFCC export the reference docstring requires), Python 3.12.10 runs the stdlib-only reference, the guard did not fire on the real pair (exit 0), and the expected baseline was captured with the hashes recorded in S1. NI's pair also exists; no legacy NI deletion script exists (recorded in S2). The UI already carries `Deletion`/`Catalog` nav entries with no views behind them (S5).
+L3 (T1, S1-S2): writer executed with RED (E0432 — module absent) → GREEN 6/6, parent spot check re-ran `sales_deletion_tests` 6/6, surfaces verified against the declaration. The fixture `fixtures/hn/deletion/` (expected XML + manifest with input hashes and the reference command) was promoted by the parent before the writer started. Gates reported and spot-checked: fmt=0, clippy=0, workspace 267 passed / 0 failed / 2 ignored; NI suites green (merge_parity + ni_master + ni_sales preserved). S2 documented as engine-proven (no legacy NI script) with the expectation computed independently inside the test. Commit `ffcbf99`.
