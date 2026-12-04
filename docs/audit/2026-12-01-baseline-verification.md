@@ -11,10 +11,10 @@ Current HN and NI artifacts were generated successfully from their existing Goog
 
 ## NI verification
 
-Generated through `NI/ni_generar.py` with the same staging pair used by the previous build:
+Generated through `legacy/NI/ni_generar.py` with the same staging pair used by the previous build:
 
-- `backup-ni/backup_25-11-26_master_NI.xml`
-- `backup-ni/backup_25-11-26_storefront_NI.xml`
+- `legacy/backup-ni/backup_25-11-26_master_NI.xml`
+- `legacy/backup-ni/backup_25-11-26_storefront_NI.xml`
 
 All four new XML files are **byte-identical** to their corresponding files in `salida_ni/2026-12-01/`:
 

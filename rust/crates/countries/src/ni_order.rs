@@ -1,10 +1,10 @@
 //! The NI catalog XSD child order tables, copied verbatim from the reference.
 //!
-//! Source: `NI/ni_staging_merge.py:34-44` (`ORDEN_PRODUCTO`) and `:45-50`
+//! Source: `legacy/NI/ni_staging_merge.py:34-44` (`ORDEN_PRODUCTO`) and `:45-50`
 //! (`ORDEN_CATEGORIA`). The comment there says it all: "Orden de los hijos
 //! segun el XSD de catalogo (solo los que se insertan importan)".
 
-/// Child order for `<product>`, per the catalog XSD (`NI/ni_staging_merge.py:34-44`).
+/// Child order for `<product>`, per the catalog XSD (`legacy/NI/ni_staging_merge.py:34-44`).
 pub const ORDEN_PRODUCTO: &[&str] = &[
     "ean",
     "upc",
@@ -49,7 +49,7 @@ pub const ORDEN_PRODUCTO: &[&str] = &[
     "store-attributes",
 ];
 
-/// Child order for `<category>`, per the catalog XSD (`NI/ni_staging_merge.py:45-50`).
+/// Child order for `<category>`, per the catalog XSD (`legacy/NI/ni_staging_merge.py:45-50`).
 pub const ORDEN_CATEGORIA: &[&str] = &[
     "display-name",
     "description",

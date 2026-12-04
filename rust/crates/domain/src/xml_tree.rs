@@ -1,6 +1,6 @@
 //! Order-preserving XML tree operations the merge engine needs.
 //!
-//! The reference implementation is `NI/ni_staging_merge.py:61-80`
+//! The reference implementation is `legacy/NI/ni_staging_merge.py:61-80`
 //! (`insertar_en_orden`, `reemplazar`, `por_id`); these helpers mirror it on
 //! `XmlNode` so child order stays part of the contract.
 
@@ -11,7 +11,7 @@ use crate::xml::XmlNode;
 ///
 /// Children whose names are not in `order` are skipped and never act as
 /// barriers (reference guard `if nombre in orden and orden.index(nombre) >
-/// posicion`, `NI/ni_staging_merge.py:66`). If `node`'s own name is not in
+/// posicion`, `legacy/NI/ni_staging_merge.py:66`). If `node`'s own name is not in
 /// `order`, it is appended: the reference raises `ValueError` there
 /// (`:63`), but every call site passes an in-table tag, so the fallback is
 /// unreachable in practice.
@@ -37,7 +37,7 @@ pub fn insert_in_order(parent: &mut XmlNode, order: &[&str], node: XmlNode) {
 
 /// Removes every same-name child, then inserts `node` in order.
 ///
-/// Reference: `NI/ni_staging_merge.py:72-76`.
+/// Reference: `legacy/NI/ni_staging_merge.py:72-76`.
 pub fn replace(parent: &mut XmlNode, order: &[&str], node: XmlNode) {
     parent.children.retain(|child| child.name != node.name);
     insert_in_order(parent, order, node);
@@ -46,7 +46,7 @@ pub fn replace(parent: &mut XmlNode, order: &[&str], node: XmlNode) {
 /// The root's direct children carrying `element`, in document order.
 ///
 /// Duplicate ids keep the first position with the last value, mirroring
-/// Python's dict-comprehension semantics (`NI/ni_staging_merge.py:79-80`).
+/// Python's dict-comprehension semantics (`legacy/NI/ni_staging_merge.py:79-80`).
 pub fn by_id<'a>(root: &'a XmlNode, element: &str, attribute: &str) -> Vec<(String, &'a XmlNode)> {
     let mut entries: Vec<(String, &'a XmlNode)> = Vec::new();
     for child in root.children.iter().filter(|child| child.name == element) {
@@ -63,7 +63,7 @@ pub fn by_id<'a>(root: &'a XmlNode, element: &str, attribute: &str) -> Vec<(Stri
 
 /// Whether the node has child elements.
 ///
-/// This is the reference's `tiene_contenido` (`NI/ni_staging_merge.py:100-101`),
+/// This is the reference's `tiene_contenido` (`legacy/NI/ni_staging_merge.py:100-101`),
 /// which counts child elements only — text alone is not content. The
 /// classification check (non-blank text) lives in `merge_master` instead.
 pub fn has_children(node: &XmlNode) -> bool {

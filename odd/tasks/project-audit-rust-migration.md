@@ -28,7 +28,7 @@ Approved typography: Outfit for headings/brand, Work Sans for UI/body/tables, an
 
 S6. Keep raw generation and staging merge as separate flows for every country: "en ni hiciste primero la carga normal de xml en un sheet y luego hiciste el merge con la data de staging que te mande, estos son flujos aparte. y quiero que se queden aparte si es posible"; expanded to "para todos los paises, una opcion para generar limpio y en base a eso otra opcion para subir data de staging y que haga el merge con la data de staging. en la ui debe notificar que fusionara tipo para aprobar o denegar merges manualmente o todo".
 
-Provide clean generation for NI/GT/HN and a separate staging-upload/merge flow. Before writing merged XML, show what will be merged and support manual/global approval or rejection. Approving all changes must preserve current merge output behavior; manual decisions are an intentional user-controlled variant and must be represented in the output/report contract.
+Provide clean generation for legacy/NI/GT/HN and a separate staging-upload/merge flow. Before writing merged XML, show what will be merged and support manual/global approval or rejection. Approving all changes must preserve current merge output behavior; manual decisions are an intentional user-controlled variant and must be represented in the output/report contract.
 
 Approved review granularity: "ambos". Support entity-level review (product/category) with old/new values and nested attribute-level review. Entity actions apply to child attributes, with explicit per-attribute overrides, global actions, and pending/approved/rejected counters. Final confirmation must expose any unresolved changes rather than silently applying them.
 
@@ -128,7 +128,7 @@ Baseline verification evidence: HN outputs in salida_hn/verification-20261201-19
 
 L14 (2026-12-01, HN auxiliary approval and deletion-scope question verbatim): "si, en cuanto a eliminacion se puede hacer tambien para todos los paises?"
 
-Decision: include optional provisional PhonePricingMatrix and separate guarded sales-deletion generation in the initial app. Generalize sales deletion (categories and assignments) to NI/GT/HN with per-country fixtures and dependency checks. It remains outside clean bundles, requires explicit confirmation, never imports/deletes in BM, and does not include master-product deletion.
+Decision: include optional provisional PhonePricingMatrix and separate guarded sales-deletion generation in the initial app. Generalize sales deletion (categories and assignments) to legacy/NI/GT/HN with per-country fixtures and dependency checks. It remains outside clean bundles, requires explicit confirmation, never imports/deletes in BM, and does not include master-product deletion.
 
 L15 (2026-12-01, environment-agnostic requirement verbatim): "no, el app solo debe generar los xml limpios y cuando quiera mergear se mergeara con los archivos que yo le pase, esos archivos son independientes a develop staging o produccion, ya que el formato en cualquiera no cambiara, para todos esos deberia ser igual. el app debe ser agnostico a eso"
 

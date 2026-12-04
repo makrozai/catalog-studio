@@ -2,7 +2,7 @@
 //! [`XmlReader`] port, run the master and sales merges, and assemble the
 //! importable bundle, the typed decision report, and the manifest.
 //!
-//! The call order mirrors `NI/ni_staging_merge.py:330-340` (`merge_files`):
+//! The call order mirrors `legacy/NI/ni_staging_merge.py:330-340` (`merge_files`):
 //! master first, then sales against the **already-merged** master. No file
 //! writing happens here — emission is Task 6.
 
@@ -11,6 +11,7 @@ use crate::engine::merge::{merge_master_decided, merge_sales_decided};
 use crate::generate_clean::iso_utc_now;
 use crate::merge_review::{Decision, DecisionJournal, MergeReview, MergeSource, ProposedChange};
 use crate::ports::XmlReader;
+use catalog_countries::rules_for;
 use catalog_domain::{
     ArtifactManifest, ArtifactReport, Country, DecisionRecord, MasterReport, MergeReport,
     ReadError, SalesReport, XmlDocument, XmlNode, to_xml_string,
@@ -100,6 +101,9 @@ impl From<ReadError> for MergeError {
 
 /// Everything the four merges produced, before any serialization.
 struct MergedCatalog {
+    /// The country derived from the inputs' `catalog-id`s — the prefix of
+    /// every output name and the manifest's `country`.
+    country: Country,
     master: XmlNode,
     master_report: MasterReport,
     sales: XmlNode,
@@ -116,9 +120,71 @@ struct MergedArtifacts {
     inputs: Vec<String>,
 }
 
+/// The countries the merge flow can produce, enumerated explicitly. The
+/// lookup below walks this list and never falls back to a default country:
+/// GT is excluded (no GT merge inputs exist) and an id outside the list is
+/// the explicit error, never a silent NI guess.
+const MERGE_COUNTRIES: [Country; 2] = [Country::Ni, Country::Hn];
+
+/// Matches a document pair's `catalog-id`s against every known country's
+/// `Rules` (`master_catalog` + `sales_catalog`) — an explicit lookup, not a
+/// guess. No country owning the pair is an error, whatever the ids are.
+fn country_for(master_catalog_id: &str, sales_catalog_id: &str) -> Result<Country, MergeError> {
+    for country in MERGE_COUNTRIES {
+        let rules = rules_for(country);
+        if rules.master_catalog == master_catalog_id && rules.sales_catalog == sales_catalog_id {
+            return Ok(country);
+        }
+    }
+    Err(MergeError::new(
+        "UNKNOWN_CATALOG",
+        format!(
+            "the catalog-ids master={master_catalog_id} sales={sales_catalog_id} match no configured country"
+        ),
+    ))
+}
+
+/// The root `catalog-id` of one input document. A document without the
+/// attribute yields `""`, which matches no country and therefore raises
+/// `UNKNOWN_CATALOG` — there is no silent default.
+fn root_catalog_id(doc: &XmlNode) -> &str {
+    doc.attributes
+        .iter()
+        .find(|(name, _)| name == "catalog-id")
+        .map(|(_, value)| value.as_str())
+        .unwrap_or("")
+}
+
+/// The merge country of all four inputs: both document pairs must resolve
+/// through [`country_for`] and agree on one country.
+fn merge_country(
+    generated_master: &XmlNode,
+    generated_sales: &XmlNode,
+    baseline_master: &XmlNode,
+    baseline_sales: &XmlNode,
+) -> Result<Country, MergeError> {
+    let generated = country_for(
+        root_catalog_id(generated_master),
+        root_catalog_id(generated_sales),
+    )?;
+    let baseline = country_for(
+        root_catalog_id(baseline_master),
+        root_catalog_id(baseline_sales),
+    )?;
+    if generated != baseline {
+        return Err(MergeError::new(
+            "COUNTRY_MISMATCH",
+            format!(
+                "the generated inputs belong to {generated} but the staging inputs belong to {baseline}"
+            ),
+        ));
+    }
+    Ok(generated)
+}
+
 /// Reads the four (or ten) inputs through the port and runs the four merges
 /// against one journal — the shared path of preview, approve-all, and manual.
-/// The call order mirrors `NI/ni_staging_merge.py:330-340` (`merge_files`):
+/// The call order mirrors `legacy/NI/ni_staging_merge.py:330-340` (`merge_files`):
 /// master first, then sales against the **already-merged** master.
 fn run_merges(
     reader: &dyn XmlReader,
@@ -129,6 +195,15 @@ fn run_merges(
     let generated_sales = reader.read(&inputs.generated_sales)?;
     let baseline_master = reader.read(&inputs.baseline_master)?;
     let baseline_sales = reader.read(&inputs.baseline_sales)?;
+
+    // The country is derived from the inputs' configuration, never guessed:
+    // unknown ids stop the merge here, before anything is proposed.
+    let country = merge_country(
+        &generated_master,
+        &generated_sales,
+        &baseline_master,
+        &baseline_sales,
+    )?;
 
     let (master, master_report) =
         merge_master_decided(&generated_master, &baseline_master, journal);
@@ -191,6 +266,7 @@ fn run_merges(
     }
 
     Ok(MergedCatalog {
+        country,
         master,
         master_report,
         sales,
@@ -212,20 +288,27 @@ fn merge_with(
 ) -> Result<MergeBundle, MergeError> {
     let merged = run_merges(reader, inputs, journal)?;
 
-    let master_name = format!("NI-{fecha}-master.xml");
-    let sales_name = format!("NI-{fecha}-sales.xml");
+    // Output names carry the derived country: `NI-<fecha>-*` for NI inputs,
+    // `HN-<fecha>-*` for HN inputs — the same pattern per country.
+    let prefix = merged.country.code();
+    let master_name = format!("{prefix}-{fecha}-master.xml");
+    let sales_name = format!("{prefix}-{fecha}-sales.xml");
 
     // Optional artifact phase: the three merged documents and their six
-    // input paths. The catalog contract is untouched either way.
+    // input paths. The catalog contract is untouched either way. The phase
+    // covers the country's two price books and its inventory list only —
+    // HN's PhonePricingMatrix (`Rules::phone_pricing`) is NOT part of the
+    // merge: it is regenerated from the Sheet, never staged, so no merge
+    // input or output ever names it.
     let mut artifact_files: Vec<(String, String)> = Vec::new();
     let mut artifact_names: Vec<String> = Vec::new();
     let mut artifact_report: Option<ArtifactReport> = None;
     let mut extra_inputs: Vec<String> = Vec::new();
 
     if let Some(artifacts) = merged.artifacts {
-        let list_name = format!("NI-{fecha}-pricebook-list.xml");
-        let sale_name = format!("NI-{fecha}-pricebook-sale.xml");
-        let inventory_name = format!("NI-{fecha}-inventory.xml");
+        let list_name = format!("{prefix}-{fecha}-pricebook-list.xml");
+        let sale_name = format!("{prefix}-{fecha}-pricebook-sale.xml");
+        let inventory_name = format!("{prefix}-{fecha}-inventory.xml");
 
         for (name, root) in [
             (list_name.clone(), artifacts.list),
@@ -255,7 +338,7 @@ fn merge_with(
 
     let manifest = ArtifactManifest {
         run_id: run_id.to_string(),
-        country: Country::Ni,
+        country: merged.country,
         flow: "merge".to_string(),
         inputs: inputs_list,
         outputs: vec![master_name.clone(), sales_name.clone()],
@@ -293,9 +376,12 @@ fn merge_with(
     })
 }
 
-/// Runs the NI approve-all merge over the four supplied inputs and returns
-/// the bundle in memory: `NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml`,
-/// the decision report, and the manifest. Nothing is written to disk.
+/// Runs the approve-all merge over the four supplied inputs and returns the
+/// bundle in memory: `<country>-<fecha>-master.xml`,
+/// `<country>-<fecha>-sales.xml`, the decision report, and the manifest,
+/// where `<country>` is derived from the inputs' `catalog-id`s (`NI` for NI
+/// inputs, `HN` for HN inputs; unknown ids are the `UNKNOWN_CATALOG` error).
+/// Nothing is written to disk.
 pub fn merge_approve_all(
     reader: &dyn XmlReader,
     inputs: &MergeInputs,

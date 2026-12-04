@@ -1,7 +1,7 @@
 //! The decision-report contracts for the NI merge.
 //!
 //! Field names equal the keys of the reference report
-//! (`reporte-staging.json`, built by `NI/ni_staging_merge.py:114-119` for
+//! (`reporte-staging.json`, built by `legacy/NI/ni_staging_merge.py:114-119` for
 //! master and `:218-220` for sales), so serialization needs no renames and
 //! Task 4 can compare our report against the approved one value for value.
 
@@ -23,7 +23,7 @@ pub struct MasterReport {
     pub diferencias_atributos: BTreeMap<String, Vec<String>>,
 }
 
-/// Sales-half of the decision report (`NI/ni_staging_merge.py:218-220`).
+/// Sales-half of the decision report (`legacy/NI/ni_staging_merge.py:218-220`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SalesReport {
     pub categorias_con_textos_de_staging: Vec<String>,

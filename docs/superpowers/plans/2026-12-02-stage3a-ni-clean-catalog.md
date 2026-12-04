@@ -22,7 +22,7 @@
 - No staging attribute may appear through the clean path. Staging merge is Stage 4.
 - Parity is decided by `canonicalize` + `compare` from Stage 2, never by byte equality: indentation, attribute order, and comments may differ, element/text content may not.
 - The approved baselines are read-only: `fixtures/ni/current-generated/NI-cargaX-master.xml` and `fixtures/ni/current-generated/NI-cargaX-sales.xml`.
-- Python under `NI/` is the reference implementation. Read it; never edit it, never call it at test time.
+- Python under `legacy/NI/` is the reference implementation. Read it; never edit it, never call it at test time.
 - `fixtures/` stays read-only. Test paths: `/../../../fixtures/...` from `rust/crates/<name>/`, `/../fixtures/...` from the root package.
 - Cell values remain displayed strings; no numeric re-typing. Normalization order is fixed by Task 2 and must not be reordered.
 - Empty-cell semantics are the exact set `{"", "vacio", "nan"}` after normalization.
@@ -172,10 +172,10 @@ git commit -m "feat(rust): add XML document model and serializer"
 **Interfaces:**
 - Consumes: `CellValue`, `Worksheet` (Task 2 of Stage 2).
 - Produces:
-  - `domain::normalize::FILL_COLUMNS: [&str; 11]` — the exact eleven columns Python fills, taken from `NI/ni_core_cabecera_master_sales.py:184-194`.
+  - `domain::normalize::FILL_COLUMNS: [&str; 11]` — the exact eleven columns Python fills, taken from `legacy/NI/ni_core_cabecera_master_sales.py:184-194`.
   - `domain::normalize::PANDAS_NA` (private) — pandas' default `na_values`, matched exactly. `pd.read_csv(dtype=str)` turns a cell holding one of them into NaN **before** any cleaning, so `normalize_cell` must apply that conversion first. Evidence: the NI fixture contains exactly three `N/A` cells, all in `ATTR_TECHSPECH_ENTRETENIMIENTO_CAMARA_TRASERA` (rows 64-66), which are not fill columns and must end up empty rather than as the literal text `N/A`.
   - `domain::normalize::normalize_cell(column: &str, raw: &str) -> String` applying, **in this order**: (1) pandas NA conversion — if `raw` is an NA literal, return `"vacio"` when `column` is in `FILL_COLUMNS`, otherwise an empty string; (2) for the five `TEXT_COLUMNS` (`NAME`, `DESCRIPTION`, `ATTR_CHARS_EXT_A_DESC`, `ATTR_CHARS_EXT_B_DESC`, `ATTR_CHARS_EXT_C_DESC`) replace `\n` with `-`; (3) for those same five columns run NFKD and keep ASCII only, matching Python's `normalize('NFKD').encode('ascii', errors='ignore')`.
-  - `domain::normalize::is_empty(value: &str) -> bool` — trims, lowercases, then matches `"" | "vacio" | "nan"`, mirroring `es_vacio` at `NI/ni_core_master_sales.py:21-25`.
+  - `domain::normalize::is_empty(value: &str) -> bool` — trims, lowercases, then matches `"" | "vacio" | "nan"`, mirroring `es_vacio` at `legacy/NI/ni_core_master_sales.py:21-25`.
   - `domain::normalize::normalize_row(headers: &[String], row: &[CellValue]) -> Vec<String>` mapping every cell through `normalize_cell`, padded or truncated to the header width.
 
 - [ ] **Step 1: Write the failing tests**
@@ -225,7 +225,7 @@ Expected: FAIL — `normalize_cell` not found.
 
 - [ ] **Step 3: Implement the pipeline**
 
-Read `NI/ni_core_cabecera_master_sales.py:180-206` and `NI/ni_core_master_sales.py:10-25` to copy the exact eleven column names and the emptiness set; do not guess them. Add `unicode-normalization` with `cargo add unicode-normalization --manifest-path rust/crates/domain/Cargo.toml` and record the resolved version in the ledger.
+Read `legacy/NI/ni_core_cabecera_master_sales.py:180-206` and `legacy/NI/ni_core_master_sales.py:10-25` to copy the exact eleven column names and the emptiness set; do not guess them. Add `unicode-normalization` with `cargo add unicode-normalization --manifest-path rust/crates/domain/Cargo.toml` and record the resolved version in the ledger.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -255,8 +255,8 @@ git commit -m "feat(rust): port NI cell normalization"
 - Consumes: `Workbook`, `normalize_row` (Task 2).
 - Produces:
   - `domain::product::ProductRow` — a `Vec<String>` row plus a `HashMap<String, String>` column index for O(1) lookup, built by `ProductRow::from_cells(headers, cells)`.
-  - `application::ni::rows::dedup_by(rows: Vec<ProductRow>, key: &str) -> (Vec<ProductRow>, Vec<&'static str>)` keeping the first occurrence and returning the dropped keys, mirroring `NI/ni_core_cabecera_master_sales.py:123-129`.
-  - `application::ni::rows::derive_category_code(row: &ProductRow) -> String` — non-empty `CATEGORY_CODE` wins, otherwise join non-empty `CATEGORIA TELV2` / `SUBCATEGORIA TELV2` / `CATEGORIA TERCER NIVEL` with `/`, per `NI/ni_core_cabecera_master_sales.py:132-152`.
+  - `application::ni::rows::dedup_by(rows: Vec<ProductRow>, key: &str) -> (Vec<ProductRow>, Vec<&'static str>)` keeping the first occurrence and returning the dropped keys, mirroring `legacy/NI/ni_core_cabecera_master_sales.py:123-129`.
+  - `application::ni::rows::derive_category_code(row: &ProductRow) -> String` — non-empty `CATEGORY_CODE` wins, otherwise join non-empty `CATEGORIA TELV2` / `SUBCATEGORIA TELV2` / `CATEGORIA TERCER NIVEL` with `/`, per `legacy/NI/ni_core_cabecera_master_sales.py:132-152`.
   - `countries::ni_rules::NiRules { currency: &'static str, master_catalog: &'static str, sales_catalog: &'static str, payment_term: &'static str, fixed_option_price: &'static str, prln_price: &'static str, image_base_path: &'static str }` and `countries::ni_rules::RULES: NiRules`. This is **separate** from `ni::SPEC`, which stays the `CountrySpec` used by inspection; do not add these fields to `CountrySpec`.
   - Test-file helper used by Tasks 3-7: `fn product_row(pairs: &[(&str, &str)]) -> ProductRow` building a row from column/value pairs (declare it in each test file that needs it).
 
@@ -305,7 +305,7 @@ Expected: FAIL — `dedup_by` not found.
 
 - [ ] **Step 3: Implement row views and NI rules**
 
-Port `NI/ni_core_cabecera_master_sales.py:123-152` exactly, including its warning text as a stable code (`ROW_DUPLICATE_ITEM`). Populate `ni_rules.rs` from the constants listed at `NI/ni_core_cabecera_master_sales.py:4-33` and `NI/ni_core_master_sales.py:1058-1084`; cite those lines in a code comment.
+Port `legacy/NI/ni_core_cabecera_master_sales.py:123-152` exactly, including its warning text as a stable code (`ROW_DUPLICATE_ITEM`). Populate `ni_rules.rs` from the constants listed at `legacy/NI/ni_core_cabecera_master_sales.py:4-33` and `legacy/NI/ni_core_master_sales.py:1058-1084`; cite those lines in a code comment.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -335,17 +335,17 @@ git commit -m "feat(rust): add NI row views, dedup, and category derivation"
 - Consumes: `ProductRow`, `normalize_row` (Tasks 2-3).
 - Produces:
   - `application::ni::attributes::collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)>` where `AttributeValue` is `Text(String) | Bool(bool) | List(Vec<String>) | BareTag`.
-  - Prefix rules from `NI/ni_core_master_sales.py:633-761`:
-    - prefixes `ATTR_`, `CEN_`, `descripcion_`, `plan_`, `hogar_` (list from `NI/ni_core_cabecera_master_sales.py:35-43`);
+  - Prefix rules from `legacy/NI/ni_core_master_sales.py:633-761`:
+    - prefixes `ATTR_`, `CEN_`, `descripcion_`, `plan_`, `hogar_` (list from `legacy/NI/ni_core_cabecera_master_sales.py:35-43`);
     - id is the lowercased column except the `CEN_` loop, which preserves the column's own case;
     - skip `category_code`, `attr_conf_esim`, `attr_conf_tipo_sim`;
     - rename `c_cen_esim_support` → `cen_esim_support`;
     - suppress `cen_color`, `cen_storage`, `cen_modality` inside the `CEN_` loop;
     - empty → `BareTag`;
-    - modality and tipoproducto go through the code maps at `NI/ni_core_master_sales.py:655-685`;
-    - list attributes split on bullets and newlines (`NI/ni_core_master_sales.py:302`);
-    - `Yes`/`No` → `Bool` (`NI/ni_core_master_sales.py:347`);
-    - `cenDataSheet` HTML is always appended (`NI/ni_core_master_sales.py:761`).
+    - modality and tipoproducto go through the code maps at `legacy/NI/ni_core_master_sales.py:655-685`;
+    - list attributes split on bullets and newlines (`legacy/NI/ni_core_master_sales.py:302`);
+    - `Yes`/`No` → `Bool` (`legacy/NI/ni_core_master_sales.py:347`);
+    - `cenDataSheet` HTML is always appended (`legacy/NI/ni_core_master_sales.py:761`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -403,7 +403,7 @@ Expected: FAIL — `collect_attributes` not found.
 
 - [ ] **Step 3: Implement the mapping**
 
-Read `NI/ni_core_master_sales.py:633-761` end to end before writing code; it is the authority for loop order, casing, renames, and the two code maps. Emit attributes in column order so serialization order matches the baseline's canonical attribute set.
+Read `legacy/NI/ni_core_master_sales.py:633-761` end to end before writing code; it is the authority for loop order, casing, renames, and the two code maps. Emit attributes in column order so serialization order matches the baseline's canonical attribute set.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -432,10 +432,10 @@ git commit -m "feat(rust): port NI custom attribute mapping"
 **Interfaces:**
 - Consumes: `ProductRow`, `ni_rules::RULES` (Tasks 3-4).
 - Produces:
-  - `application::ni::options::format_price(raw: &str) -> Option<String>` — normalizes `1,234.5` and `1234,5` to `1234.50`, returns `None` for empty/unparseable, per `NI/ni_core_master_sales.py:34-46`.
+  - `application::ni::options::format_price(raw: &str) -> Option<String>` — normalizes `1,234.5` and `1234,5` to `1234.50`, returns `None` for empty/unparseable, per `legacy/NI/ni_core_master_sales.py:34-46`.
   - `application::ni::options::effective_option_price(row: &ProductRow, rules: &NiRules) -> Option<String>` — returns `rules.fixed_option_price` when configured, otherwise `format_price(row.get("OFFER_PRICE"))`.
-  - `application::ni::options::phone_options(row, relations) -> Vec<OptionValue>` and `plan_options(row, relations) -> Vec<OptionValue>` implementing the `PAYMENT_TERM == "18"` text filter, the `PRECIO_FIJO_OPCION` (`666.00`) override, and the missing-price omission with a finding, per `NI/ni_core_master_sales.py:763-902`.
-  - `application::ni::options::shared_options() -> Vec<OptionValue>` returning `PRLN = 60.00`, `PPLN`, `PPR`, `PCELN`, `PCERP`, `PSELN`, `PSER = 0.00`, and `mesesContrato = 18`, per `NI/ni_core_master_sales.py:1058-1084`.
+  - `application::ni::options::phone_options(row, relations) -> Vec<OptionValue>` and `plan_options(row, relations) -> Vec<OptionValue>` implementing the `PAYMENT_TERM == "18"` text filter, the `PRECIO_FIJO_OPCION` (`666.00`) override, and the missing-price omission with a finding, per `legacy/NI/ni_core_master_sales.py:763-902`.
+  - `application::ni::options::shared_options() -> Vec<OptionValue>` returning `PRLN = 60.00`, `PPLN`, `PPR`, `PCELN`, `PCERP`, `PSELN`, `PSER = 0.00`, and `mesesContrato = 18`, per `legacy/NI/ni_core_master_sales.py:1058-1084`.
   - `OptionValue { id: String, name: String, price: String, list_id: Option<String> }`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -490,7 +490,7 @@ Expected: FAIL — `format_price` not found.
 
 - [ ] **Step 3: Implement prices and options**
 
-Read `NI/ni_core_master_sales.py:34-46`, `:763-902`, and `:1058-1084`. Preserve the omission-with-finding behavior for a missing price: it becomes a `ValidationFinding` with code `OPTION_PRICE_MISSING` (Warning) and consequence "the option is left out of the master output".
+Read `legacy/NI/ni_core_master_sales.py:34-46`, `:763-902`, and `:1058-1084`. Preserve the omission-with-finding behavior for a missing price: it becomes a `ValidationFinding` with code `OPTION_PRICE_MISSING` (Warning) and consequence "the option is left out of the master output".
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -521,7 +521,7 @@ git commit -m "feat(rust): port NI price and option rules"
 - Produces:
   - `application::ni::master::build_master(workbook: &Workbook, spec: &CountrySpec) -> Result<(XmlNode, ValidationReport), GenerateError>` returning the `<catalog>` root for `NI_master_catalog`.
   - `application::GenerateError { code: &'static str, message: String }` with `fn code(&self)`, defined **here** (first task that needs it) with codes `READ_FAILED`, `UNSUPPORTED_COUNTRY`, `BUILD_FAILED`. Task 9 consumes it instead of redefining it.
-  - Warning codes emitted: `ROW_DUPLICATE_ITEM`, `OPTION_PRICE_MISSING`, `CATEGORY_PATH_UNMATCHED`, `CATEGORY_ROW_INVALID`, `IMAGE_UNVERIFIED` — each with `consequence` and `remediation` copied from the Python `AVISO` text's effect (`NI/ni_core_master_sales.py` and `NI/ni_core_category_sales.py:242`).
+  - Warning codes emitted: `ROW_DUPLICATE_ITEM`, `OPTION_PRICE_MISSING`, `CATEGORY_PATH_UNMATCHED`, `CATEGORY_ROW_INVALID`, `IMAGE_UNVERIFIED` — each with `consequence` and `remediation` copied from the Python `AVISO` text's effect (`legacy/NI/ni_core_master_sales.py` and `legacy/NI/ni_core_category_sales.py:242`).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -549,11 +549,11 @@ Expected: FAIL — `build_master` not found.
 
 - [ ] **Step 3: Implement the master builder**
 
-Read `NI/ni_core_master_sales.py:48-1094` and `NI/ni_core_cabecera_master_sales.py:80-213` in that order: header, parent products, child products (attributes and options), shared options, image groups, write. Use `XmlNode` directly; do not format strings by hand.
+Read `legacy/NI/ni_core_master_sales.py:48-1094` and `legacy/NI/ni_core_cabecera_master_sales.py:80-213` in that order: header, parent products, child products (attributes and options), shared options, image groups, write. Use `XmlNode` directly; do not format strings by hand.
 
 - [ ] **Step 4: Pin the image conventions**
 
-Add a test in `ni_master_tests.rs` covering `NI/ni_core_cabecera_master_sales.py:10-18` and `NI/ni_core_master_sales.py:157-180, 218-221`:
+Add a test in `ni_master_tests.rs` covering `legacy/NI/ni_core_cabecera_master_sales.py:10-18` and `legacy/NI/ni_core_master_sales.py:157-180, 218-221`:
 
 ```rust
 #[test]
@@ -599,8 +599,8 @@ git commit -m "feat(rust): generate NI master with baseline parity"
 - Consumes: Tasks 1-6.
 - Produces:
   - `application::ni::sales::build_sales(workbook: &Workbook, spec: &CountrySpec) -> Result<(XmlNode, ValidationReport), GenerateError>` returning the `<catalog>` root for `NI_catalog_storefront`.
-  - `application::ni::sales::valid_category_rows(rows) -> (Vec<CategoryRow>, Vec<ValidationFinding>)` implementing the discard rules at `NI/ni_core_category_sales.py:196-238`.
-  - `application::ni::sales::assign_products(categories, products) -> (Vec<Assignment>, Vec<ValidationFinding>)` implementing multi-path split on `\n`, exact path matching, one `primary-flag` per product, and pruning of unused deduced branches (`NI/ni_core_category_sales.py:247-288, 350-429`).
+  - `application::ni::sales::valid_category_rows(rows) -> (Vec<CategoryRow>, Vec<ValidationFinding>)` implementing the discard rules at `legacy/NI/ni_core_category_sales.py:196-238`.
+  - `application::ni::sales::assign_products(categories, products) -> (Vec<Assignment>, Vec<ValidationFinding>)` implementing multi-path split on `\n`, exact path matching, one `primary-flag` per product, and pruning of unused deduced branches (`legacy/NI/ni_core_category_sales.py:247-288, 350-429`).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -628,7 +628,7 @@ Expected: FAIL — `build_sales` not found.
 
 - [ ] **Step 3: Implement the sales builder**
 
-Read `NI/ni_core_category_sales.py:9-420`. Preserve refinement definitions and cutoffs at `:37-154` exactly.
+Read `legacy/NI/ni_core_category_sales.py:9-420`. Preserve refinement definitions and cutoffs at `:37-154` exactly.
 
 - [ ] **Step 4: Add assignment behavior tests**
 

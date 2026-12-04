@@ -72,12 +72,12 @@ Google Sheet (four named tabs at positions 3–6)
 
 Evidence:
 
-- Country configuration: `HN/hn_core_cabecera_master_sales.py:2-41`.
-- Sheet tabs: `HN/hn_core_cabecera_master_sales.py:64-75`.
-- Module-scope connection/loading: `HN/hn_core_cabecera_master_sales.py:104-106,141-144`.
-- Pricebook/inventory outputs: `HN/hn_core_pricebook_inventory.py:60-106`.
-- PhonePricingMatrix: `HN/hn_core_phone_pricing.py:1-26,83-93`.
-- Deletion CLI: `HN/hn_eliminar_sales.py:43-66`.
+- Country configuration: `legacy/HN/hn_core_cabecera_master_sales.py:2-41`.
+- Sheet tabs: `legacy/HN/hn_core_cabecera_master_sales.py:64-75`.
+- Module-scope connection/loading: `legacy/HN/hn_core_cabecera_master_sales.py:104-106,141-144`.
+- Pricebook/inventory outputs: `legacy/HN/hn_core_pricebook_inventory.py:60-106`.
+- PhonePricingMatrix: `legacy/HN/hn_core_phone_pricing.py:1-26,83-93`.
+- Deletion CLI: `legacy/HN/hn_eliminar_sales.py:43-66`.
 
 ### NI — separable clean generation and merge, coupled convenience runner
 
@@ -93,14 +93,14 @@ Google Sheet (four named tabs at positions 0–3)
 
 ```text
 raw master + raw sales + staging master + staging sales
-  → NI/ni_staging_merge.py
+  → legacy/NI/ni_staging_merge.py
   → merged master + merged sales + optional JSON report
 ```
 
 **Convenience orchestration**
 
 ```text
-NI/ni_generar.py
+legacy/NI/ni_generar.py
   → selects backups
   → runs both clean generators through source concatenation/stdin
   → unconditionally merges
@@ -109,13 +109,13 @@ NI/ni_generar.py
 
 Evidence:
 
-- Sheet tabs: `NI/ni_core_cabecera_master_sales.py:57,63-66`.
-- Raw master output: `NI/ni_core_master_sales.py:1090-1096`.
-- Raw sales output: `NI/ni_core_category_sales.py:415-427`.
-- Independent merge CLI: `NI/ni_staging_merge.py:330-340,366-374`.
-- One-step runner: `NI/ni_generar.py:40-55,77-117`.
+- Sheet tabs: `legacy/NI/ni_core_cabecera_master_sales.py:57,63-66`.
+- Raw master output: `legacy/NI/ni_core_master_sales.py:1090-1096`.
+- Raw sales output: `legacy/NI/ni_core_category_sales.py:415-427`.
+- Independent merge CLI: `legacy/NI/ni_staging_merge.py:330-340,366-374`.
+- One-step runner: `legacy/NI/ni_generar.py:40-55,77-117`.
 
-The business flows are already separable. The runner has no raw-only or merge-only mode and documentation currently calls the combined flow “recommended” and raw XML “only evidence” (`NI/CONTEXT.md:98-118,158-172`). That conflicts with the newly approved requirement to expose clean generation and merge as independent options.
+The business flows are already separable. The runner has no raw-only or merge-only mode and documentation currently calls the combined flow “recommended” and raw XML “only evidence” (`legacy/NI/CONTEXT.md:98-118,158-172`). That conflicts with the newly approved requirement to expose clean generation and merge as independent options.
 
 ## Source inventory
 
@@ -124,18 +124,18 @@ The business flows are already separable. The runner has no raw-only or merge-on
 | `core_cabecera_master_sales.py` | 82 | GT constants, Colab mount, CSV loading |
 | `core_master_sales.py` | 607 | GT master products/options/XML |
 | `core_category_sales.py` | 323 | GT categories/assignments/XML |
-| `HN/hn_core_cabecera_master_sales.py` | 200 | HN country config, Sheet connection, data preparation |
-| `HN/hn_core_master_sales.py` | 1,100 | HN master products/options/XML and embedded HTML template |
-| `HN/hn_core_category_sales.py` | 421 | HN categories/assignments/XML |
-| `HN/hn_core_pricebook_inventory.py` | 106 | HN pricebooks and inventory |
-| `HN/hn_core_phone_pricing.py` | 93 | Provisional PhonePricingMatrix custom objects |
-| `HN/hn_eliminar_sales.py` | 66 | Standalone HN sales deletion generator |
-| `NI/ni_core_cabecera_master_sales.py` | 214 | NI country config, Sheet connection, category derivation |
-| `NI/ni_core_master_sales.py` | 1,100 | NI master products/options/XML and embedded HTML template |
-| `NI/ni_core_category_sales.py` | 432 | NI categories/assignments/full-path validation |
-| `NI/ni_staging_merge.py` | 374 | Import-safe XML merge functions and standalone CLI |
-| `NI/ni_generar.py` | 121 | One-step raw generation + merge + reports |
-| `NI/tests/test_ni_staging_merge.py` | 445 | 27 NI merge/backup-selection tests |
+| `legacy/HN/hn_core_cabecera_master_sales.py` | 200 | HN country config, Sheet connection, data preparation |
+| `legacy/HN/hn_core_master_sales.py` | 1,100 | HN master products/options/XML and embedded HTML template |
+| `legacy/HN/hn_core_category_sales.py` | 421 | HN categories/assignments/XML |
+| `legacy/HN/hn_core_pricebook_inventory.py` | 106 | HN pricebooks and inventory |
+| `legacy/HN/hn_core_phone_pricing.py` | 93 | Provisional PhonePricingMatrix custom objects |
+| `legacy/HN/hn_eliminar_sales.py` | 66 | Standalone HN sales deletion generator |
+| `legacy/NI/ni_core_cabecera_master_sales.py` | 214 | NI country config, Sheet connection, category derivation |
+| `legacy/NI/ni_core_master_sales.py` | 1,100 | NI master products/options/XML and embedded HTML template |
+| `legacy/NI/ni_core_category_sales.py` | 432 | NI categories/assignments/full-path validation |
+| `legacy/NI/ni_staging_merge.py` | 374 | Import-safe XML merge functions and standalone CLI |
+| `legacy/NI/ni_generar.py` | 121 | One-step raw generation + merge + reports |
+| `legacy/NI/tests/test_ni_staging_merge.py` | 445 | 27 NI merge/backup-selection tests |
 
 ## Findings
 
@@ -168,38 +168,38 @@ These are output references, not complete reproducible fixtures: the source work
 
 ### High — validation can produce successful-looking incomplete runs
 
-- The latest NI build reports three products without categories while both generators exit 0 and the runner continues (`salida_ni/2026-12-01/generador.log:1-10`; `NI/ni_generar.py:97-117`).
-- HN invalid numeric text becomes `0.0`; missing/invalid prices are excluded from pricebooks and inventory with a warning (`HN/hn_core_pricebook_inventory.py:19-29,49-57,105-106`).
-- Missing `OFFER_PRICE` in NI plan options can omit an option after printing a warning (`NI/ni_core_master_sales.py:804-811`).
-- Duplicate `ITEM_CODE` values keep the first row and warn (`NI/ni_core_cabecera_master_sales.py:123-129`; equivalent HN logic).
-- A renamed tab falls back to position. If tabs were also reordered, the wrong tab can be read without a fatal error (`NI/CONTEXT.md:206-210`).
+- The latest NI build reports three products without categories while both generators exit 0 and the runner continues (`salida_ni/2026-12-01/generador.log:1-10`; `legacy/NI/ni_generar.py:97-117`).
+- HN invalid numeric text becomes `0.0`; missing/invalid prices are excluded from pricebooks and inventory with a warning (`legacy/HN/hn_core_pricebook_inventory.py:19-29,49-57,105-106`).
+- Missing `OFFER_PRICE` in NI plan options can omit an option after printing a warning (`legacy/NI/ni_core_master_sales.py:804-811`).
+- Duplicate `ITEM_CODE` values keep the first row and warn (`legacy/NI/ni_core_cabecera_master_sales.py:123-129`; equivalent HN logic).
+- A renamed tab falls back to position. If tabs were also reordered, the wrong tab can be read without a fatal error (`legacy/NI/CONTEXT.md:206-210`).
 
 The approved UI behavior preserves generation semantics: inspect first, show all findings, and let the user cancel or generate anyway. This requires a structured validation report independent of exit code.
 
 ### High — execution is coupled through side effects and shared globals
 
-NI/HN headers connect to Google and load all tabs at module scope. Generators build and write XML at module scope. They do not form normal importable packages; the runner literally concatenates source files and executes them through stdin (`NI/ni_generar.py:40-48`).
+NI/HN headers connect to Google and load all tabs at module scope. Generators build and write XML at module scope. They do not form normal importable packages; the runner literally concatenates source files and executes them through stdin (`legacy/NI/ni_generar.py:40-48`).
 
 Consequences:
 
 - Importing a module can trigger network or file writes.
 - Functions depend on ambient globals rather than explicit inputs.
-- A notebook kernel can silently reuse stale data (`NI/CONTEXT.md:176-178`).
-- Progress is captured until subprocess completion rather than streamed (`NI/ni_generar.py:47-52`).
+- A notebook kernel can silently reuse stale data (`legacy/NI/CONTEXT.md:176-178`).
+- Progress is captured until subprocess completion rather than streamed (`legacy/NI/ni_generar.py:47-52`).
 - Deterministic validation and isolated unit tests are difficult.
 
 ### High — staging inputs and outputs lack snapshot/atomicity guarantees
 
-- Master and sales backups are selected independently by filesystem mtime, so they can come from different staging snapshots (`NI/ni_generar.py:32-37,87-89`).
-- Output is written directly into a date directory, which can contain stale or partial artifacts after failed reruns (`NI/ni_generar.py:78-80,93-112`).
-- Merge parsing and output writes have no structured exception/report boundary (`NI/ni_staging_merge.py:330-340`; `NI/ni_generar.py:107-112`).
+- Master and sales backups are selected independently by filesystem mtime, so they can come from different staging snapshots (`legacy/NI/ni_generar.py:32-37,87-89`).
+- Output is written directly into a date directory, which can contain stale or partial artifacts after failed reruns (`legacy/NI/ni_generar.py:78-80,93-112`).
+- Merge parsing and output writes have no structured exception/report boundary (`legacy/NI/ni_staging_merge.py:330-340`; `legacy/NI/ni_generar.py:107-112`).
 - The new all-country merge-review requirement needs an explicit decision model; current NI merge applies policy automatically.
 
 ### Medium — duplication is extreme and measurable
 
 - NI/HN master files are identical except for PRLN price.
 - Category files differ mainly in NI full-path validation and warnings.
-- `add_custom_attributes` has **cyclomatic complexity 49** in all three countries (`HN/hn_core_master_sales.py:633`; `NI/ni_core_master_sales.py:633`; `core_master_sales.py:227`).
+- `add_custom_attributes` has **cyclomatic complexity 49** in all three countries (`legacy/HN/hn_core_master_sales.py:633`; `legacy/NI/ni_core_master_sales.py:633`; `core_master_sales.py:227`).
 - Each NI/HN master embeds a large HTML/CSS datasheet template around lines 351-628 instead of loading a maintainable asset.
 - Country-specific behavior is mixed with generic transformation logic through prefix lists and ambient globals.
 
@@ -209,14 +209,14 @@ The correct response is not “make everything generic.” It is to separate sha
 
 | Topic | Documentation | Source evidence |
 |---|---|---|
-| NI flow | Combined runner is “recommended”; raw XML is only evidence | New approved spec requires clean and merge as independent options; `NI/ni_generar.py:77-117` |
-| HN images | `HN/CONTEXT.md:29` says internal like NI | Current development header points to staging external URL: `HN/hn_core_cabecera_master_sales.py:10-21` |
-| HN PhonePricingMatrix | `HN/CONTEXT.md:52-59` says this repo does not generate it | Generator exists: `HN/hn_core_phone_pricing.py:1-26,83-93` |
-| HN Sheet reference | `HN/CONTEXT.md:26` shows an obsolete/placeholder-like ID | Actual ID: `HN/hn_core_cabecera_master_sales.py:65` |
-| NI prices | Existing ODD spec mentions only the 666 plan test price | PRLN is now 60 NIO; plan test price remains 666: `NI/ni_core_master_sales.py:804-823,1058-1063`; `NI/ni_core_cabecera_master_sales.py:28-30` |
+| NI flow | Combined runner is “recommended”; raw XML is only evidence | New approved spec requires clean and merge as independent options; `legacy/NI/ni_generar.py:77-117` |
+| HN images | `legacy/HN/CONTEXT.md:29` says internal like NI | Current development header points to staging external URL: `legacy/HN/hn_core_cabecera_master_sales.py:10-21` |
+| HN PhonePricingMatrix | `legacy/HN/CONTEXT.md:52-59` says this repo does not generate it | Generator exists: `legacy/HN/hn_core_phone_pricing.py:1-26,83-93` |
+| HN Sheet reference | `legacy/HN/CONTEXT.md:26` shows an obsolete/placeholder-like ID | Actual ID: `legacy/HN/hn_core_cabecera_master_sales.py:65` |
+| NI prices | Existing ODD spec mentions only the 666 plan test price | PRLN is now 60 NIO; plan test price remains 666: `legacy/NI/ni_core_master_sales.py:804-823,1058-1063`; `legacy/NI/ni_core_cabecera_master_sales.py:28-30` |
 | Historical HN counts | DOCX guide describes 201 products, 325 assignments, 110 prices/records | Current artifacts contain 155 products, 228 assignments, and 79 prices/records; these are different snapshots, not proof of a code regression |
 
-The DOCX guide is more precise than `HN/CONTEXT.md` about development versus staging image configuration and optional PhonePricingMatrix generation. Documentation should distinguish environment-specific instructions from immutable business rules.
+The DOCX guide is more precise than `legacy/HN/CONTEXT.md` about development versus staging image configuration and optional PhonePricingMatrix generation. Documentation should distinguish environment-specific instructions from immutable business rules.
 
 ### Medium — ignore rules mix credential protection with project assets
 
@@ -227,20 +227,20 @@ The DOCX guide is more precise than `HN/CONTEXT.md` about development versus sta
 - future JSON configuration and frontend/package manifests;
 - structured validation reports.
 
-Only `salida_hn/` is wholly ignored. `salida_ni` logs/readmes remain visible (`NI/CONTEXT.md:125`). Ignore rules should target credentials and generated directories explicitly, with narrow fixture exceptions.
+Only `salida_hn/` is wholly ignored. `salida_ni` logs/readmes remain visible (`legacy/NI/CONTEXT.md:125`). Ignore rules should target credentials and generated directories explicitly, with narrow fixture exceptions.
 
 ### Medium — repository hygiene and delivery controls are incomplete
 
-- `backup/`, `backup-ni/`, `STAGINGSTORE/`, `salida_hn/`, and `salida_ni/` contain working artifacts with inconsistent visibility.
+- `backup/`, `legacy/backup-ni/`, `STAGINGSTORE/`, `salida_hn/`, and `salida_ni/` contain working artifacts with inconsistent visibility.
 - No root README, CI configuration, formatter/linter configuration, pre-commit hooks, or XSD suite was found.
 - `requirements.txt` pins flat package versions but has no hashes; no vulnerability scan was run.
-- A path-only secret-marker scan found `NI/CONTEXT.md` because it documents `private_key`/`client_email`; the displayed private key is a placeholder. This was not a full binary/secret-history audit.
+- A path-only secret-marker scan found `legacy/NI/CONTEXT.md` because it documents `private_key`/`client_email`; the displayed private key is a placeholder. This was not a full binary/secret-history audit.
 - The earlier staging merge copied `Prueba1…Prueba14` and `generic_attr_service_price_10=10.00` from staging. This is different from PRLN and demonstrates why validation must surface source content, not only schema errors.
 
 ## What is worth preserving
 
-- Import-safe XML-root merge functions and the independent NI merge CLI (`NI/ni_staging_merge.py:111-153,214-374`).
-- HN deletion's guarded standalone CLI (`HN/hn_eliminar_sales.py:18-66`).
+- Import-safe XML-root merge functions and the independent NI merge CLI (`legacy/NI/ni_staging_merge.py:111-153,214-374`).
+- HN deletion's guarded standalone CLI (`legacy/HN/hn_eliminar_sales.py:18-66`).
 - The four shared tab names across HN/NI; names, not positions, should define the canonical workbook contract.
 - Current XML output structure and country-specific catalog/currency/option rules.
 - Existing NI merge tests as a small but useful behavioral base.

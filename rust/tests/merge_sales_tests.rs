@@ -1,4 +1,4 @@
-//! Sales-merge tests mirroring `NI/tests/test_ni_staging_merge.py`
+//! Sales-merge tests mirroring `legacy/NI/tests/test_ni_staging_merge.py`
 //! (`MergeSalesTest` `:335-401`).
 
 use catalog_application::engine::merge::{merge_sales, merge_sales_decided};
@@ -877,7 +877,7 @@ fn a_blank_attribute_add_is_still_reviewable() {
 
 #[test]
 fn a_rejected_brand_assignment_is_asked_exactly_once() {
-    // Sales step 5 (`ni/merge.rs:476`) re-reaches a brand assignment that an
+    // Sales step 5 (`engine/merge.rs:476`) re-reaches a brand assignment that an
     // earlier step already asked and the decider rejected: the rejected key
     // never enters the applied set, so without an asked-set the identical
     // key would be re-proposed (duplicate journal entry - the Stage 4B

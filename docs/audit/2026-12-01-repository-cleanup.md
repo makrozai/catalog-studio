@@ -11,7 +11,7 @@
 ## Current hygiene problems
 
 - `*.json` and `*.xml` are globally ignored, which mixes credential protection with reports, backups, fixtures, and future configuration.
-- Generated and reference artifacts are spread across `backup/`, `backup-ni/`, `STAGINGSTORE/`, `salida_hn/`, and `salida_ni/` with inconsistent tracking.
+- Generated and reference artifacts are spread across `backup/`, `legacy/backup-ni/`, `STAGINGSTORE/`, `salida_hn/`, and `salida_ni/` with inconsistent tracking.
 - There is no root README, CI configuration, fixture manifest convention, or consistent artifact ownership.
 - Existing documentation mixes immutable business rules, environment-specific instructions, and historical snapshot counts.
 
@@ -19,11 +19,11 @@
 
 | Class | Examples | Version-control policy |
 |---|---|---|
-| Product source | `core_*.py`, `HN/*.py`, `NI/*.py`, future `rust/` | Track |
-| Operational docs | `README.md`, `NI/CONTEXT.md`, `HN/CONTEXT.md`, `docs/` | Track and review against source |
+| Product source | `core_*.py`, `legacy/HN/*.py`, `legacy/NI/*.py`, future `rust/` | Track |
+| Operational docs | `README.md`, `legacy/NI/CONTEXT.md`, `legacy/HN/CONTEXT.md`, `docs/` | Track and review against source |
 | Controlled fixtures | Approved XLSX/XML/staging pairs and run manifests | Track selectively after confidentiality/size review |
 | Generated outputs | `salida_hn/`, `salida_ni/`, validation reports, temporary run directories | Ignore by directory; never use as source |
-| Local staging exports | `backup/`, `backup-ni/`, `STAGINGSTORE/` | Ignore by default; promote approved snapshots to fixtures explicitly |
+| Local staging exports | `backup/`, `legacy/backup-ni/`, `STAGINGSTORE/` | Ignore by default; promote approved snapshots to fixtures explicitly |
 | Credentials | `service_account.json`, credential variants, `secrets/` | Always ignore and never copy into fixtures |
 | Tool state | `.venv/`, `__pycache__/`, `.playwright-mcp/`, `.archify/` caches | Ignore; retain only intentional analysis deliverables when requested |
 
@@ -53,7 +53,7 @@ salida_ni/
 
 # Local staging exports (approved fixtures live elsewhere)
 backup/
-backup-ni/
+legacy/backup-ni/
 STAGINGSTORE/
 ```
 
@@ -64,9 +64,9 @@ Do not add a global JSON/XML ignore again. Do not force-add files that were prev
 | Area | Owner document | Update trigger |
 |---|---|---|
 | Project entry point | `README.md` | New flow, country, command, or repository structure |
-| NI behavior | `NI/CONTEXT.md` | Input, output, option price, merge, image, or warning changes |
-| HN behavior | `HN/CONTEXT.md` | Any artifact, environment, pricing, or import-order change |
-| HN operational guide | `HN/Guia_carga_HN_staging.docx` | BM procedure or staging/Vlocity policy changes |
+| NI behavior | `legacy/NI/CONTEXT.md` | Input, output, option price, merge, image, or warning changes |
+| HN behavior | `legacy/HN/CONTEXT.md` | Any artifact, environment, pricing, or import-order change |
+| HN operational guide | `legacy/HN/Guia_carga_HN_staging.docx` | BM procedure or staging/Vlocity policy changes |
 | Behavioral baseline | `docs/audit/2026-12-01-business-rules-and-parity.md` | Any approved business-rule or parity change |
 | Target design | `docs/superpowers/specs/2026-12-01-rust-catalog-app-design.md` | Approved architecture/product decision |
 | Delivery plan | `docs/roadmap/2026-12-01-rust-migration-plan.md` | Stage completion, new evidence, or gate changes |

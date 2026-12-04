@@ -35,7 +35,7 @@ pub enum OptionEntry {
     Concrete(ProductOption),
 }
 
-/// `formatear_precio` at `NI/ni_core_master_sales.py:34-46`: strip spaces,
+/// `formatear_precio` at `legacy/NI/ni_core_master_sales.py:34-46`: strip spaces,
 /// treat a lone comma as the decimal separator, and render with two decimals.
 pub fn format_price(raw: &str) -> Option<String> {
     if is_empty(raw) {
@@ -52,7 +52,7 @@ pub fn format_price(raw: &str) -> Option<String> {
 }
 
 /// The option price for a relation row: the configured fixed price wins, as it
-/// does at `NI/ni_core_master_sales.py:804-811`.
+/// does at `legacy/NI/ni_core_master_sales.py:804-811`.
 pub fn effective_option_price(row: &ProductRow, rules: &Rules) -> Option<String> {
     if !rules.fixed_option_price.is_empty() {
         return Some(rules.fixed_option_price.to_string());
@@ -60,7 +60,7 @@ pub fn effective_option_price(row: &ProductRow, rules: &Rules) -> Option<String>
     format_price(row.get("OFFER_PRICE"))
 }
 
-/// The five shared option groups from `NI/ni_core_master_sales.py:1058-1084`.
+/// The five shared option groups from `legacy/NI/ni_core_master_sales.py:1058-1084`.
 /// The first value of each group is the default.
 pub fn shared_options(rules: &Rules) -> Vec<SharedOptionGroup> {
     fn group(
@@ -113,7 +113,7 @@ pub fn shared_options(rules: &Rules) -> Vec<SharedOptionGroup> {
     ]
 }
 
-/// `create_plan_options_for_phone` at `NI/ni_core_master_sales.py:763-832`:
+/// `create_plan_options_for_phone` at `legacy/NI/ni_core_master_sales.py:763-832`:
 /// plans for one phone, filtered by payment term, deduplicated, defaulted from
 /// the `DEFAULT` column, and priced with [`effective_option_price`].
 pub fn plan_options_for_phone(
@@ -214,7 +214,7 @@ pub fn plan_options_for_phone(
     })
 }
 
-/// `create_phone_options_for_plan` at `NI/ni_core_master_sales.py:834-902`:
+/// `create_phone_options_for_plan` at `legacy/NI/ni_core_master_sales.py:834-902`:
 /// parent phones first (the first one is the default), then their POSPAGO
 /// children, all at a zero price.
 pub fn phone_options_for_plan(
@@ -288,7 +288,7 @@ pub fn phone_options_for_plan(
     })
 }
 
-/// `add_product_options` at `NI/ni_core_master_sales.py:904-934`.
+/// `add_product_options` at `legacy/NI/ni_core_master_sales.py:904-934`.
 ///
 /// Returns `None` when the product type gets no `<options>` element at all,
 /// and `Some(entries)` when the element is present — possibly empty, which is

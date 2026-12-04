@@ -1,0 +1,174 @@
+name: CI
+
+# Branch scope: this repository delivers from `main`;
+# `feat/ni-sheet-staging-merge` (and its `chain/*` review slices) is the
+# active feature line. The chain's child PRs target `chain/*` bases and
+# predate this workflow, so the full check surface runs on the feature
+# branch, on `main`, and on the chain tracker PR.
+"on":
+  push:
+    branches:
+      - main
+      - feat/ni-sheet-staging-merge
+  pull_request:
+    branches:
+      - main
+      - feat/ni-sheet-staging-merge
+
+# Least privilege: this workflow only reads the repository (checkout, apt,
+# docs check, cargo). It uses no secrets and performs no writes.
+permissions:
+  contents: read
+
+# One run per branch: a push to a branch with an open PR would otherwise
+# run the full job twice (push + pull_request events). head_ref (PR) and
+# ref_name (push) resolve to the same branch name, so both events share
+# one group and the newest run cancels the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    # A hung apt/toolchain/cargo step must not occupy the default six-hour
+    # job limit before GitHub kills it.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        # Pinned to the commit behind tag v4 (SHA resolved 2026-12-03 from
+        # the GitHub API; GPG-verified commit) instead of a mutable tag.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # System libraries the Slint/winit binary needs at link time
+      # (rust/Cargo.toml pins slint 1.19.1 with default features: the
+      # winit backend links xkbcommon and Wayland/XCB; libssl-dev is
+      # kept in the conservative standard set). fontconfig came from the
+      # first real CI run on 2026-12-04: yeslogic-fontconfig-sys failed
+      # with "Package 'fontconfig' not found" (pkg-config exit 1).
+      - name: Install Slint/winit link libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libfontconfig1-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libssl-dev
+
+      # Roadmap Stage 8 line 188: documentation checks. Dependency-free
+      # Python 3 (stdlib only) over docs/**/*.md:
+      #   - validates relative file links against the filesystem,
+      #   - validates anchors (`#fragment`) against GitHub-style heading
+      #     slugs of the target document (cross-document and in-page),
+      #   - strips fenced code blocks AND inline code spans first so
+      #     example/literal links are not validated,
+      #   - fails when zero links were checked (no vacuous green) and on
+      #     any broken link or missing anchor.
+      - name: Check documentation links
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+          import urllib.parse
+
+          LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^\"']*[\"'])?\s*\)")
+          FENCE_RE = re.compile(r"```.*?```", re.S)
+          INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+          SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+          HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$", re.M)
+
+          def slug(heading):
+              text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+              return text.replace(" ", "-")
+
+          def anchors(path):
+              with open(path, encoding="utf-8") as handle:
+                  text = FENCE_RE.sub("", handle.read())
+              found = set()
+              seen = {}
+              for match in HEADING_RE.finditer(text):
+                  base = slug(match.group(1))
+                  count = seen.get(base, -1) + 1
+                  seen[base] = count
+                  # GitHub suffixes duplicate headings with -1, -2, ...
+                  found.add(base if count == 0 else f"{base}-{count}")
+              return found
+
+          def main(root):
+              checked = 0
+              broken = []
+              anchor_cache = {}
+              for dirpath, _dirnames, filenames in os.walk(root):
+                  for name in sorted(filenames):
+                      if not name.endswith(".md"):
+                          continue
+                      path = os.path.join(dirpath, name)
+                      with open(path, encoding="utf-8") as handle:
+                          text = FENCE_RE.sub("", handle.read())
+                      text = INLINE_CODE_RE.sub("", text)
+                      for match in LINK_RE.finditer(text):
+                          target = match.group(1)
+                          if target.startswith("#"):
+                              checked += 1
+                              anchor_cache.setdefault(path, anchors(path))
+                              frag = urllib.parse.unquote(target[1:])
+                              if frag and frag not in anchor_cache[path]:
+                                  broken.append((path, target))
+                              continue
+                          if SCHEME_RE.match(target):
+                              continue
+                          file_part, _, frag = target.partition("#")
+                          file_part = urllib.parse.unquote(file_part)
+                          if not file_part:
+                              continue
+                          checked += 1
+                          resolved = os.path.normpath(os.path.join(dirpath, file_part))
+                          if not os.path.exists(resolved):
+                              broken.append((path, target))
+                              continue
+                          if frag and resolved.endswith(".md"):
+                              anchor_cache.setdefault(resolved, anchors(resolved))
+                              if urllib.parse.unquote(frag) not in anchor_cache[resolved]:
+                                  broken.append((path, target))
+              for path, target in broken:
+                  print(f"BROKEN {path}: {target}")
+              print(f"checked {checked} relative link(s) under {root}; {len(broken)} broken")
+              if checked == 0:
+                  print(f"no links checked under {root}; refusing a vacuous pass")
+                  return 1
+              return 1 if broken else 0
+
+          sys.exit(main("docs"))
+          PY
+
+      - name: Install Rust toolchain
+        # Action pinned to a commit (mutable-tag hardening); the toolchain
+        # itself is pinned to the local version (cargo 1.100.1) so CI and
+        # local runs resolve the same compiler — bump deliberately when
+        # adopting a new stable.
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: rust
+
+      # Parity fixtures run inside the test suite; no GT jobs and no
+      # release/publish steps by design. `--locked` asserts the committed
+      # Cargo.lock instead of re-resolving dependencies.
+      - name: rustfmt
+        run: cargo fmt --manifest-path rust/Cargo.toml --check
+
+      - name: clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --all-targets --locked -- -D warnings
+
+      - name: test
+        run: cargo test --manifest-path rust/Cargo.toml --workspace --locked

@@ -1,4 +1,5 @@
-import { VerticalBox } from "std-widgets.slint";
+import { FilledButton, TextButton } from "@material";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
 
 export global ResultState {
@@ -13,6 +14,11 @@ export global ResultState {
     in-out property <int> warning_count: 0;
     in-out property <int> info_count: 0;
     in-out property <[string]> finding_codes: [];
+    // Last export outcome: "Exportado: <folder>", an error code, or empty.
+    in-out property <string> export_status: "";
+
+    callback export-bundle();
+    callback open-folder();
 }
 
 export component ResultFlow inherits VerticalBox {
@@ -120,6 +126,27 @@ export component ResultFlow inherits VerticalBox {
             font-size: 12px;
             wrap: word-wrap;
         }
+    }
+
+    HorizontalBox {
+        spacing: 8px;
+
+        FilledButton {
+            text: "Exportar";
+            clicked => { ResultState.export-bundle(); }
+        }
+        TextButton {
+            text: "Abrir carpeta";
+            clicked => { ResultState.open-folder(); }
+        }
+    }
+
+    if ResultState.export_status != "" : Text {
+        text: ResultState.export_status;
+        color: BrandColors.action;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
     }
 
     Text {

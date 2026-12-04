@@ -12,7 +12,7 @@ Final user approval of the design is still required before scaffolding, installi
 |---|---|---|
 | S1 — Complete audit and documentation | PASS | `current-state.md`, `business-rules-and-parity.md`, `repository-cleanup.md`, Archify workbench, source inventory, blind spots |
 | S2 — Improvement plan for organization/docs/work | PASS | `rust-migration-plan.md`, `repository-cleanup.md`, root README, NI/HN alignment |
-| S3 — NI/GT/HN and future countries | PASS (design) | Country adapters and vertical slices in the design/roadmap |
+| S3 — legacy/NI/GT/HN and future countries | PASS (design) | Country adapters and vertical slices in the design/roadmap |
 | S4 — Local input, findings, progress, outputs, catalog UI | PASS (design) | Inspection/confirmation state machine, technical failure model, atomic outputs, virtualized catalog and product detail |
 | S5 — Native UI/design system and visual direction | PASS | Native Slint + Material, dark palette, logo, Outfit/Work Sans/JetBrains Mono, contrast measurements, Royalty-free attribution decision |
 | S6 — Separate clean and staging merge flows | PASS (design) | Independent clean/merge use cases for every country, global/entity/attribute review and decision reports |

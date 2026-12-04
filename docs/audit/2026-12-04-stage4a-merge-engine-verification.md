@@ -26,17 +26,17 @@ The approve-all parity gate and the report-schema gate cannot run in a fresh clo
 
 | From (local, git-ignored) | To (tracked) | Size |
 | --- | --- | ---: |
-| `backup-ni/backup_25-11-26_master_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_master_NI.xml` | 2.7 MB |
-| `backup-ni/backup_25-11-26_storefront_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml` | 66 KB |
+| `legacy/backup-ni/backup_25-11-26_master_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_master_NI.xml` | 2.7 MB |
+| `legacy/backup-ni/backup_25-11-26_storefront_NI.xml` | `fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml` | 66 KB |
 | `salida_ni/verification-20261201-191345/reporte-staging.json` | `fixtures/ni/merge-baseline/reporte-staging.json` | 22 KB |
 
-They are ordinary merge inputs of the same class and size as the XML fixtures the repository already tracks (3.3 MB and 3.1 MB), not a special "staging" concept. `fixtures/ni/merge-baseline/manifest.json` records a sha256 per file hashed from the bytes as they sit in the working tree — the same convention the existing manifests follow. The rejected alternative (keep the files local and mark Task 4's parity tests `#[ignore]`) was **not** taken. `salida_ni/` and `backup-ni/` remain git-ignored; `NI/` stays read-only reference.
+They are ordinary merge inputs of the same class and size as the XML fixtures the repository already tracks (3.3 MB and 3.1 MB), not a special "staging" concept. `fixtures/ni/merge-baseline/manifest.json` records a sha256 per file hashed from the bytes as they sit in the working tree — the same convention the existing manifests follow. The rejected alternative (keep the files local and mark Task 4's parity tests `#[ignore]`) was **not** taken. `salida_ni/` and `legacy/backup-ni/` remain git-ignored; `legacy/NI/` stays read-only reference.
 
 ## Pre-planning identity verification
 
 Recorded in the plan before any code was written:
 
-- Running the reference merge on `fixtures/ni/current-generated/NI-cargaX-{master,sales}.xml` plus `backup-ni/backup_25-11-26_{master,storefront}_NI.xml` reproduces `fixtures/ni/current-generated/NI-2026-12-01-{master,sales}.xml` with **identical SHA-256** — 3,363,757 bytes (master) and 74,770 bytes (sales), sizes re-confirmed against the tracked files during this stage.
+- Running the reference merge on `fixtures/ni/current-generated/NI-cargaX-{master,sales}.xml` plus `legacy/backup-ni/backup_25-11-26_{master,storefront}_NI.xml` reproduces `fixtures/ni/current-generated/NI-2026-12-01-{master,sales}.xml` with **identical SHA-256** — 3,363,757 bytes (master) and 74,770 bytes (sales), sizes re-confirmed against the tracked files during this stage.
 - The same run's report is **value-identical** to the approved `reporte-staging.json`.
 
 This proves the four inputs are complete and correspond exactly to the approved baseline. It does not commit the Rust port to byte equality: the standing project rule is *parity decided by `canonicalize`/`compare`, never byte equality*.

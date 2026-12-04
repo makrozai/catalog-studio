@@ -1,0 +1,192 @@
+import { FilledButton, TextButton } from "@material";
+import { HorizontalBox, LineEdit, ScrollView, VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+
+/// One row of the product list: the id plus a human label when the
+/// document carries one (`display-name`/`name`), else empty.
+export struct CatalogRow {
+    id: string,
+    label: string,
+}
+
+/// State of the catalog explorer (S5): the picked master document, the
+/// filtered product rows, and the selected product's detail. Rust holds the
+/// parsed products; this global only mirrors what the view renders.
+export global CatalogState {
+    in-out property <string> selected_file: "";
+    in-out property <string> search: "";
+    in-out property <[CatalogRow]> products: [];
+    in-out property <string> detail_id: "";
+    in-out property <string> detail_label: "";
+    in-out property <[string]> detail_assignments: [];
+    in-out property <[string]> detail_attributes: [];
+    in-out property <string> detail_raw_xml: "";
+    in-out property <bool> show_raw: false;
+    in-out property <string> error_code: "";
+
+    callback pick-master();
+    callback set-search(string);
+    callback select-product(string);
+}
+
+export component CatalogFlow inherits VerticalBox {
+    alignment: start;
+    spacing: 10px;
+
+    Text {
+        text: "Explorador de catálogo";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    FilledButton {
+        text: "Cargar master XML";
+        clicked => { CatalogState.pick-master(); }
+    }
+
+    Text {
+        text: CatalogState.selected_file == ""
+            ? "Ningún archivo seleccionado"
+            : CatalogState.selected_file;
+        color: BrandColors.text;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if CatalogState.error_code != "" : Text {
+        text: "Error: \{CatalogState.error_code}";
+        color: BrandColors.action;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    HorizontalBox {
+        spacing: 8px;
+
+        Text {
+            text: "Buscar";
+            color: BrandColors.text;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+        }
+
+        LineEdit {
+            text <=> CatalogState.search;
+            placeholder-text: "id o nombre…";
+            edited(t) => { CatalogState.set-search(t); }
+        }
+    }
+
+    if CatalogState.selected_file == "" : Text {
+        text: "Cargá un master XML para explorar sus productos.";
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+    }
+
+    if CatalogState.selected_file != "" && CatalogState.products.length == 0 : Text {
+        text: "Sin productos para mostrar";
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+    }
+
+    if CatalogState.products.length > 0 : ScrollView {
+        width: 100%;
+        height: 260px;
+
+        VerticalBox {
+            alignment: start;
+            spacing: 4px;
+
+            for row in CatalogState.products : TextButton {
+                text: row.label == ""
+                    ? row.id
+                    : row.id + " · " + row.label;
+                clicked => { CatalogState.select-product(row.id); }
+            }
+        }
+    }
+
+    if CatalogState.detail_id != "" : VerticalBox {
+        alignment: start;
+        spacing: 6px;
+
+        Text {
+            text: "Producto \{CatalogState.detail_id}";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        if CatalogState.detail_label != "" : Text {
+            text: CatalogState.detail_label;
+            color: BrandColors.action;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+
+        if CatalogState.detail_assignments.length > 0 : VerticalBox {
+            alignment: start;
+            spacing: 2px;
+
+            Text {
+                text: "Categorías asignadas";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 14px;
+                font-weight: 600;
+            }
+
+            for assignment in CatalogState.detail_assignments : Text {
+                text: assignment;
+                color: BrandColors.text;
+                font-family: BrandFonts.mono;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        if CatalogState.detail_attributes.length > 0 : VerticalBox {
+            alignment: start;
+            spacing: 2px;
+
+            Text {
+                text: "Atributos personalizados";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 14px;
+                font-weight: 600;
+            }
+
+            for attribute in CatalogState.detail_attributes : Text {
+                text: attribute;
+                color: BrandColors.text;
+                font-family: BrandFonts.mono;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        TextButton {
+            text: CatalogState.show_raw
+                ? "Ocultar XML"
+                : "Ver XML del producto";
+            clicked => { CatalogState.show_raw = !CatalogState.show_raw; }
+        }
+
+        if CatalogState.show_raw : Text {
+            text: CatalogState.detail_raw_xml;
+            color: BrandColors.accent;
+            font-family: BrandFonts.mono;
+            font-size: 11px;
+            wrap: word-wrap;
+        }
+    }
+}

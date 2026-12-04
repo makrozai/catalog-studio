@@ -38,7 +38,7 @@
 - Report-only fields never become decisions: `solo_staging`, `solo_generado`, `diferencias_atributos`, `online_flag_distinto`, and `refinements_distintos` keep their current unconditional report behavior in every mode.
 - No `HashMap` iteration may determine any order: rows, change lists, and the decision record use document order, first-appearance order, or `BTreeMap`.
 - Layering: `application` stays free of `std::fs` and `quick-xml`; `merge_preview`/`merge_manual` read only through the `XmlReader` port; the UI writes only through `emit_merge_bundle`.
-- Fixtures and `NI/` are read-only. Test paths from a crate use `/../../../fixtures/...`; from the root package `/../fixtures/...`.
+- Fixtures and `legacy/NI/` are read-only. Test paths from a crate use `/../../../fixtures/...`; from the root package `/../fixtures/...`.
 - Gates at every task boundary: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace`; `cargo build --release` is required from Task 6 on (Tasks 1-5 run the first three).
 - Windows builds go through `.superpowers/sdd/2026-12-03-stage4b-merge-review-ui/cargo.cmd`. **Task 1 first creates that directory by copying `cargo.cmd` and `quality.cmd` from `.superpowers/sdd/2026-12-04-stage4a-merge-engine/`** (they are repo-specific, not stage-specific).
 - Rust edition 2024: `gen` is a reserved keyword — never use it as an identifier (hit three times in Stage 4A).

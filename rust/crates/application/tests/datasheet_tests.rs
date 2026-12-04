@@ -2,7 +2,7 @@ use catalog_application::engine::datasheet_html;
 
 const NI_MASTER_PY: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../NI/ni_core_master_sales.py"
+    "/../../../legacy/NI/ni_core_master_sales.py"
 );
 
 /// Re-extracts the `datasheet_html` literal from the Python reference and

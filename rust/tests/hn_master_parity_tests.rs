@@ -25,7 +25,7 @@ const HN_MASTER_BASELINE: &str = concat!(
 );
 /// The image-verification cache captured with the baseline (see the report of
 /// the task that promoted it): `path -> exists`, the data
-/// `HN/hn_core_master_sales.py:101-133` would have fetched over the network.
+/// `legacy/HN/hn_core_master_sales.py:101-133` would have fetched over the network.
 /// The test reads data, never the network.
 const HN_IMAGE_CACHE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

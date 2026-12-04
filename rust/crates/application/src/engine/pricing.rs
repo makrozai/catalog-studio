@@ -25,7 +25,7 @@ pub fn price_pair(row: &ProductRow) -> Option<PricePair> {
     let list = format_price(row.get("LIST_PRICE"));
     let offer = format_price(row.get("OFFER_PRICE"));
     match row.get("ATTR_CONF_TIPOPRODUCTO") {
-        // `precio = oferta or lista` (`HN/hn_core_pricebook_inventory.py:37-39`):
+        // `precio = oferta or lista` (`legacy/HN/hn_core_pricebook_inventory.py:37-39`):
         // a zero or absent primary falls back to the other column, and only a
         // positive result produces a record (`:46`, audit line 110).
         "POSPAGO" => single_pair(&offer, &list),
@@ -87,7 +87,7 @@ fn split_pair(row: &ProductRow) -> Option<PricePair> {
 /// the price books and the inventory list always cover exactly the same set.
 /// A repeated `ITEM_CODE` keeps its first priced row — the same first-wins
 /// rule `dedup_by` applies to the equipment sheet (`sin_duplicados`,
-/// `NI/ni_core_master_sales.py:123-129`), so the books carry one table per
+/// `legacy/NI/ni_core_master_sales.py:123-129`), so the books carry one table per
 /// product like the reference's `precios` dict.
 pub fn priced_products(rows: &[ProductRow]) -> Vec<(String, PricePair)> {
     let mut seen: HashSet<String> = HashSet::new();

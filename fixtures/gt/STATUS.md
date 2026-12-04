@@ -1,4 +1,9 @@
-# GT fixture status: blocked
+# GT fixture status: discarded
+
+**Decision (2026-12-03): the user discarded GT — "gt no lo hagas asi que
+descartalo". No GT work will be attempted: no source files requested, no
+mapping, no fixtures, no CI jobs.** The missing-input record below is
+retained for history only.
 
 No reproducible GT source fixture exists.
 

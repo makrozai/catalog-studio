@@ -39,8 +39,8 @@ impl std::fmt::Display for GenerateError {
 impl std::error::Error for GenerateError {}
 
 /// Builds the NI master `<catalog>` document from the canonical workbook,
-/// mirroring `NI/ni_core_cabecera_master_sales.py:155-213` and
-/// `NI/ni_core_master_sales.py:950-1094`.
+/// mirroring `legacy/NI/ni_core_cabecera_master_sales.py:155-213` and
+/// `legacy/NI/ni_core_master_sales.py:950-1094`.
 ///
 /// `existence` is the image-verification cache (5E): `Some` links the
 /// verified images and adds the per-color groups the HN reference emits when
@@ -199,7 +199,7 @@ enum ParentKind {
 }
 
 /// Adds the three derived columns the reference assigns at
-/// `NI/ni_core_cabecera_master_sales.py:166-176`.
+/// `legacy/NI/ni_core_cabecera_master_sales.py:166-176`.
 fn derived_columns(mut row: ProductRow) -> ProductRow {
     let color = row.get("DEF_COLOR").to_string();
     let storage = row.get("DEF_CAPACIDAD").to_string();
@@ -617,7 +617,7 @@ fn shared_option_node(group: &crate::engine::SharedOptionGroup, rules: &Rules) -
     node
 }
 
-/// `texto_atributo` at `NI/ni_core_master_sales.py:27-32`.
+/// `texto_atributo` at `legacy/NI/ni_core_master_sales.py:27-32`.
 fn text_value(raw: &str) -> &str {
     if is_empty(raw) { "" } else { raw }
 }

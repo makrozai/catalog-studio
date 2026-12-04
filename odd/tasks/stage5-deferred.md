@@ -3,7 +3,7 @@
 Objective: execute every deferred minor and advisory from the Stage 5 verification report that has its inputs, except 5D (blocked on a user-supplied fixture).
 Branch: `feat/ni-sheet-staging-merge` (push to `makrozai/catalog-studio`, Conventional Commits, never force-push).
 Test runner: plain `cargo` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace`); the Stage 5 SDD wrapper was deleted at stage close.
-Constraints inherited: no new crates / no Cargo.toml changes; no network; `HN/`, `NI/`, fixtures read-only; NI must not move; Rust edition 2024 (`gen` reserved).
+Constraints inherited: no new crates / no Cargo.toml changes; no network; `legacy/HN/`, `legacy/NI/`, fixtures read-only; NI must not move; Rust edition 2024 (`gen` reserved).
 
 ## Specs
 

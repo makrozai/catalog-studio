@@ -1,6 +1,6 @@
 //! HN price book parity (Stage 5 Task 6): both generated books match the
 //! captured baselines canonically, and the price-selection rules mirror
-//! `HN/hn_core_pricebook_inventory.py`.
+//! `legacy/HN/hn_core_pricebook_inventory.py`.
 
 use catalog_application::{
     WorkbookReader, engine::price_pair, engine::priced_products, engine::rows_normalized,
@@ -104,7 +104,7 @@ fn sku_row(kind: &str, list: &str, offer: &str) -> ProductRow {
 
 #[test]
 fn the_price_selection_and_omitted_skus_follow_the_reference() {
-    // `HN/hn_core_pricebook_inventory.py:32-46` (`precios_de`):
+    // `legacy/HN/hn_core_pricebook_inventory.py:32-46` (`precios_de`):
     //   POSPAGO: list = sale = OFFER or LIST, only when > 0
     //   PLAN:    list = sale = LIST or OFFER, only when > 0
     //   others:  LIST > OFFER > 0 -> (LIST, OFFER); otherwise the single

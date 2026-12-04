@@ -1,0 +1,93 @@
+{
+  "schema": "fixture-directory-manifest/v1",
+  "country": "HN",
+  "source_path": "STAGINGSTORE/back_master_HN.xml + STAGINGSTORE/backup_storefront_HN.xml + fixtures/hn/current-generated/HN-cargaX-{master,sales}.xml",
+  "artifact_kind": "merge-baseline",
+  "captured_at": "2026-12-03T00:00:00+00:00",
+  "reference": {
+    "engine": "rust catalog-application merge (merge_approve_all + scripted merge_manual)",
+    "command": "cargo test --manifest-path rust/Cargo.toml --test hn_merge_tests -- --ignored capture_the_hn_merge_baselines",
+    "approval": "APPROVED by the business owner on 2026-12-03 as captured, including both observed outcomes: the 359 staging-only categories with zero new assignments, and allocation-to-ats mirroring for the 79 HN inventory records (user decision, recorded in odd/tasks/ni-hn-functional.md L10). Originally produced for business review: the roadmap requires approval of these outputs, not preservation of a pre-existing merge implementation (no legacy HN merge script exists).",
+    "manual_variant": "approve-all with one explicit rejection: product:I.2965.601 images keeps the generated value",
+    "counts": {
+      "master_products": 155,
+      "sales_categories": 388,
+      "sales_assignments": 228,
+      "staging_categories_added": 359,
+      "staging_assignments_added": 0,
+      "images_changes_rejected_manual": 1
+    }
+  },
+  "inputs": [
+    {
+      "path": "STAGINGSTORE/back_master_HN.xml",
+      "bytes": 1745080,
+      "sha256": "1b6c70d2da17a3e0decae48e4fe196543559ab31a1ecf6deec63f915cd02803e"
+    },
+    {
+      "path": "STAGINGSTORE/backup_storefront_HN.xml",
+      "bytes": 303139,
+      "sha256": "08aa0de8054ee3c577a47fe8f81d63cc06b261815de8c1889de6a07199e8856d"
+    },
+    {
+      "path": "fixtures/hn/current-generated/HN-cargaX-master.xml",
+      "bytes": 2519944,
+      "sha256": "a9b69bd24e96e0adb82260db9c45af3bc205bacdce43160b44284dfb0052421d"
+    },
+    {
+      "path": "fixtures/hn/current-generated/HN-cargaX-sales.xml",
+      "bytes": 47355,
+      "sha256": "34aa2818ce8e52c21a08bfc63d947009737c5654fe4b59d1f66ff1cef7b6ab46"
+    }
+  ],
+  "files": [
+    {
+      "path": "back_master_HN.xml",
+      "artifact_kind": "merge-input",
+      "bytes": 1745080,
+      "sha256": "1b6c70d2da17a3e0decae48e4fe196543559ab31a1ecf6deec63f915cd02803e"
+    },
+    {
+      "path": "backup_storefront_HN.xml",
+      "artifact_kind": "merge-input",
+      "bytes": 303139,
+      "sha256": "08aa0de8054ee3c577a47fe8f81d63cc06b261815de8c1889de6a07199e8856d"
+    },
+    {
+      "path": "HN-2026-12-01-master.xml",
+      "artifact_kind": "merge-output",
+      "bytes": 2392853,
+      "sha256": "419cf7c45f3e4a7993bea29b4fb968283f972b0b089efe3438580b5ee9b3e236"
+    },
+    {
+      "path": "HN-2026-12-01-sales.xml",
+      "artifact_kind": "merge-output",
+      "bytes": 207189,
+      "sha256": "c26f478faa4ce068cb74fa88369eb2ee4ccc1920053e945a4968a05075c17c2a"
+    },
+    {
+      "path": "reporte-staging.json",
+      "artifact_kind": "merge-report",
+      "bytes": 9249,
+      "sha256": "9f5e4adef8380a7fc2fd8cccd90c71b89b6e0a4fc2f23bf594f39569cfaade48"
+    },
+    {
+      "path": "manual/HN-2026-12-01-master.xml",
+      "artifact_kind": "merge-output",
+      "bytes": 2392853,
+      "sha256": "d2e6998d610cb9a2181c38437ce6e284dcfbd102dd29e0de39b531239c010919"
+    },
+    {
+      "path": "manual/HN-2026-12-01-sales.xml",
+      "artifact_kind": "merge-output",
+      "bytes": 207189,
+      "sha256": "c26f478faa4ce068cb74fa88369eb2ee4ccc1920053e945a4968a05075c17c2a"
+    },
+    {
+      "path": "manual/reporte-staging.json",
+      "artifact_kind": "merge-report",
+      "bytes": 54105,
+      "sha256": "22940673a3e3bde41760910b5ff768f640a65c2af233c6034b1ffaeef828caec"
+    }
+  ]
+}
