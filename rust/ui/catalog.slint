@@ -58,7 +58,7 @@ export component CatalogFlow inherits VerticalBox {
 
     if CatalogState.error_code != "" : Text {
         text: "Error: \{CatalogState.error_code}";
-        color: BrandColors.action;
+        color: BrandColors.error;
         font-family: BrandFonts.mono;
         font-size: 13px;
         wrap: word-wrap;
@@ -183,7 +183,7 @@ export component CatalogFlow inherits VerticalBox {
 
         if CatalogState.show_raw : Text {
             text: CatalogState.detail_raw_xml;
-            color: BrandColors.accent;
+            color: BrandColors.text_muted;
             font-family: BrandFonts.mono;
             font-size: 11px;
             wrap: word-wrap;

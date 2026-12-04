@@ -1,6 +1,7 @@
 import { FilledButton, TextButton } from "@material";
 import { HorizontalBox, VerticalBox } from "std-widgets.slint";
-import { BrandColors, BrandFonts, Motion } from "brand.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+import { SegmentItem } from "widgets.slint";
 
 /// State of the sales-deletion preview (S5): two explicit inputs, the
 /// country that names the output file, and the engine's outcome. Nothing
@@ -40,28 +41,17 @@ export component DeletionFlow inherits VerticalBox {
     }
 
     HorizontalBox {
-        spacing: 8px;
+        spacing: 4px;
 
-        TextButton {
-            text: "NI";
+        SegmentItem {
+            label: "NI";
+            active: DeletionState.selected_country == "NI";
             clicked => { DeletionState.selected_country = "NI"; }
         }
-        TextButton {
-            text: "HN";
+        SegmentItem {
+            label: "HN";
+            active: DeletionState.selected_country == "HN";
             clicked => { DeletionState.selected_country = "HN"; }
-        }
-    }
-
-    Rectangle {
-        width: 100%;
-        height: 3px;
-        background: DeletionState.selected_country == "NI"
-            ? BrandColors.action
-            : BrandColors.accent;
-        animate background {
-            duration: 220ms;
-            easing: ease-out;
-            enabled: Motion.enabled;
         }
     }
 
@@ -119,7 +109,7 @@ export component DeletionFlow inherits VerticalBox {
 
     if DeletionState.error_code != "" : Text {
         text: "Error: \{DeletionState.error_code}";
-        color: BrandColors.action;
+        color: BrandColors.error;
         font-family: BrandFonts.mono;
         font-size: 13px;
         wrap: word-wrap;

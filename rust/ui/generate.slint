@@ -1,6 +1,7 @@
 import { FilledButton, LinearProgressIndicator, TextButton } from "@material";
 import { HorizontalBox, VerticalBox } from "std-widgets.slint";
-import { BrandColors, BrandFonts, Motion } from "brand.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+import { SegmentItem, Toggle } from "widgets.slint";
 
 export global GenerateState {
     in-out property <string> selected_country: "NI";
@@ -47,34 +48,22 @@ export component GenerateFlow inherits VerticalBox {
     }
 
     HorizontalBox {
-        spacing: 8px;
+        spacing: 4px;
 
-        TextButton {
-            text: "NI";
+        SegmentItem {
+            label: "NI";
+            active: GenerateState.selected_country == "NI";
             clicked => { GenerateState.selected_country = "NI"; }
         }
-        TextButton {
-            text: "GT";
+        SegmentItem {
+            label: "GT";
+            active: GenerateState.selected_country == "GT";
             clicked => { GenerateState.selected_country = "GT"; }
         }
-        TextButton {
-            text: "HN";
+        SegmentItem {
+            label: "HN";
+            active: GenerateState.selected_country == "HN";
             clicked => { GenerateState.selected_country = "HN"; }
-        }
-    }
-
-    Rectangle {
-        width: 100%;
-        height: 3px;
-        background: GenerateState.selected_country == "NI"
-            ? BrandColors.action
-            : GenerateState.selected_country == "GT"
-                ? BrandColors.accent
-                : BrandColors.surface;
-        animate background {
-            duration: 220ms;
-            easing: ease-out;
-            enabled: Motion.enabled;
         }
     }
 
@@ -93,7 +82,7 @@ export component GenerateFlow inherits VerticalBox {
         wrap: word-wrap;
     }
 
-    FilledButton {
+    TextButton {
         text: "Cache de imágenes (opcional)";
         clicked => { GenerateState.select-image-cache(); }
     }
@@ -134,16 +123,20 @@ export component GenerateFlow inherits VerticalBox {
         }
 
         HorizontalBox {
-            spacing: 8px;
+            spacing: 10px;
 
-            TextButton {
-                text: GenerateState.include_artifacts
-                    ? "Artefactos: sí"
-                    : "Artefactos: no";
-                clicked => {
-                    GenerateState.include_artifacts = !GenerateState.include_artifacts;
-                }
+            Toggle {
+                checked <=> GenerateState.include_artifacts;
             }
+
+            Text {
+                text: "Incluir artefactos";
+                color: BrandColors.text;
+                font-family: BrandFonts.body;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+
             TextButton {
                 text: "Cancelar";
                 clicked => { GenerateState.cancel(); }
@@ -181,7 +174,7 @@ export component GenerateFlow inherits VerticalBox {
 
         Text {
             text: "Generación completada";
-            color: BrandColors.action;
+            color: BrandColors.success;
             font-family: BrandFonts.body;
             font-size: 14px;
         }
@@ -193,7 +186,11 @@ export component GenerateFlow inherits VerticalBox {
         }
         Text {
             text: "\{GenerateState.finding_error_count} errores · \{GenerateState.finding_warning_count} advertencias · \{GenerateState.finding_info_count} avisos";
-            color: BrandColors.text;
+            color: GenerateState.finding_error_count > 0
+                ? BrandColors.error
+                : GenerateState.finding_warning_count > 0
+                    ? BrandColors.warning
+                    : BrandColors.success;
             font-family: BrandFonts.body;
             font-size: 13px;
         }
@@ -205,13 +202,13 @@ export component GenerateFlow inherits VerticalBox {
 
         Text {
             text: "La generación falló";
-            color: BrandColors.text;
+            color: BrandColors.error;
             font-family: BrandFonts.body;
             font-size: 14px;
         }
         Text {
             text: GenerateState.error_code;
-            color: BrandColors.action;
+            color: BrandColors.error;
             font-family: BrandFonts.mono;
             font-size: 13px;
         }

@@ -76,7 +76,7 @@ export component ResultFlow inherits VerticalBox {
 
     for file in ResultState.artifact_files : Text {
         text: file;
-        color: BrandColors.accent;
+        color: BrandColors.action;
         font-family: BrandFonts.mono;
         font-size: 13px;
         wrap: word-wrap;
@@ -84,7 +84,11 @@ export component ResultFlow inherits VerticalBox {
 
     Text {
         text: "\{ResultState.error_count} errores · \{ResultState.warning_count} advertencias · \{ResultState.info_count} avisos";
-        color: BrandColors.text;
+        color: ResultState.error_count > 0
+            ? BrandColors.error
+            : ResultState.warning_count > 0
+                ? BrandColors.warning
+                : BrandColors.success;
         font-family: BrandFonts.body;
         font-size: 14px;
     }
