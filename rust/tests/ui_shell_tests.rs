@@ -332,3 +332,192 @@ fn the_image_cache_input_is_optional_and_wired() {
         assert!(source.contains(item), "missing {item}");
     }
 }
+
+#[test]
+fn the_main_window_hosts_the_deletion_and_catalog_views() {
+    // S5: both navigation entries existed without a view behind them; the
+    // shell must import each flow and dispatch it from its own tab.
+    let source = ui_file("main.slint");
+    assert!(source.contains("import { DeletionFlow } from \"deletion.slint\""));
+    assert!(source.contains("import { CatalogFlow } from \"catalog.slint\""));
+    assert!(
+        source.contains("if Navigation.current_view == \"Deletion\" : DeletionFlow {}"),
+        "missing the Deletion dispatch"
+    );
+    assert!(
+        source.contains("if Navigation.current_view == \"Catalog\" : CatalogFlow {}"),
+        "missing the Catalog dispatch"
+    );
+    assert!(source.contains("export { DeletionState } from \"deletion.slint\""));
+    assert!(source.contains("export { CatalogState, CatalogRow } from \"catalog.slint\""));
+}
+
+#[test]
+fn the_deletion_view_declares_its_state_inputs_and_callbacks() {
+    let source = ui_file("deletion.slint");
+    for needle in [
+        "export global DeletionState",
+        "export component DeletionFlow",
+        "in-out property <string> selected_country",
+        "in-out property <string> old_export",
+        "in-out property <string> current_sales",
+        "in-out property <string> error_code",
+        "in-out property <int> category_count",
+        "in-out property <int> assignment_count",
+        "in-out property <string> output_file",
+        "callback pick-old-export();",
+        "callback pick-current-sales();",
+        "callback calculate();",
+        "callback cancel();",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+    // Preview only: the deletion view never writes a file itself.
+    assert!(
+        !source.contains("write_bundle"),
+        "the deletion view must stay a preview"
+    );
+}
+
+#[test]
+fn the_catalog_view_declares_its_state_rows_and_callbacks() {
+    let source = ui_file("catalog.slint");
+    for needle in [
+        "export global CatalogState",
+        "export struct CatalogRow",
+        "export component CatalogFlow",
+        "in-out property <string> selected_file",
+        "in-out property <string> search",
+        "in-out property <[CatalogRow]> products",
+        "in-out property <string> detail_id",
+        "in-out property <string> detail_label",
+        "in-out property <[string]> detail_assignments",
+        "in-out property <[string]> detail_attributes",
+        "in-out property <string> detail_raw_xml",
+        "in-out property <bool> show_raw",
+        "in-out property <string> error_code",
+        "callback pick-master();",
+        "callback set-search(string);",
+        "callback select-product(string);",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn the_result_view_offers_the_export_and_open_folder_actions() {
+    let source = ui_file("result.slint");
+    for needle in [
+        "callback export-bundle();",
+        "callback open-folder();",
+        "in-out property <string> export_status",
+        "Exportar",
+        "Abrir carpeta",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn the_deletion_engine_is_invoked_from_exactly_one_callback() {
+    // One calculate handler reads both XMLs through the port and calls the
+    // S1/S2 engine once; the output name comes from the country's prefix.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(
+        source.matches("build_deletion(").count(),
+        1,
+        "expected the deletion engine exactly once"
+    );
+    for needle in [
+        "on_calculate",
+        "deletion_file_name(",
+        "catalog_countries::rules_for",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn the_deletion_pickers_filter_xml_and_their_cancel_is_a_no_op() {
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for needle in [
+        "on_pick_old_export",
+        "on_pick_current_sales",
+        "deletion.on_cancel",
+        "add_filter(\"XML\", &[\"xml\"])",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn the_catalog_parsing_and_selection_are_wired() {
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for needle in [
+        "on_pick_master",
+        "on_set_search",
+        "on_select_product",
+        "XmlFileReader",
+        "to_xml_string",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn the_export_and_open_folder_are_wired_through_the_result_state() {
+    // Export writes through the bundle writer exactly once, and the opener
+    // shells out per OS with no new dependency.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for needle in [
+        "on_export_bundle",
+        "on_open_folder",
+        "Command::new",
+        "explorer",
+        "xdg-open",
+        "target_os = \"macos\"",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+    assert_eq!(
+        source.matches("write_bundle(").count(),
+        1,
+        "expected the bundle writer exactly once"
+    );
+}
+
+#[test]
+fn the_exported_manifest_is_the_serde_json_contract() {
+    // The export writes manifest.json from the very ArtifactManifest the
+    // merge emitter serializes. serde_json is a dev-dependency of this
+    // package only, so the production writer is hand-rolled in lib.rs —
+    // and must therefore produce exactly the value serde would.
+    let manifest = catalog_studio::ArtifactManifest {
+        run_id: "merge-2026-12-03-1".into(),
+        country: catalog_studio::Country::Hn,
+        flow: "merge".into(),
+        inputs: vec![
+            r"C:\data\HN-cargaX-master.xml".to_string(),
+            "HN-cargaX-sales.xml".to_string(),
+        ],
+        outputs: vec!["HN-2026-12-03-master.xml".to_string()],
+        artifacts: vec![],
+        reports: vec![],
+        notes: vec!["quoted \"note\"\nsecond line".to_string()],
+        created_at: "2026-12-03T00:00:00Z".to_string(),
+    };
+
+    let written = catalog_studio::manifest_json(&manifest);
+    let parsed: serde_json::Value =
+        serde_json::from_str(&written).expect("the exported manifest must be valid JSON");
+    let expected = serde_json::to_value(&manifest).expect("the manifest serializes");
+    assert_eq!(
+        parsed, expected,
+        "the hand-rolled writer drifted from serde"
+    );
+    assert!(written.ends_with('\n'), "manifests end with a newline");
+}

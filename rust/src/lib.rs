@@ -22,14 +22,17 @@ slint::include_modules!();
 
 pub mod platform;
 
+use catalog_application::engine::{build_deletion, deletion_file_name};
 use catalog_application::merge_state::transition as merge_transition;
 use catalog_application::{
     ArtifactInputs, Artifacts, CleanBundle, DECISION_REPORT_FILE, Decision, GenerateCleanCatalog,
     InspectWorkbook, InspectionEvent, InspectionState, MergeBundle, MergeEvent, MergeInputs,
-    MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, merge_manual, merge_preview,
-    transition,
+    MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, XmlReader, merge_manual,
+    merge_preview, transition,
 };
-use catalog_infrastructure::{CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache};
+use catalog_infrastructure::{
+    CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache, write_bundle,
+};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
     cell::RefCell,
@@ -38,7 +41,8 @@ use std::{
 };
 
 /// UI-side flow state: the state machine position plus the chosen workbook
-/// for generation, and the stage, review, and filter for the merge tab.
+/// for generation, the stage, review, and filter for the merge tab, and the
+/// Rust-side state the Result, Deletion, and Catalog views read.
 struct FlowState {
     inspection: InspectionState,
     workbook: Option<PathBuf>,
@@ -47,6 +51,12 @@ struct FlowState {
     merge_review: Option<MergeReview>,
     merge_filter: ReviewFilter,
     merge_counter: u32,
+    /// The last run's exportable payload, filled when a result is pushed.
+    export: Option<ExportPayload>,
+    /// The folder the last export wrote to, revealed by "Abrir carpeta".
+    last_export: Option<PathBuf>,
+    /// Every product of the last parsed master document, for the catalog.
+    catalog: Vec<CatalogProduct>,
 }
 
 impl FlowState {
@@ -59,8 +69,31 @@ impl FlowState {
             merge_review: None,
             merge_filter: ReviewFilter::All,
             merge_counter: 0,
+            export: None,
+            last_export: None,
+            catalog: Vec::new(),
         }
     }
+}
+
+/// The exportable half of a finished bundle: the importable files, the
+/// optional artifacts, and the manifest written next to them. Kept in Rust
+/// state when a result is pushed so the Result view can export it later.
+#[derive(Clone)]
+struct ExportPayload {
+    files: Vec<(String, String)>,
+    artifacts: Vec<(String, String)>,
+    manifest: ArtifactManifest,
+}
+
+/// One `<product>` of a parsed master document, flattened for the catalog
+/// list and detail panel.
+struct CatalogProduct {
+    id: String,
+    label: String,
+    assignments: Vec<String>,
+    attributes: Vec<String>,
+    raw_xml: String,
 }
 
 fn parse_country(value: &str) -> catalog_domain::Country {
@@ -77,6 +110,151 @@ fn string_list<I: Iterator<Item = String>>(items: I) -> ModelRc<SharedString> {
         model.push(item.into());
     }
     ModelRc::new(model)
+}
+
+/// The value of `key` on `node`'s own attributes.
+fn attribute_value(node: &XmlNode, key: &str) -> Option<String> {
+    node.attributes
+        .iter()
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.clone())
+}
+
+/// The text of `node`'s first direct child named `name`, if any.
+fn child_text(node: &XmlNode, name: &str) -> Option<String> {
+    node.children
+        .iter()
+        .find(|child| child.name == name)
+        .map(|child| child.text.clone())
+}
+
+/// The `<custom-attribute>` entries of one product as `id = value` lines. A
+/// list attribute carries `<value>` children instead of text; the value is
+/// capped so a datasheet payload cannot flood the detail panel.
+fn custom_attribute_lines(product: &XmlNode) -> Vec<String> {
+    let Some(container) = product
+        .children
+        .iter()
+        .find(|child| child.name == "custom-attributes")
+    else {
+        return Vec::new();
+    };
+    container
+        .children
+        .iter()
+        .filter(|child| child.name == "custom-attribute")
+        .take(10)
+        .map(|attribute| {
+            let id = attribute_value(attribute, "attribute-id").unwrap_or_default();
+            let value = if attribute.children.is_empty() {
+                attribute.text.clone()
+            } else {
+                attribute
+                    .children
+                    .iter()
+                    .filter(|value| value.name == "value")
+                    .map(|value| value.text.clone())
+                    .collect::<Vec<String>>()
+                    .join(", ")
+            };
+            let value = if value.chars().count() > 120 {
+                let head: String = value.chars().take(120).collect();
+                format!("{head}…")
+            } else {
+                value
+            };
+            format!("{id} = {value}")
+        })
+        .collect()
+}
+
+/// Every `<product>` of a parsed master document, in document order. The
+/// domain's `by_id` index skips products without a `product-id` and keeps
+/// one row per id, like every other catalog index in the workspace.
+fn collect_products(root: &XmlNode) -> Vec<CatalogProduct> {
+    xml_tree::by_id(root, "product", "product-id")
+        .into_iter()
+        .map(|(id, node)| {
+            let label = child_text(node, "display-name")
+                .filter(|text| !text.trim().is_empty())
+                .or_else(|| child_text(node, "name").filter(|text| !text.trim().is_empty()))
+                .unwrap_or_default();
+            let assignments = node
+                .children
+                .iter()
+                .filter(|child| child.name == "category-assignment")
+                .filter_map(|child| attribute_value(child, "category-id"))
+                .collect();
+            let raw_xml = to_xml_string(&XmlDocument {
+                declaration: false,
+                root: node.clone(),
+            });
+            CatalogProduct {
+                id,
+                label,
+                assignments,
+                attributes: custom_attribute_lines(node),
+                raw_xml,
+            }
+        })
+        .collect()
+}
+
+/// The products matching `query` in id or label, case-insensitively; an
+/// empty query keeps every product.
+fn matching_products<'a>(products: &'a [CatalogProduct], query: &str) -> Vec<&'a CatalogProduct> {
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return products.iter().collect();
+    }
+    products
+        .iter()
+        .filter(|product| {
+            product.id.to_lowercase().contains(&needle)
+                || product.label.to_lowercase().contains(&needle)
+        })
+        .collect()
+}
+
+/// Replaces the visible product rows with `products`.
+fn push_catalog_rows(catalog: &CatalogState, products: Vec<&CatalogProduct>) {
+    let model: VecModel<CatalogRow> = VecModel::default();
+    for product in products {
+        model.push(CatalogRow {
+            id: product.id.clone().into(),
+            label: product.label.clone().into(),
+        });
+    }
+    catalog.set_products(ModelRc::new(model));
+}
+
+/// Drops the selected product's detail fields.
+fn clear_catalog_detail(catalog: &CatalogState) {
+    catalog.set_detail_id("".into());
+    catalog.set_detail_label("".into());
+    catalog.set_detail_assignments(string_list(std::iter::empty::<String>()));
+    catalog.set_detail_attributes(string_list(std::iter::empty::<String>()));
+    catalog.set_detail_raw_xml("".into());
+    catalog.set_show_raw(false);
+}
+
+/// Drops the deletion preview's result fields (not the inputs or country).
+fn clear_deletion_result(deletion: &DeletionState) {
+    deletion.set_category_count(0);
+    deletion.set_assignment_count(0);
+    deletion.set_output_file("".into());
+}
+
+/// The OS-native folder revealer, chosen without new dependencies:
+/// `explorer` on Windows, `open` on macOS, `xdg-open` elsewhere.
+fn open_folder_command() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    }
 }
 
 /// Copies a finished bundle into the result screen. Every value shown there
@@ -109,6 +287,8 @@ fn push_result(ui: &MainWindow, bundle: &CleanBundle, extra_notes: &[String]) {
             .into_iter()
             .map(|code| code.to_string()),
     ));
+    // A new run invalidates the previous export outcome.
+    state.set_export_status("".into());
 }
 
 /// The ten file keys the merge view offers; `output-dir` is the folder key.
@@ -242,6 +422,104 @@ fn push_merge_result(ui: &MainWindow, bundle: &MergeBundle, run_dir: &Path) {
     state.set_warning_count(0);
     state.set_info_count(0);
     state.set_finding_codes(string_list(Vec::<String>::new().into_iter()));
+    // A new run invalidates the previous export outcome.
+    state.set_export_status("".into());
+}
+
+/// The `manifest.json` content of an export: the same `ArtifactManifest`
+/// the merge emitter serializes, rendered as pretty JSON with the trailing
+/// newline `emit_merge_bundle` writes. `serde_json` is only a
+/// dev-dependency of this package, so the writer lives here and
+/// `ui_shell_tests` pins it to serde's output value-for-value.
+pub fn manifest_json(manifest: &ArtifactManifest) -> String {
+    let mut out = String::from("{\n");
+    out.push_str(&format!(
+        "  \"run_id\": \"{}\",\n",
+        json_escape(&manifest.run_id)
+    ));
+    out.push_str(&format!(
+        "  \"country\": \"{}\",\n",
+        json_country(manifest.country)
+    ));
+    out.push_str(&format!(
+        "  \"flow\": \"{}\",\n",
+        json_escape(&manifest.flow)
+    ));
+    out.push_str(&format!(
+        "  \"inputs\": {},\n",
+        json_array(&manifest.inputs)
+    ));
+    out.push_str(&format!(
+        "  \"outputs\": {},\n",
+        json_array(&manifest.outputs)
+    ));
+    out.push_str(&format!(
+        "  \"artifacts\": {},\n",
+        json_array(&manifest.artifacts)
+    ));
+    out.push_str(&format!(
+        "  \"reports\": {},\n",
+        json_array(&manifest.reports)
+    ));
+    out.push_str(&format!("  \"notes\": {},\n", json_array(&manifest.notes)));
+    out.push_str(&format!(
+        "  \"created_at\": \"{}\"\n",
+        json_escape(&manifest.created_at)
+    ));
+    out.push_str("}\n");
+    out
+}
+
+/// Serde's external tagging renders a unit variant by name (`"Ni"`), never
+/// the display code — the exporter must match it exactly.
+fn json_country(country: Country) -> &'static str {
+    match country {
+        Country::Ni => "Ni",
+        Country::Gt => "Gt",
+        Country::Hn => "Hn",
+    }
+}
+
+/// A pretty string array: `[]` when empty, one indented item per line
+/// otherwise — serde_json's `to_string_pretty` shape.
+fn json_array(items: &[String]) -> String {
+    if items.is_empty() {
+        return "[]".to_string();
+    }
+    let mut out = String::from("[\n");
+    for (index, item) in items.iter().enumerate() {
+        out.push_str("    \"");
+        out.push_str(&json_escape(item));
+        out.push('"');
+        if index + 1 < items.len() {
+            out.push(',');
+        }
+        out.push('\n');
+    }
+    out.push_str("  ]");
+    out
+}
+
+/// JSON string escaping matching serde_json's output: the four short
+/// escapes, `\b`/`\f`, `\u00xx` for the remaining controls, raw UTF-8.
+fn json_escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            control if control < '\u{20}' => {
+                out.push_str(&format!("\\u{:04x}", u32::from(control)));
+            }
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 fn register_generate_callbacks(
@@ -445,6 +723,15 @@ fn register_generate_callbacks(
                     );
                     generate.set_run_state("Completed".into());
                     push_result(&ui, &bundle, &extra_notes);
+                    {
+                        let mut flow = flow.borrow_mut();
+                        flow.export = Some(ExportPayload {
+                            files: bundle.files.clone(),
+                            artifacts: bundle.artifacts.clone(),
+                            manifest: bundle.manifest.clone(),
+                        });
+                        flow.last_export = None;
+                    }
                     *result.borrow_mut() = Some(bundle);
                 }
                 Err(error) => {
@@ -682,6 +969,15 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
                             .expect("legal");
                     merge.set_run_state("Completed".into());
                     push_merge_result(&ui, &bundle, &run_dir);
+                    {
+                        let mut flow = flow.borrow_mut();
+                        flow.export = Some(ExportPayload {
+                            files: bundle.files,
+                            artifacts: bundle.artifacts,
+                            manifest: bundle.manifest,
+                        });
+                        flow.last_export = None;
+                    }
                 }
                 Err(error) => {
                     flow.borrow_mut().merge_stage =
@@ -747,6 +1043,273 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
     }
 }
 
+/// Wires the deletion preview: two XML pickers, the calculate handler that
+/// runs the S1/S2 engine in memory, and a cancel that resets the inputs.
+/// Nothing in this flow writes a file.
+fn register_deletion_callbacks(ui: &MainWindow) {
+    // Pick the old export; cancelling the dialog changes nothing.
+    {
+        let weak = ui.as_weak();
+        let deletion = ui.global::<DeletionState>();
+        deletion.on_pick_old_export(move || {
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("XML", &["xml"])
+                .pick_file()
+            else {
+                return;
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let deletion = ui.global::<DeletionState>();
+            deletion.set_old_export(path.to_string_lossy().to_string().into());
+            deletion.set_error_code("".into());
+            clear_deletion_result(&deletion);
+        });
+    }
+
+    // Pick the current sales document; same contract.
+    {
+        let weak = ui.as_weak();
+        let deletion = ui.global::<DeletionState>();
+        deletion.on_pick_current_sales(move || {
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("XML", &["xml"])
+                .pick_file()
+            else {
+                return;
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let deletion = ui.global::<DeletionState>();
+            deletion.set_current_sales(path.to_string_lossy().to_string().into());
+            deletion.set_error_code("".into());
+            clear_deletion_result(&deletion);
+        });
+    }
+
+    // Calculate: read both documents through the port, run the engine, and
+    // show the counts plus the country's output name. A refused guard
+    // surfaces its message through `error_code`, never a panic.
+    {
+        let weak = ui.as_weak();
+        let deletion = ui.global::<DeletionState>();
+        deletion.on_calculate(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let deletion = ui.global::<DeletionState>();
+            let old_export = deletion.get_old_export().to_string();
+            let current_sales = deletion.get_current_sales().to_string();
+            if old_export.trim().is_empty() || current_sales.trim().is_empty() {
+                clear_deletion_result(&deletion);
+                deletion.set_error_code("MISSING_INPUT".into());
+                return;
+            }
+            let old_node = match XmlFileReader.read(Path::new(&old_export)) {
+                Ok(node) => node,
+                Err(error) => {
+                    clear_deletion_result(&deletion);
+                    deletion.set_error_code(error.to_string().into());
+                    return;
+                }
+            };
+            let current_node = match XmlFileReader.read(Path::new(&current_sales)) {
+                Ok(node) => node,
+                Err(error) => {
+                    clear_deletion_result(&deletion);
+                    deletion.set_error_code(error.to_string().into());
+                    return;
+                }
+            };
+            let root = match build_deletion(&old_node, &current_node) {
+                Ok(root) => root,
+                Err(error) => {
+                    clear_deletion_result(&deletion);
+                    deletion.set_error_code(error.to_string().into());
+                    return;
+                }
+            };
+            let country = parse_country(deletion.get_selected_country().as_str());
+            let categories = root
+                .children
+                .iter()
+                .filter(|child| child.name == "category")
+                .count();
+            let assignments = root
+                .children
+                .iter()
+                .filter(|child| child.name == "category-assignment")
+                .count();
+            let output = deletion_file_name(catalog_countries::rules_for(country).output_prefix);
+            deletion.set_category_count(categories as i32);
+            deletion.set_assignment_count(assignments as i32);
+            deletion.set_output_file(output.into());
+            deletion.set_error_code("".into());
+        });
+    }
+
+    // Cancel: back to empty inputs; the chosen country stays.
+    {
+        let weak = ui.as_weak();
+        let deletion = ui.global::<DeletionState>();
+        deletion.on_cancel(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let deletion = ui.global::<DeletionState>();
+            deletion.set_old_export("".into());
+            deletion.set_current_sales("".into());
+            deletion.set_error_code("".into());
+            clear_deletion_result(&deletion);
+        });
+    }
+}
+
+/// Wires the catalog explorer: the master picker, the live search filter,
+/// and the product selection that fills the detail panel. The parsed
+/// products live in [`FlowState`]; the view only mirrors them.
+fn register_catalog_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
+    // Pick a master document, parse it, and list its products.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        let catalog = ui.global::<CatalogState>();
+        catalog.on_pick_master(move || {
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("XML", &["xml"])
+                .pick_file()
+            else {
+                return;
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let catalog = ui.global::<CatalogState>();
+            catalog.set_selected_file(path.to_string_lossy().to_string().into());
+            catalog.set_error_code("".into());
+            clear_catalog_detail(&catalog);
+            match XmlFileReader.read(&path) {
+                Ok(root) => {
+                    let products = collect_products(&root);
+                    push_catalog_rows(&catalog, matching_products(&products, ""));
+                    flow.borrow_mut().catalog = products;
+                }
+                Err(error) => {
+                    flow.borrow_mut().catalog = Vec::new();
+                    push_catalog_rows(&catalog, Vec::new());
+                    catalog.set_error_code(error.to_string().into());
+                }
+            }
+        });
+    }
+
+    // The search narrows the visible rows as the user types; the stored
+    // products stay untouched.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        let catalog = ui.global::<CatalogState>();
+        catalog.on_set_search(move |query| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let catalog = ui.global::<CatalogState>();
+            let flow = flow.borrow();
+            let rows = matching_products(&flow.catalog, query.as_str());
+            push_catalog_rows(&catalog, rows);
+        });
+    }
+
+    // Selecting a product fills the detail panel from the parsed document;
+    // an unknown id clears the panel instead of panicking.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        let catalog = ui.global::<CatalogState>();
+        catalog.on_select_product(move |id| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let catalog = ui.global::<CatalogState>();
+            let flow = flow.borrow();
+            let Some(product) = flow
+                .catalog
+                .iter()
+                .find(|product| product.id == id.as_str())
+            else {
+                clear_catalog_detail(&catalog);
+                return;
+            };
+            catalog.set_detail_id(product.id.clone().into());
+            catalog.set_detail_label(product.label.clone().into());
+            catalog.set_detail_assignments(string_list(product.assignments.iter().cloned()));
+            catalog.set_detail_attributes(string_list(product.attributes.iter().cloned()));
+            catalog.set_detail_raw_xml(product.raw_xml.clone().into());
+            catalog.set_show_raw(false);
+            catalog.set_error_code("".into());
+        });
+    }
+}
+
+/// Wires the Result view's export and open-folder actions over the last
+/// run's payload held in [`FlowState`].
+fn register_result_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
+    // Export: pick a folder, then write the files, the artifacts, and the
+    // manifest through the bundle writer; cancelling changes nothing.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        let state = ui.global::<ResultState>();
+        state.on_export_bundle(move || {
+            let Some(dir) = rfd::FileDialog::new().pick_folder() else {
+                return;
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let state = ui.global::<ResultState>();
+            let payload = flow.borrow().export.clone();
+            let Some(payload) = payload else {
+                state.set_export_status("Error: NO_RESULT".into());
+                return;
+            };
+            let ExportPayload {
+                mut files,
+                artifacts,
+                manifest,
+            } = payload;
+            files.extend(artifacts);
+            files.push(("manifest.json".to_string(), manifest_json(&manifest)));
+            match write_bundle(&dir, &files) {
+                Ok(_) => {
+                    flow.borrow_mut().last_export = Some(dir.clone());
+                    state.set_export_status(format!("Exportado: {}", dir.display()).into());
+                }
+                Err(error) => {
+                    state.set_export_status(format!("Error: {}", error.code()).into());
+                }
+            }
+        });
+    }
+
+    // Reveal the last exported folder with the OS file manager; a failed
+    // command (or no export yet) is a graceful no-op.
+    {
+        let flow = Rc::clone(flow);
+        let state = ui.global::<ResultState>();
+        state.on_open_folder(move || {
+            let Some(dir) = flow.borrow().last_export.clone() else {
+                return;
+            };
+            let _ = std::process::Command::new(open_folder_command())
+                .arg(&dir)
+                .spawn();
+        });
+    }
+}
+
 /// Builds the desktop shell with its globals wired up.
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
@@ -756,6 +1319,9 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let result = Rc::new(RefCell::new(None));
     register_generate_callbacks(&ui, &flow, &result);
     register_merge_callbacks(&ui, &flow);
+    register_deletion_callbacks(&ui);
+    register_catalog_callbacks(&ui, &flow);
+    register_result_callbacks(&ui, &flow);
     Ok(ui)
 }
 
