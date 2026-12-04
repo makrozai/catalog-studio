@@ -7,7 +7,7 @@
   "reference": {
     "engine": "rust catalog-application merge (merge_approve_all + scripted merge_manual)",
     "command": "cargo test --manifest-path rust/Cargo.toml --test hn_merge_tests -- --ignored capture_the_hn_merge_baselines",
-    "approval": "NEW baselines produced by the Rust engine for business review: the roadmap requires approval of these outputs, not preservation of a pre-existing merge implementation (no legacy HN merge script exists).",
+    "approval": "APPROVED by the business owner on 2026-12-03 as captured, including both observed outcomes: the 359 staging-only categories with zero new assignments, and allocation-to-ats mirroring for the 79 HN inventory records (user decision, recorded in odd/tasks/ni-hn-functional.md L10). Originally produced for business review: the roadmap requires approval of these outputs, not preservation of a pre-existing merge implementation (no legacy HN merge script exists).",
     "manual_variant": "approve-all with one explicit rejection: product:I.2965.601 images keeps the generated value",
     "counts": {
       "master_products": 155,
