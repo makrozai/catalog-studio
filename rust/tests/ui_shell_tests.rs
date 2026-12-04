@@ -675,3 +675,19 @@ fn the_readme_describes_the_views_without_templates() {
         "README must mention the rail navigation"
     );
 }
+
+// ---- desktop-ui-config regression probes (odd/tasks/desktop-ui-config.md) ----
+
+#[test]
+fn the_generate_view_does_not_offer_the_discarded_gt_country() {
+    // S2: GT is blocked end-to-end (UNSUPPORTED_COUNTRY / COUNTRY_BLOCKED) and
+    // was discarded by decision (fixtures/gt/STATUS.md); the picker must not
+    // offer it while the domain gates stay untouched.
+    let source = ui_file("generate.slint");
+    assert!(
+        !source.contains("label: \"GT\""),
+        "GT must not be offered in the generate picker"
+    );
+    assert!(source.contains("label: \"NI\""), "NI must stay offered");
+    assert!(source.contains("label: \"HN\""), "HN must stay offered");
+}
