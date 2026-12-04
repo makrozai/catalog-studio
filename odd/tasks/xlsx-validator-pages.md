@@ -28,10 +28,10 @@ S4 — Verificación y entrega.
 
 ## Tasks
 
-- T1 — S1,S2 — pendiente — sitio estático (HTML/JS) con contrato de validación espejo del repo
-- T2 — S1,S2 — pendiente — fixtures de prueba (ok, sin pestaña, sin columna, en blanco) y prueba observada
-- T3 — S3 — pendiente — workflow de deploy Pages + gate de habilitación remota (preguntar)
-- T4 — S4 — pendiente — gates + commits + entrega
+- T1 — S1,S2 — done — sitio estático (`web/validator/`: index/app/validate con contrato espejo) + SheetJS local + marca (logo +3 fuentes)
+- T2 — S1,S2 — done — `validate.test.mjs`6/6 verde contra el fixture real de NI y variantes rotas derivadas
+- T3 — S3 — done — workflow `pages.yml` con SHAs pinned (activación de Pages = gate remoto, se pregunta)
+- T4 — S4 — pendiente — gates + commits + entrega (push con activación de Pages)
 
 ## Log
 
@@ -39,3 +39,5 @@ L1 (verbatim del pedido del validador): "podemos crar una pagina en github pages
 
 L2: Contrato en el repo: pestañas `rust/crates/countries/src/canonical.rs:3-8`; columnas `:10-52`; hallazgos `rust/crates/application/src/inspect.rs:11-81` (TAB_MISSING/HEADER_ROW_MISSING/SHEET_EMPTY/COLUMN_MISSING/TAB_EXTRA con consequence/remediation `:91-110`); reader codes `rust/crates/infrastructure/src/xlsx_read.rs:16-37`; normalización de vacíos `rust/crates/domain/src/normalize.rs:40-43`. Sin Pages hoy: solo ci.yml y release.yml.
 L3: Decisiones: (a) deploy con actions/deploy-pages (sin rama gh-pages), sitio en `web/validator/`; (b) blancos: error en columna requerida, warning en opcional (asunción); (c) habilitar Pages en el repo = gate remoto, se pregunta antes; (d) validación solo de formato/completitud (espejo de la app), sin valores de negocio.
+
+L4: Implementación T1-T3. **Refinación de spec por evidencia (S2)**: la asunción "blanco en columna requerida = error" quedó refutada por el fixture real — `fixtures/ni/source/source.xlsx` producecientas de celdas blancas NORMALES (DESCRIPTION en filas de sección, LIST_PRICE/TYPE en algunos planes, PLAN_CODE en precios de equipo, PARENT_CODE en la categoría raíz) y ese archivo es el que la propia app acepta. Regla final: **identidad en blanco = error** (`ITEM_CODE` en las3 tabs de producto, `CATEGORY_CODE` en `CATEGORY_SALES`, por celda con pestaña/fila/columna) y **el resto = warning agregado** `BLANK_CELLS` por pestaña+columna (conteo + primeras5 filas) — así el reporte sigue nombrando los blancos sin rechazar archivos usables. Test observado: `node web/validator/validate.test.mjs` **6/6 verde** (fixture real OK con warnings · TAB_MISSING · COLUMN_MISSING · identidad=error + resto=warning · SHEET_EMPTY warning · TAB_EXTRA info). Sitio: SheetJS0.18.5 vendordeado desde unpkg (881KB, Apache-2.0, CDN caído→fallback ok), logo + Outfit/Work Sans/JetBrains Mono copiados de `rust/assets/`, estética de marca (`#121016`/`#1a1722`/`#eb99ff`/tokens de estado), reporte con tope de200 hallazgos por lista. `pages.yml` con SHAs pinned (configure-pages v6.0.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1) + checkout ya pinned. Futuro: correr `validate.test.mjs` en CI (fuera del alcance prometido en S4).
