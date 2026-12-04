@@ -784,6 +784,27 @@ fn the_fixture_manifest_records_the_approved_baselines() {
         assert!(is_sha256(entry["sha256"].as_str().unwrap()));
     }
 
+    // The manifest's sizes were captured from a Windows working copy
+    // (CRLF, core.autocrlf=true); a fresh clone checks the same content
+    // out as LF, and untracked originals keep whatever convention they
+    // were created with. Accept the recorded size in either convention.
+    fn size_matches(raw: &[u8], recorded: u64) -> bool {
+        let len = raw.len() as u64;
+        if len == recorded {
+            return true;
+        }
+        let crlf_pairs = raw.windows(2).filter(|pair| *pair == b"\r\n").count() as u64;
+        if len - crlf_pairs == recorded {
+            return true;
+        }
+        let bare_lf = raw
+            .iter()
+            .enumerate()
+            .filter(|(index, byte)| **byte == b'\n' && (*index == 0 || raw[*index - 1] != b'\r'))
+            .count() as u64;
+        len + bare_lf == recorded
+    }
+
     // ...every input is one of the four sources, and the two copied staging
     // inputs are byte-identical to the read-only originals.
     let fixture_dir = PathBuf::from(FIXTURE_DIR);
@@ -802,9 +823,8 @@ fn the_fixture_manifest_records_the_approved_baselines() {
         let Ok(bytes) = std::fs::read(&source) else {
             continue;
         };
-        assert_eq!(
-            bytes.len() as u64,
-            entry["bytes"].as_u64().unwrap(),
+        assert!(
+            size_matches(&bytes, entry["bytes"].as_u64().unwrap()),
             "recorded size for {path}"
         );
         if path.starts_with("STAGINGSTORE/") {
@@ -833,9 +853,8 @@ fn the_fixture_manifest_records_the_approved_baselines() {
         let path = entry["path"].as_str().unwrap().to_string();
         recorded.push(path.clone());
         let bytes = std::fs::read(fixture_dir.join(&path)).unwrap();
-        assert_eq!(
-            bytes.len() as u64,
-            entry["bytes"].as_u64().unwrap(),
+        assert!(
+            size_matches(&bytes, entry["bytes"].as_u64().unwrap()),
             "recorded size for {path}"
         );
     }

@@ -11,9 +11,13 @@ use catalog_domain::{XmlDocument, XmlNode};
 use catalog_infrastructure::{canonicalize, compare, parse_xml, to_xml_string};
 use std::collections::{HashMap, HashSet};
 
+// The tracked, byte-identical copy of `STAGINGSTORE/backup_storefront_HN.xml`:
+// the original is gitignored (.gitignore:23) and absent in fresh clones/CI,
+// while `hn_merge_tests`' manifest test proves the copy matches it byte for
+// byte. Same document, CI-safe path.
 const HN_OLD_EXPORT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../STAGINGSTORE/backup_storefront_HN.xml"
+    "/../fixtures/hn/merge-baseline/backup_storefront_HN.xml"
 );
 const HN_CURRENT_SALES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
