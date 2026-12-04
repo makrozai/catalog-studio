@@ -689,6 +689,8 @@ name = "catalog-countries"
 version = "0.1.0"
 dependencies = [
  "catalog-domain",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

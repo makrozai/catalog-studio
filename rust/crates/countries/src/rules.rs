@@ -122,6 +122,14 @@ pub fn rules_for(country: Country) -> &'static Rules {
     }
 }
 
+/// The rules a generation run should use: the embedded defaults with the
+/// runtime `country-config.json` overlay applied (see [`crate::config`]).
+/// Without an installed overlay this is pointer-identical to [`rules_for`],
+/// which keeps the parity suites and their `ptr::eq` pins honest.
+pub fn effective_rules(country: Country) -> &'static Rules {
+    crate::config::merged_for(country).unwrap_or_else(|| rules_for(country))
+}
+
 /// The `<image-settings>` location child for these rules: external when the
 /// country configured a url (the reference's `agregar_ubicacion_imagenes`,
 /// `legacy/HN/hn_core_cabecera_master_sales.py:78-86` — the same url goes into both

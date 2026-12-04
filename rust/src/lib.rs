@@ -1142,7 +1142,8 @@ fn register_deletion_callbacks(ui: &MainWindow) {
                 .iter()
                 .filter(|child| child.name == "category-assignment")
                 .count();
-            let output = deletion_file_name(catalog_countries::rules_for(country).output_prefix);
+            let output =
+                deletion_file_name(catalog_countries::effective_rules(country).output_prefix);
             deletion.set_category_count(categories as i32);
             deletion.set_assignment_count(assignments as i32);
             deletion.set_output_file(output.into());
@@ -1312,6 +1313,11 @@ fn register_result_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
 
 /// Builds the desktop shell with its globals wired up.
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
+    // Runtime country configuration: apply a saved overlay (Settings view)
+    // before any view can read effective rules. Absent file = defaults.
+    if let Some(config) = catalog_countries::config::load_from_disk() {
+        catalog_countries::config::install(config);
+    }
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
         .set_enabled(platform::animations_enabled());

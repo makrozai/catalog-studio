@@ -437,7 +437,7 @@ fn the_deletion_engine_is_invoked_from_exactly_one_callback() {
     for needle in [
         "on_calculate",
         "deletion_file_name(",
-        "catalog_countries::rules_for",
+        "catalog_countries::effective_rules",
     ] {
         assert!(source.contains(needle), "missing {needle}");
     }
