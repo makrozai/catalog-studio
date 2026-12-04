@@ -30,13 +30,19 @@ fileInput.addEventListener("change", () => {
   validateFile(file);
 });
 
+let validationRun = 0;
+
 async function validateFile(file) {
+  const run = ++validationRun;
   report.replaceChildren();
-  let workbook;
   try {
     const buffer = await file.arrayBuffer();
-    workbook = window.XLSX.read(buffer, { type: "array" });
+    const workbook = window.XLSX.read(buffer, { type: "array" });
+    const result = validate(workbook, country);
+    if (run !== validationRun) return; // a newer selection already rendered
+    report.append(render(result));
   } catch (error) {
+    if (run !== validationRun) return;
     report.append(
       statusCard(
         false,
@@ -47,10 +53,7 @@ async function validateFile(file) {
         [],
       ),
     );
-    return;
   }
-  const result = validate(workbook, country);
-  report.append(render(result));
 }
 
 function render(result) {

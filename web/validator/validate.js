@@ -60,6 +60,19 @@ const IDENTITY_COLUMNS = {
   CATEGORY_SALES: ["CATEGORY_CODE"],
 };
 
+// Country-specific value domain for the CURRENCY column, read from the real
+// fixtures: NI writes "NIO" (equipment) and "C$" (plans), HN writes "HNL".
+// This is what makes the NI/HN selector meaningful — the structural tabs and
+// columns are shared, the currency domain is not.
+const CURRENCY_BY_COUNTRY = {
+  NI: new Set(["NIO", "C$"]),
+  HN: new Set(["HNL"]),
+};
+const CURRENCY_TABS = new Set([
+  "BASE EQUIPOS_ACC_EQUIPOS HOGAR",
+  "PLANES POSTPAGO",
+]);
+
 export function isBlank(value) {
   if (value === undefined || value === null) return true;
   return BLANK_LITERALS.has(String(value).trim().toLowerCase());
@@ -99,17 +112,17 @@ export function validate(workbook, country) {
 
   for (const tab of CANONICAL_TABS) {
     if (!sheetNames.includes(tab)) continue;
-    const rows = sheetRows(workbook, tab);
+    const entries = sheetRows(workbook, tab);
     const required = REQUIRED_COLUMNS[tab];
 
-    if (rows.length === 0) {
+    if (entries.length === 0) {
       warnings.push(
         finding("warning", "SHEET_EMPTY", `La pestaña "${tab}" está vacía.`, { tab }),
       );
       continue;
     }
 
-    const header = rows[0].map((cell) => String(cell ?? "").trim());
+    const header = entries[0].cells.map((cell) => String(cell ?? "").trim());
     const present = required.filter((column) => header.includes(column));
     if (present.length === 0) {
       errors.push(
@@ -135,10 +148,13 @@ export function validate(workbook, country) {
 
     const indexOf = new Map(required.map((column) => [column, header.indexOf(column)]));
     const identity = new Set(IDENTITY_COLUMNS[tab] || []);
+    const allowedCurrencies = CURRENCY_TABS.has(tab)
+      ? CURRENCY_BY_COUNTRY[country]
+      : undefined;
+    const currencyIdx = header.indexOf("CURRENCY");
     const blanksByColumn = new Map(); // column -> { count, rows: [] }
-    for (let r = 1; r < rows.length; r += 1) {
-      const row = rows[r];
-      if (row.every(isBlank)) continue; // spacer rows are normal
+    for (let i = 1; i < entries.length; i += 1) {
+      const { cells: row, excelRow } = entries[i];
       for (const column of required) {
         const idx = indexOf.get(column);
         if (idx === -1 || idx >= row.length) continue; // already reported as COLUMN_MISSING
@@ -149,14 +165,29 @@ export function validate(workbook, country) {
               "error",
               "BLANK_REQUIRED",
               `Celda vacía en la columna de identidad "${column}".`,
-              { tab, row: r + 1, column },
+              { tab, row: excelRow, column },
             ),
           );
         } else {
           const bucket = blanksByColumn.get(column) || { count: 0, rows: [] };
           bucket.count += 1;
-          if (bucket.rows.length < 5) bucket.rows.push(r + 1);
+          if (bucket.rows.length < 5) bucket.rows.push(excelRow);
           blanksByColumn.set(column, bucket);
+        }
+      }
+      // Country matters here: the CURRENCY column must match the flow that
+      // was selected (NI: NIO/C$, HN: HNL).
+      if (allowedCurrencies && currencyIdx !== -1 && currencyIdx < row.length) {
+        const value = String(row[currencyIdx] ?? "").trim();
+        if (value !== "" && !allowedCurrencies.has(value)) {
+          errors.push(
+            finding(
+              "error",
+              "CURRENCY_MISMATCH",
+              `Moneda "${value}" no corresponde a ${country} (esperado ${[...allowedCurrencies].join(" / ")}).`,
+              { tab, row: excelRow, column: "CURRENCY" },
+            ),
+          );
         }
       }
     }
@@ -189,6 +220,9 @@ function sheetRows(workbook, tab) {
     throw new Error("SheetJS global missing — load xlsx.full.min.js first");
   }
   const rows = lib.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
-  // Drop fully blank rows so header detection and reports skip spacers.
-  return rows.filter((row) => !row.every(isBlank));
+  // Keep the excel row number of every entry: the blank-row filter must not
+  // shift the coordinates we report (spacer rows are common in these sheets).
+  return rows
+    .map((cells, index) => ({ cells, excelRow: index + 1 }))
+    .filter(({ cells }) => !cells.every(isBlank));
 }

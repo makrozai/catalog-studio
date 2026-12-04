@@ -104,4 +104,68 @@ function loadFixture() {
   assert.ok(result.infos.some((f) => f.code === "TAB_EXTRA"));
 }
 
+// 7. The HN fixture validates clean under its own country label.
+{
+  const hnPath = join(here, "..", "..", "fixtures", "hn", "source", "source.xlsx");
+  const wb = XLSX.read(readFileSync(hnPath), { type: "buffer" });
+  const result = validate(wb, "HN");
+  assert.equal(
+    result.ok,
+    true,
+    `HN fixture must be OK, got: ${JSON.stringify(result.errors.slice(0, 5), null, 2)}`,
+  );
+}
+
+// 8. Country matters: the CURRENCY column must match the selected flow
+//    (NI writes NIO/C$, HN HNL — read from the real fixtures).
+{
+  // The NI workbook labelled HN must fail: NIO/C$ are not HNL.
+  const cross = validate(loadFixture(), "HN");
+  assert.equal(cross.ok, false, "NI file under HN must not validate");
+  assert.ok(cross.errors.some((f) => f.code === "CURRENCY_MISMATCH"));
+
+  // One flipped cell is caught under NI with exact coordinates.
+  const wb = loadFixture();
+  const tab = "BASE EQUIPOS_ACC_EQUIPOS HOGAR";
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[tab], { header: 1, raw: false, defval: "" });
+  const idx = rows[0].indexOf("CURRENCY");
+  rows[1][idx] = "HNL";
+  wb.Sheets[tab] = XLSX.utils.aoa_to_sheet(rows);
+  const flipped = validate(wb, "NI");
+  const mismatch = flipped.errors.find((f) => f.code === "CURRENCY_MISMATCH");
+  assert.ok(mismatch, "a wrong currency must be reported");
+  assert.equal(mismatch.column, "CURRENCY");
+  assert.equal(mismatch.row, 2);
+}
+
+// 9. HEADER_ROW_MISSING: a sheet whose first row lacks every required header.
+{
+  const wb = loadFixture();
+  const tab = "PLANES POSTPAGO";
+  wb.Sheets[tab] = XLSX.utils.aoa_to_sheet([
+    ["col1", "col2"],
+    ["x", "y"],
+  ]);
+  const result = validate(wb, "NI");
+  const header = result.errors.find((f) => f.code === "HEADER_ROW_MISSING");
+  assert.ok(header, "a header-less sheet must be reported");
+  assert.equal(header.tab, tab);
+}
+
+// 10. Reported row numbers are excel coordinates and survive leading
+//     spacer rows (the blank-row filter must not shift them).
+{
+  const wb = loadFixture();
+  const tab = "BASE EQUIPOS_ACC_EQUIPOS HOGAR";
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[tab], { header: 1, raw: false, defval: "" });
+  const itemIdx = rows[0].indexOf("ITEM_CODE");
+  rows.splice(1, 0, ["", "", "", "", "", "", "", "", "", "", ""]);
+  rows[2][itemIdx] = "";
+  wb.Sheets[tab] = XLSX.utils.aoa_to_sheet(rows);
+  const result = validate(wb, "NI");
+  const blank = result.errors.find((f) => f.code === "BLANK_REQUIRED");
+  assert.ok(blank, "the blank ITEM_CODE must be reported");
+  assert.equal(blank.row, 3, "the row must be the excel row, not the filtered index");
+}
+
 console.log("validate.test: all assertions passed");

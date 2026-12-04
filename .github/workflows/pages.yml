@@ -30,6 +30,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # The validator logic must be green before anything is published;
+      # Node ships on the ubuntu runner images (no setup step needed).
+      - name: Validator logic tests
+        run: node web/validator/validate.test.mjs
+
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
