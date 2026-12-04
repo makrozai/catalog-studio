@@ -1,0 +1,49 @@
+import { BrandColors, Motion } from "brand.slint";
+
+// Small branded switch. Two-way bind `checked` to the owning state, or use
+// `toggled` for imperative updates. Honors `enabled` the same way the old
+// TextButton toggle did (the input set must not change mid-review).
+export component Toggle inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled;
+
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.checked ? BrandColors.action : BrandColors.surface_high;
+    border-color: BrandColors.border;
+    border-width: root.checked ? 0px : 1px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    animate background, opacity {
+        duration: 160ms;
+        easing: ease-out;
+        enabled: Motion.enabled;
+    }
+
+    Rectangle {
+        x: root.checked ? parent.width - 24px : 4px;
+        y: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.checked ? BrandColors.action_text : BrandColors.text_muted;
+        animate x, background {
+            duration: 160ms;
+            easing: ease-out;
+            enabled: Motion.enabled;
+        }
+    }
+
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
