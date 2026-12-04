@@ -7,6 +7,7 @@ and untouched, only relocated here.
 
 | Path | What it is |
 | --- | --- |
+| `README-project.md` | The repository's original README from the pre-migration Python era (GT/HN/NI scripts, "the Rust app is not implemented yet") — kept verbatim as the historical record. Its `docs/…` links pointed at the repository root where this file used to live; its `NI/…` and `HN/…` links resolve correctly from here. |
 | `NI/` | The legacy NI Python flow (`ni_core_*.py`, `ni_generar.py`, `ni_staging_merge.py`, `CONTEXT.md`, guides) that the Rust engine mirrors; its scripts are the parity references cited throughout `docs/` and the Rust doc comments. |
 | `HN/` | The legacy HN Python flow (`hn_core_*.py`, `hn_eliminar_sales.py`, the staging guide, BM screenshots); the parity references for the HN clean bundle, deletion, and PhonePricingMatrix. |
 | `backup-ni/` | The original local NI Business Manager exports (`backup_25-11-26_*`) that `fixtures/ni/merge-baseline/` holds tracked copies of (untracked locally; moved here for tidiness). |

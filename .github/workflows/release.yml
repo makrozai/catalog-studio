@@ -1,0 +1,142 @@
+name: Release
+
+# Builds the distributable packages on GitHub and publishes them:
+#   - push a tag `v*`      -> creates the GitHub Release with the assets
+#     (Windows portable zip + NSIS installer, Linux tar.gz)
+#   - workflow_dispatch    -> builds and uploads run artifacts only
+#     (validation without publishing)
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+# Least privilege by default; the release job re-declares write access.
+permissions:
+  contents: read
+
+# Tag runs are named after the tag; manual runs are "dev".
+env:
+  VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'dev' }}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
+        with:
+          toolchain: 1.100.1
+
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: rust
+
+      - name: Build release binary
+        run: cargo build --release --manifest-path rust/Cargo.toml --locked
+
+      - name: Stage portable package and zip it
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path staging, dist | Out-Null
+          Copy-Item rust/target/release/catalog-studio.exe staging/
+          Copy-Item README.md staging/
+          Compress-Archive -Path staging/* `
+            -DestinationPath "dist/Catalog-Studio-$env:VERSION-windows-x64.zip" -Force
+
+      # NSIS ships with the windows runners; fall back to chocolatey if the
+      # image ever drops it. The script resolves paths relative to its own
+      # directory, so stage the payload next to it.
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+          }
+          Copy-Item staging/* packaging/windows/
+          Push-Location packaging/windows
+          makensis "/DVERSION=$env:VERSION" installer.nsi
+          Pop-Location
+          Move-Item packaging/windows/Catalog-Studio-Setup-*.exe dist/
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-x64
+          path: dist/*
+
+  build-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Slint/winit link libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libfontconfig1-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libssl-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
+        with:
+          toolchain: 1.100.1
+
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: rust
+
+      - name: Build release binary
+        run: cargo build --release --manifest-path rust/Cargo.toml --locked
+
+      - name: Stage portable package and tar it
+        run: |
+          mkdir -p staging dist
+          cp rust/target/release/catalog-studio staging/
+          cp README.md staging/
+          tar -czf "dist/Catalog-Studio-${VERSION}-linux-x64.tar.gz" -C staging .
+
+      - name: Upload Linux package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-x64
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build-windows, build-ubuntu]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout (for gh context)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Download packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" \
+              --title "Catalog Studio $VERSION" --generate-notes
+          fi
