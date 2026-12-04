@@ -1,0 +1,370 @@
+import { FilledButton, TextButton } from "@material";
+import { HorizontalBox, LineEdit, VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+import { SegmentItem, Toggle } from "widgets.slint";
+
+/// State of the country-configuration editor (S3 of
+/// odd/tasks/desktop-ui-config.md): every per-country `Rules` value as an
+/// editable field. Rust owns persistence (`country-config.json`) and
+/// re-installs the runtime overlay on save, so the next project generates
+/// with the edited values.
+export global SettingsState {
+    in-out property <string> editing_country: "NI";
+
+    // Plain rules (text fields).
+    in-out property <string> currency: "";
+    in-out property <string> master_catalog: "";
+    in-out property <string> sales_catalog: "";
+    in-out property <string> payment_term: "";
+    in-out property <string> fixed_option_price: "";
+    in-out property <string> prln_price: "";
+    in-out property <string> output_prefix: "";
+    in-out property <string> pricebook_list: "";
+    in-out property <string> pricebook_sale: "";
+    in-out property <string> pricebook_list_suffix: "";
+    in-out property <string> pricebook_sale_suffix: "";
+    in-out property <string> inventory_list: "";
+    in-out property <string> inventory_default_instock: "";
+    in-out property <string> inventory_description: "";
+    in-out property <string> image_base_path: "";
+
+    // Option rules as text: empty means None (an empty image url emits
+    // <internal-location>, an empty phone_pricing skips the artifact).
+    in-out property <string> inventory_allocation: "";
+    in-out property <string> phone_pricing: "";
+    in-out property <string> image_external_url: "";
+    in-out property <string> image_check_url: "";
+
+    // Boolean rules.
+    in-out property <bool> inventory_full_header: false;
+    in-out property <bool> inventory_full_record: false;
+
+    // Save/reload feedback; status_error paints it with the error token.
+    in-out property <string> status: "";
+    in-out property <bool> status_error: false;
+
+    callback select-country(string);
+    callback reload();
+    callback save();
+}
+
+// One editable row: fixed label column + full-width input. The `value`
+// two-way binds to SettingsState at the instance site.
+component FieldRow inherits HorizontalBox {
+    in property <string> label;
+    in property <string> placeholder;
+    in-out property <string> value;
+    spacing: 12px;
+
+    Text {
+        text: root.label;
+        width: 230px;
+        horizontal-stretch: 0;
+        color: BrandColors.text;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    LineEdit {
+        horizontal-stretch: 1;
+        text <=> root.value;
+        placeholder-text: root.placeholder;
+    }
+}
+
+// A boolean rule as a labelled switch.
+component ToggleRow inherits HorizontalBox {
+    in property <string> label;
+    in-out property <bool> checked;
+    spacing: 12px;
+
+    Text {
+        text: root.label;
+        width: 230px;
+        color: BrandColors.text;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    Toggle {
+        checked <=> root.checked;
+    }
+}
+
+component SettingsCard inherits Rectangle {
+    background: BrandColors.surface;
+    border-color: BrandColors.border;
+    border-width: 1px;
+    border-radius: 12px;
+    width: 100%;
+}
+
+export component SettingsFlow inherits VerticalBox {
+    alignment: start;
+    spacing: 14px;
+
+    Text {
+        text: "Configuraciones";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    Text {
+        text: "Valores por país para la generación de XML. Se guardan en country-config.json y se aplican de inmediato al próximo proyecto.";
+        color: BrandColors.text_muted;
+        font-family: BrandFonts.body;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    HorizontalBox {
+        spacing: 4px;
+
+        SegmentItem {
+            label: "NI";
+            active: SettingsState.editing_country == "NI";
+            clicked => { SettingsState.select-country("NI"); }
+        }
+        SegmentItem {
+            label: "HN";
+            active: SettingsState.editing_country == "HN";
+            clicked => { SettingsState.select-country("HN"); }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Catálogos y moneda";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            FieldRow {
+                label: "currency";
+                value <=> SettingsState.currency;
+            }
+            FieldRow {
+                label: "master_catalog";
+                value <=> SettingsState.master_catalog;
+            }
+            FieldRow {
+                label: "sales_catalog";
+                value <=> SettingsState.sales_catalog;
+            }
+            FieldRow {
+                label: "payment_term";
+                value <=> SettingsState.payment_term;
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Precios";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            FieldRow {
+                label: "fixed_option_price";
+                placeholder: "vacío = usar OFFER_PRICE de la hoja";
+                value <=> SettingsState.fixed_option_price;
+            }
+            FieldRow {
+                label: "prln_price";
+                value <=> SettingsState.prln_price;
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Salida";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            FieldRow {
+                label: "output_prefix";
+                value <=> SettingsState.output_prefix;
+            }
+            FieldRow {
+                label: "pricebook_list";
+                value <=> SettingsState.pricebook_list;
+            }
+            FieldRow {
+                label: "pricebook_sale";
+                value <=> SettingsState.pricebook_sale;
+            }
+            FieldRow {
+                label: "pricebook_list_suffix";
+                value <=> SettingsState.pricebook_list_suffix;
+            }
+            FieldRow {
+                label: "pricebook_sale_suffix";
+                value <=> SettingsState.pricebook_sale_suffix;
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Inventario";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            FieldRow {
+                label: "inventory_list";
+                value <=> SettingsState.inventory_list;
+            }
+            FieldRow {
+                label: "inventory_allocation";
+                placeholder: "vacío = no sembrar stock nuevo";
+                value <=> SettingsState.inventory_allocation;
+            }
+            FieldRow {
+                label: "inventory_default_instock";
+                placeholder: "true / false";
+                value <=> SettingsState.inventory_default_instock;
+            }
+            FieldRow {
+                label: "inventory_description";
+                value <=> SettingsState.inventory_description;
+            }
+            ToggleRow {
+                label: "inventory_full_header";
+                checked <=> SettingsState.inventory_full_header;
+            }
+            ToggleRow {
+                label: "inventory_full_record";
+                checked <=> SettingsState.inventory_full_record;
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Imágenes";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            FieldRow {
+                label: "image_base_path";
+                value <=> SettingsState.image_base_path;
+            }
+            FieldRow {
+                label: "image_external_url";
+                placeholder: "vacío = internal-location";
+                value <=> SettingsState.image_external_url;
+            }
+            FieldRow {
+                label: "image_check_url";
+                placeholder: "vacío = sin verificación de imagen";
+                value <=> SettingsState.image_check_url;
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Artefactos";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            FieldRow {
+                label: "phone_pricing";
+                placeholder: "vacío = el país no emite PhonePricingMatrix";
+                value <=> SettingsState.phone_pricing;
+            }
+        }
+    }
+
+    HorizontalBox {
+        spacing: 10px;
+
+        FilledButton {
+            text: "Guardar";
+            clicked => { SettingsState.save(); }
+        }
+        TextButton {
+            text: "Recargar";
+            clicked => { SettingsState.reload(); }
+        }
+
+        Text {
+            text: SettingsState.status;
+            color: SettingsState.status == ""
+                ? BrandColors.text_muted
+                : SettingsState.status_error
+                    ? BrandColors.error
+                    : BrandColors.success;
+            font-family: BrandFonts.mono;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+}

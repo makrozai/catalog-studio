@@ -530,15 +530,18 @@ fn the_exported_manifest_is_the_serde_json_contract() {
 // ---- ui-redesign regression probes (odd/tasks/ui-redesign.md) ----
 
 #[test]
-fn the_shell_is_a_fixed_rail_with_five_icon_nav_items_and_no_templates_tab() {
-    // S1
+fn the_shell_is_a_fixed_rail_with_six_icon_nav_items_and_no_templates_tab() {
+    // S1 (ui-redesign) + S3 (desktop-ui-config): the five view items plus
+    // the Configuraciones entry.
     let source = ui_file("main.slint");
     assert_eq!(
         source.matches("NavItem {").count(),
-        5,
-        "expected exactly 5 rail nav items"
+        6,
+        "expected exactly 6 rail nav items"
     );
-    for icon in ["generate", "result", "merge", "catalog", "deletion"] {
+    for icon in [
+        "generate", "result", "merge", "catalog", "deletion", "settings",
+    ] {
         assert!(
             source.contains(&format!("icons/{icon}.svg")),
             "missing icon {icon}"
@@ -560,6 +563,33 @@ fn the_shell_is_a_fixed_rail_with_five_icon_nav_items_and_no_templates_tab() {
     assert!(
         source.contains("if root.show_about"),
         "About must be an overlay dialog"
+    );
+}
+
+#[test]
+fn the_settings_view_exposes_the_country_configuration_form() {
+    // S3 of odd/tasks/desktop-ui-config.md
+    let source = ui_file("settings.slint");
+    for needle in [
+        "export global SettingsState",
+        "callback select-country(string);",
+        "callback reload();",
+        "callback save();",
+        "image_external_url",
+        "inventory_allocation",
+        "phone_pricing",
+        "output_prefix",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+    let main = ui_file("main.slint");
+    assert!(
+        main.contains("if Navigation.current_view == \"Configuraciones\" : SettingsFlow {}"),
+        "missing the Configuraciones dispatch"
+    );
+    assert!(
+        main.contains("export { SettingsState } from \"settings.slint\""),
+        "SettingsState must be exported for Rust"
     );
 }
 
