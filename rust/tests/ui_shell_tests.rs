@@ -1,0 +1,239 @@
+use std::path::PathBuf;
+
+const SPIKE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../spikes/slint-material-20261202"
+);
+
+fn asset(name: &str) -> String {
+    format!("{}/assets/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
+fn walk(root: &str) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![PathBuf::from(root)];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn the_material_library_and_every_bundled_asset_exist() {
+    assert!(PathBuf::from(asset("material/material-1.1.0/material.slint")).exists());
+    for font in [
+        "fonts/Outfit.ttf",
+        "fonts/WorkSans.ttf",
+        "fonts/JetBrainsMono.ttf",
+        "fonts/OFL-Outfit.txt",
+        "fonts/OFL-WorkSans.txt",
+        "fonts/OFL-JetBrainsMono.txt",
+        "brand/Recurso 14.svg",
+        "manifest.json",
+    ] {
+        assert!(PathBuf::from(asset(font)).exists(), "missing {font}");
+    }
+}
+
+#[test]
+fn the_vendored_material_copy_matches_the_spike_byte_for_byte() {
+    // The spike is the accepted reference; a drifted copy would silently
+    // change the look and feel of the production shell.
+    let source_root = format!("{SPIKE}/material-1.1.0");
+    let production_root = asset("material/material-1.1.0");
+
+    let mut compared = 0;
+    for entry in walk(&source_root) {
+        let relative = entry.strip_prefix(&source_root).unwrap();
+        let production = PathBuf::from(&production_root).join(relative);
+        assert_eq!(
+            std::fs::read(&entry).unwrap(),
+            std::fs::read(&production).unwrap_or_default(),
+            "drift in {relative:?}"
+        );
+        compared += 1;
+    }
+    assert!(
+        compared > 50,
+        "expected the full library, compared {compared}"
+    );
+}
+
+#[test]
+fn the_slint_toolchain_files_are_present() {
+    for file in [
+        "build.rs",
+        "slint-project.json",
+        "src/main.rs",
+        "ui/main.slint",
+    ] {
+        assert!(
+            PathBuf::from(format!("{}/{}", env!("CARGO_MANIFEST_DIR"), file)).exists(),
+            "missing {file}"
+        );
+    }
+    let manifest =
+        std::fs::read_to_string(format!("{}/Cargo.toml", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for dependency in ["slint", "slint-build", "rfd"] {
+        assert!(manifest.contains(dependency), "missing {dependency}");
+    }
+}
+
+#[test]
+fn the_three_approved_font_families_are_the_bundled_ones() {
+    let families = ["Outfit", "WorkSans", "JetBrainsMono"];
+    for family in families {
+        assert!(
+            PathBuf::from(asset(&format!("fonts/{family}.ttf"))).exists(),
+            "missing {family}.ttf"
+        );
+    }
+    // The spike's brand file declares the families the UI asks for; production
+    // must ship the same set.
+    let spike_brand = std::fs::read_to_string(format!("{SPIKE}/ui/brand.slint")).unwrap();
+    for family in ["Outfit", "Work Sans", "JetBrains Mono"] {
+        assert!(spike_brand.contains(family), "spike lost {family}");
+    }
+}
+
+fn ui_file(name: &str) -> String {
+    std::fs::read_to_string(format!("{}/ui/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+#[test]
+fn the_brand_tokens_match_the_approved_palette() {
+    let source = ui_file("brand.slint");
+    for token in ["#fffaca", "#eb99ff", "#b342e8", "#5e1d89", "#250d3a"] {
+        assert!(source.contains(token), "missing {token}");
+    }
+    for family in ["Outfit", "Work Sans", "JetBrains Mono"] {
+        assert!(source.contains(family), "missing {family}");
+    }
+    assert!(source.contains("export global Motion"));
+}
+
+#[test]
+fn the_about_panel_carries_every_licence_obligation() {
+    let source = ui_file("about.slint");
+    for obligation in [
+        "AboutSlint",
+        "Slint",
+        "GPLv3",
+        "MIT",
+        "Open Font License",
+        "Makrozai",
+    ] {
+        assert!(source.contains(obligation), "missing {obligation}");
+    }
+}
+
+#[test]
+fn the_window_declares_title_navigation_and_dark_palette() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("title: \"Catalog Studio\""));
+    assert!(source.contains("export global Navigation"));
+    assert!(source.contains("Palette.color_scheme = ColorScheme.dark"));
+    assert!(source.contains("MaterialPalette.schemes.dark.primary"));
+    // The AboutSlint widget itself lives in about.slint, not in the shell.
+    assert!(!source.contains("AboutSlint"));
+    assert!(source.contains("AboutPanel"));
+}
+
+#[test]
+fn the_generate_view_declares_its_state_and_callbacks() {
+    let source = ui_file("generate.slint");
+    for item in [
+        "export global GenerateState",
+        "select-workbook",
+        "start-inspection",
+        "cancel",
+        "confirm-generate",
+        "Seleccionar XLSX",
+        "summary_tabs",
+        "summary_errors",
+        "summary_warnings",
+        "progress_stage",
+    ] {
+        assert!(source.contains(item), "missing {item}");
+    }
+    // The spike faked this summary; production must read it from the report.
+    assert!(!source.contains("productos ·"));
+}
+
+#[test]
+fn the_main_window_hosts_the_generate_view() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("if Navigation.current_view == \"Generate\" : GenerateFlow {}"));
+    assert!(source.contains("import { GenerateFlow }"));
+}
+
+#[test]
+fn the_generate_state_exposes_the_fields_the_result_screen_needs() {
+    let source = ui_file("generate.slint");
+    for field in [
+        "include_artifacts",
+        "master_bytes",
+        "sales_bytes",
+        "artifact_count",
+        "finding_error_count",
+        "finding_warning_count",
+        "finding_info_count",
+    ] {
+        assert!(source.contains(field), "missing {field}");
+    }
+}
+
+#[test]
+fn the_generator_is_invoked_from_exactly_one_callback() {
+    // Guard for the cancel path: Cancel must only transition state, so the
+    // use case may appear once in the whole wiring — the confirm callback.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let calls = source.matches("GenerateCleanCatalog::run").count();
+    assert_eq!(
+        calls, 1,
+        "expected the use case exactly once, found {calls}"
+    );
+}
+
+#[test]
+fn the_result_view_renders_every_bundle_section() {
+    let source = ui_file("result.slint");
+    for item in [
+        "export global ResultState",
+        "catalog_files",
+        "artifact_files",
+        "notes",
+        "error_count",
+        "warning_count",
+        "info_count",
+        "finding_codes",
+    ] {
+        assert!(source.contains(item), "missing {item}");
+    }
+    // The stock-policy note is produced by the use case, never by the UI.
+    let use_case = std::fs::read_to_string(format!(
+        "{}/crates/application/src/generate_clean.rs",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    assert!(use_case.contains("inventory-allocation=absent-when-sheet-empty"));
+}
+
+#[test]
+fn the_main_window_hosts_the_result_view_and_the_tab() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("if Navigation.current_view == \"Result\" : ResultFlow {}"));
+    assert!(source.contains("ResultFlow"));
+    assert!(source.contains("\"Result\""));
+}

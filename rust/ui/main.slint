@@ -1,0 +1,226 @@
+import { FilledButton, MaterialPalette, MaterialWindow, TextButton } from "@material";
+import { HorizontalBox, Palette, ScrollView, VerticalBox } from "std-widgets.slint";
+import { AboutPanel } from "about.slint";
+import { BrandColors, BrandFonts, Motion } from "brand.slint";
+import { GenerateFlow } from "generate.slint";
+import { ResultFlow } from "result.slint";
+
+export { MaterialWindowAdapter } from "@material";
+export { GenerateState } from "generate.slint";
+export { ResultState } from "result.slint";
+export { Motion } from "brand.slint";
+
+export global Navigation {
+    in-out property <string> current_view: "Generate";
+}
+
+export component MainWindow inherits MaterialWindow {
+    title: "Catalog Studio";
+
+    init => {
+        Palette.color_scheme = ColorScheme.dark;
+        MaterialPalette.schemes.dark.primary = BrandColors.action;
+        MaterialPalette.schemes.dark.onPrimary = BrandColors.action_text;
+        MaterialPalette.schemes.dark.primaryContainer = BrandColors.accent;
+        MaterialPalette.schemes.dark.onPrimaryContainer = BrandColors.text;
+        MaterialPalette.schemes.dark.secondary = BrandColors.accent;
+        MaterialPalette.schemes.dark.onSecondary = BrandColors.text;
+        MaterialPalette.schemes.dark.secondaryContainer = BrandColors.surface;
+        MaterialPalette.schemes.dark.onSecondaryContainer = BrandColors.text;
+        MaterialPalette.schemes.dark.background = BrandColors.background;
+        MaterialPalette.schemes.dark.onBackground = BrandColors.text;
+        MaterialPalette.schemes.dark.surface = BrandColors.background;
+        MaterialPalette.schemes.dark.onSurface = BrandColors.text;
+        MaterialPalette.schemes.dark.surfaceVariant = BrandColors.surface;
+        MaterialPalette.schemes.dark.onSurfaceVariant = BrandColors.text;
+        MaterialPalette.schemes.dark.surfaceBright = BrandColors.surface;
+        MaterialPalette.schemes.dark.surfaceContainerLowest = BrandColors.background;
+        MaterialPalette.schemes.dark.surfaceContainerLow = BrandColors.background;
+        MaterialPalette.schemes.dark.surfaceContainer = BrandColors.surface;
+        MaterialPalette.schemes.dark.surfaceContainerHigh = BrandColors.surface;
+        MaterialPalette.schemes.dark.surfaceContainerHighest = BrandColors.surface;
+        MaterialPalette.schemes.dark.outline = BrandColors.action;
+        MaterialPalette.schemes.dark.inversePrimary = BrandColors.accent;
+    }
+
+    in-out property <bool> show_about: false;
+
+    // Six navigation tabs (the five approved views plus Result) need more
+    // room than the spike's five: at 720px Deletion was clipped, and 880px
+    // still overflowed the viewport's 816px of content width.
+    width: 960px;
+    height: 720px;
+    background: BrandColors.background;
+    default-font-family: BrandFonts.body;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+
+        VerticalBox {
+            alignment: start;
+            padding: 32px;
+            spacing: 16px;
+
+            Image {
+                source: @image-url("../assets/brand/Recurso 14.svg");
+                width: 72px;
+                height: 72px;
+                horizontal-alignment: left;
+                transform-scale: root.show_about ? 1.04 : 1.0;
+                animate transform-scale {
+                    duration: 220ms;
+                    easing: ease-out;
+                    enabled: Motion.enabled;
+                }
+            }
+
+            Text {
+                text: "Catalog Studio";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 32px;
+                font-weight: 600;
+            }
+
+            Text {
+                text: "Native catalog generation and validation";
+                color: Navigation.current_view == "Generate"
+                    ? BrandColors.action
+                    : BrandColors.text;
+                animate color {
+                    duration: 220ms;
+                    easing: ease-out;
+                    enabled: Motion.enabled;
+                }
+                font-family: BrandFonts.body;
+                font-size: 16px;
+            }
+
+            HorizontalBox {
+                spacing: 8px;
+
+                HorizontalBox {
+                    spacing: 6px;
+                    Rectangle {
+                        width: Navigation.current_view == "Generate" ? 4px : 0px;
+                        height: 16px;
+                        border-radius: 2px;
+                        background: BrandColors.action;
+                        animate width {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                    }
+                    TextButton {
+                        text: "Generate";
+                        clicked => { Navigation.current_view = "Generate"; }
+                    }
+                }
+                HorizontalBox {
+                    spacing: 6px;
+                    Rectangle {
+                        width: Navigation.current_view == "Result" ? 4px : 0px;
+                        height: 16px;
+                        border-radius: 2px;
+                        background: BrandColors.action;
+                        animate width {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                    }
+                    TextButton {
+                        text: "Result";
+                        clicked => { Navigation.current_view = "Result"; }
+                    }
+                }
+                HorizontalBox {
+                    spacing: 6px;
+                    Rectangle {
+                        width: Navigation.current_view == "Merge" ? 4px : 0px;
+                        height: 16px;
+                        border-radius: 2px;
+                        background: BrandColors.action;
+                        animate width {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                    }
+                    TextButton {
+                        text: "Merge";
+                        clicked => { Navigation.current_view = "Merge"; }
+                    }
+                }
+                HorizontalBox {
+                    spacing: 6px;
+                    Rectangle {
+                        width: Navigation.current_view == "Catalog" ? 4px : 0px;
+                        height: 16px;
+                        border-radius: 2px;
+                        background: BrandColors.action;
+                        animate width {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                    }
+                    TextButton {
+                        text: "Catalog";
+                        clicked => { Navigation.current_view = "Catalog"; }
+                    }
+                }
+                HorizontalBox {
+                    spacing: 6px;
+                    Rectangle {
+                        width: Navigation.current_view == "Templates" ? 4px : 0px;
+                        height: 16px;
+                        border-radius: 2px;
+                        background: BrandColors.action;
+                        animate width {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                    }
+                    TextButton {
+                        text: "Templates";
+                        clicked => { Navigation.current_view = "Templates"; }
+                    }
+                }
+                HorizontalBox {
+                    spacing: 6px;
+                    Rectangle {
+                        width: Navigation.current_view == "Deletion" ? 4px : 0px;
+                        height: 16px;
+                        border-radius: 2px;
+                        background: BrandColors.action;
+                        animate width {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                    }
+                    TextButton {
+                        text: "Deletion";
+                        clicked => { Navigation.current_view = "Deletion"; }
+                    }
+                }
+            }
+
+            if Navigation.current_view == "Generate" : GenerateFlow {}
+            if Navigation.current_view == "Result" : ResultFlow {}
+
+            FilledButton {
+                text: root.show_about ? "Cerrar acerca de" : "Acerca de";
+                clicked => {
+                    root.show_about = !root.show_about;
+                }
+            }
+
+            if root.show_about : AboutPanel {}
+        }
+    }
+}

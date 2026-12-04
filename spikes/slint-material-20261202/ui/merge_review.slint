@@ -1,0 +1,164 @@
+import { FilledButton, ListView, TextButton } from "@material";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts, Motion } from "brand.slint";
+
+export struct MergeChangeRow {
+    entity: string,
+    attribute: string,
+    old_value: string,
+    new_value: string,
+    decision: int,
+    overridden: bool,
+}
+
+export global MergeReviewState {
+    in-out property <[MergeChangeRow]> changes: [];
+    in-out property <int> pending: 0;
+    in-out property <int> approved: 0;
+    in-out property <int> rejected: 0;
+    in-out property <int> overridden: 0;
+    in-out property <bool> finalized: false;
+
+    callback global-approve(bool);
+    callback entity-approve(string, bool);
+    callback attribute-approve(int, bool);
+    callback finalize();
+}
+
+export component MergeReviewFlow inherits VerticalBox {
+    alignment: start;
+    spacing: 10px;
+
+    function decision-label(value: int) -> string {
+        value == 1 ? "Aprobado" : value == 2 ? "Rechazado" : "Pendiente"
+    }
+
+    Text {
+        text: "Revisar merge";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    Text {
+        text: "Pendientes: \{MergeReviewState.pending} · Aprobados: \{MergeReviewState.approved} · Rechazados: \{MergeReviewState.rejected} · Overrides: \{MergeReviewState.overridden}";
+        color: BrandColors.action;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+
+    HorizontalBox {
+        spacing: 8px;
+
+        TextButton {
+            text: "Aprobar todo";
+            clicked => { MergeReviewState.global-approve(true); }
+        }
+        TextButton {
+            text: "Rechazar todo";
+            clicked => { MergeReviewState.global-approve(false); }
+        }
+        if MergeReviewState.pending == 0 : FilledButton {
+            text: MergeReviewState.finalized ? "Merge aplicado" : "Confirmar merge";
+            clicked => { MergeReviewState.finalize(); }
+        }
+        if MergeReviewState.pending > 0 : TextButton {
+            text: "Faltan \{MergeReviewState.pending} decisiones";
+        }
+    }
+
+    if MergeReviewState.finalized : Text {
+        text: "Vista previa de merge confirmada";
+        color: BrandColors.action;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+    }
+
+    ListView {
+        width: 100%;
+        height: 330px;
+
+        for row[i] in MergeReviewState.changes : Rectangle {
+            width: 100%;
+            height: 108px;
+            background: BrandColors.background;
+
+            VerticalBox {
+                padding: 8px;
+                spacing: 4px;
+
+                HorizontalBox {
+                    spacing: 8px;
+
+                    Text {
+                        text: row.entity;
+                        color: BrandColors.text;
+                        font-family: BrandFonts.mono;
+                        font-size: 13px;
+                        width: 150px;
+                    }
+                    Text {
+                        text: row.attribute;
+                        color: BrandColors.action;
+                        font-family: BrandFonts.body;
+                        font-size: 13px;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: root.decision-label(row.decision);
+                        color: row.decision == 1
+                            ? BrandColors.action
+                            : row.decision == 2
+                                ? #ff8a80
+                                : BrandColors.text;
+                        animate color {
+                            duration: 220ms;
+                            easing: ease-out;
+                            enabled: Motion.enabled;
+                        }
+                        font-family: BrandFonts.body;
+                        font-size: 13px;
+                        font-weight: 600;
+                    }
+                    if row.overridden : Text {
+                        text: "override";
+                        color: #ffd166;
+                        font-family: BrandFonts.mono;
+                        font-size: 12px;
+                    }
+                }
+
+                Text {
+                    text: "\{row.old_value} → \{row.new_value}";
+                    color: BrandColors.text;
+                    font-family: BrandFonts.mono;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+
+                HorizontalBox {
+                    spacing: 6px;
+
+                    TextButton {
+                        text: "Entidad OK";
+                        clicked => { MergeReviewState.entity-approve(row.entity, true); }
+                    }
+                    TextButton {
+                        text: "Entidad no";
+                        clicked => { MergeReviewState.entity-approve(row.entity, false); }
+                    }
+                    TextButton {
+                        text: "Atributo OK";
+                        clicked => { MergeReviewState.attribute-approve(i, true); }
+                    }
+                    TextButton {
+                        text: "Atributo no";
+                        clicked => { MergeReviewState.attribute-approve(i, false); }
+                    }
+                }
+            }
+        }
+    }
+}

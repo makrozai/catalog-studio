@@ -1,0 +1,88 @@
+{
+  "BASE EQUIPOS_ACC_EQUIPOS HOGAR": [
+    [
+      "ITEM_CODE",
+      "NAME",
+      "DESCRIPTION",
+      "LANGUAGE",
+      "LIST_PRICE",
+      "OFFER_PRICE",
+      "CURRENCY",
+      "CATEGORY_CODE",
+      "TYPE",
+      "BUYABLE",
+      "ENABLED"
+    ],
+    [
+      "NI-EQ-0001",
+      "Galaxy Phone 1",
+      "Synthetic template device",
+      "es",
+      "1000",
+      "900",
+      "NIO",
+      "telefonos",
+      "phone",
+      "true",
+      "true"
+    ]
+  ],
+  "CATEGORY_SALES": [
+    [
+      "CATEGORY_CODE",
+      "PARENT_CODE",
+      "NAME",
+      "DESCRIPTION"
+    ],
+    [
+      "catalogo",
+      "",
+      "Catalogo",
+      "Synthetic template root category"
+    ],
+    [
+      "telefonos",
+      "catalogo",
+      "Telefonos",
+      "Synthetic template leaf category"
+    ]
+  ],
+  "PLANES POSTPAGO": [
+    [
+      "ITEM_CODE",
+      "NAME",
+      "DESCRIPTION",
+      "LANGUAGE",
+      "LIST_PRICE",
+      "CURRENCY",
+      "CATEGORY_CODE",
+      "TYPE"
+    ],
+    [
+      "NI-PL-0001",
+      "Plan Postpago 10GB",
+      "Synthetic template plan",
+      "es",
+      "500",
+      "NIO",
+      "planes",
+      "plan"
+    ]
+  ],
+  "price_master_claroni": [
+    [
+      "ITEM_CODE",
+      "LIST_PRICE",
+      "OFFER_PRICE",
+      "PLAN_CODE",
+      "SEQUENCE"
+    ],
+    [
+      "NI-EQ-0001",
+      "1000",
+      "900",
+      "NI-PL-0001",
+      "1"
+    ]
+  ]
+}

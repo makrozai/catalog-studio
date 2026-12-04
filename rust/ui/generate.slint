@@ -1,0 +1,202 @@
+import { FilledButton, LinearProgressIndicator, TextButton } from "@material";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts, Motion } from "brand.slint";
+
+export global GenerateState {
+    in-out property <string> selected_country: "NI";
+    in-out property <string> selected_workbook: "";
+    in-out property <string> run_state: "CountrySelected";
+    in-out property <string> progress_stage: "";
+    in-out property <string> error_code: "";
+    in-out property <bool> include_artifacts: false;
+    in-out property <int> summary_tabs: 0;
+    in-out property <int> summary_errors: 0;
+    in-out property <int> summary_warnings: 0;
+    in-out property <int> master_bytes: 0;
+    in-out property <int> sales_bytes: 0;
+    in-out property <int> artifact_count: 0;
+    in-out property <int> finding_error_count: 0;
+    in-out property <int> finding_warning_count: 0;
+    in-out property <int> finding_info_count: 0;
+
+    callback select-workbook();
+    callback start-inspection();
+    callback cancel();
+    callback confirm-generate();
+}
+
+export component GenerateFlow inherits VerticalBox {
+    alignment: start;
+    spacing: 12px;
+
+    Text {
+        text: "Generar catálogo";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    Text {
+        text: "País: \{GenerateState.selected_country}";
+        color: BrandColors.action;
+        font-family: BrandFonts.body;
+        font-size: 15px;
+    }
+
+    HorizontalBox {
+        spacing: 8px;
+
+        TextButton {
+            text: "NI";
+            clicked => { GenerateState.selected_country = "NI"; }
+        }
+        TextButton {
+            text: "GT";
+            clicked => { GenerateState.selected_country = "GT"; }
+        }
+        TextButton {
+            text: "HN";
+            clicked => { GenerateState.selected_country = "HN"; }
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 3px;
+        background: GenerateState.selected_country == "NI"
+            ? BrandColors.action
+            : GenerateState.selected_country == "GT"
+                ? BrandColors.accent
+                : BrandColors.surface;
+        animate background {
+            duration: 220ms;
+            easing: ease-out;
+            enabled: Motion.enabled;
+        }
+    }
+
+    FilledButton {
+        text: "Seleccionar XLSX";
+        clicked => { GenerateState.select-workbook(); }
+    }
+
+    Text {
+        text: GenerateState.selected_workbook == ""
+            ? "Ningún archivo seleccionado"
+            : GenerateState.selected_workbook;
+        color: BrandColors.text;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if GenerateState.run_state == "WorkbookSelected" : FilledButton {
+        text: "Validar archivo";
+        clicked => { GenerateState.start-inspection(); }
+    }
+
+    if GenerateState.run_state == "ValidationReady" : VerticalBox {
+        alignment: start;
+        spacing: 6px;
+
+        Text {
+            text: "Inspección lista";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        Text {
+            text: "\{GenerateState.summary_tabs} pestañas · \{GenerateState.summary_errors} errores · \{GenerateState.summary_warnings} advertencias";
+            color: BrandColors.action;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+
+        HorizontalBox {
+            spacing: 8px;
+
+            TextButton {
+                text: GenerateState.include_artifacts
+                    ? "Artefactos: sí"
+                    : "Artefactos: no";
+                clicked => {
+                    GenerateState.include_artifacts = !GenerateState.include_artifacts;
+                }
+            }
+            TextButton {
+                text: "Cancelar";
+                clicked => { GenerateState.cancel(); }
+            }
+            FilledButton {
+                text: "Generar de todas formas";
+                clicked => { GenerateState.confirm-generate(); }
+            }
+        }
+    }
+
+    if GenerateState.run_state == "Generating" : VerticalBox {
+        alignment: start;
+        spacing: 8px;
+
+        Text {
+            text: GenerateState.progress_stage == ""
+                ? "Generando"
+                : GenerateState.progress_stage;
+            color: BrandColors.text;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+        }
+
+        LinearProgressIndicator {
+            indeterminate: true;
+            width: 100%;
+            height: 8px;
+        }
+    }
+
+    if GenerateState.run_state == "Completed" : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "Generación completada";
+            color: BrandColors.action;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+        }
+        Text {
+            text: "master \{GenerateState.master_bytes} B · sales \{GenerateState.sales_bytes} B · artefactos \{GenerateState.artifact_count}";
+            color: BrandColors.text;
+            font-family: BrandFonts.mono;
+            font-size: 12px;
+        }
+        Text {
+            text: "\{GenerateState.finding_error_count} errores · \{GenerateState.finding_warning_count} advertencias · \{GenerateState.finding_info_count} avisos";
+            color: BrandColors.text;
+            font-family: BrandFonts.body;
+            font-size: 13px;
+        }
+    }
+
+    if GenerateState.run_state == "Failed" : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "La generación falló";
+            color: BrandColors.text;
+            font-family: BrandFonts.body;
+            font-size: 14px;
+        }
+        Text {
+            text: GenerateState.error_code;
+            color: BrandColors.action;
+            font-family: BrandFonts.mono;
+            font-size: 13px;
+        }
+    }
+}
