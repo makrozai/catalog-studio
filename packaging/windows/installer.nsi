@@ -14,6 +14,9 @@ Name "Catalog Studio ${VERSION}"
 OutFile "Catalog-Studio-Setup-${VERSION}.x64.exe"
 InstallDir "$PROGRAMFILES64\Catalog Studio"
 InstallDirRegKey HKLM "Software\Catalog Studio" "InstallDir"
+; Brand icon for the installer binary and the uninstaller entry.
+Icon "catalog-studio.ico"
+UninstallIcon "catalog-studio.ico"
 RequestExecutionLevel admin
 
 Page directory
@@ -33,6 +36,8 @@ Section "Catalog Studio (required)"
     "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Catalog Studio" \
     "Publisher" "makrozai"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Catalog Studio" \
+    "DisplayIcon" "$INSTDIR\catalog-studio.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Catalog Studio" \
     "UninstallString" "$INSTDIR\Uninstall.exe"
 
