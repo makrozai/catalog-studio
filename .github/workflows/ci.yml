@@ -20,11 +20,12 @@ name: CI
 permissions:
   contents: read
 
-# One run per ref: a push to a branch with an open PR would otherwise run
-# the full job twice (push + pull_request events); the newest run cancels
-# the older one.
+# One run per branch: a push to a branch with an open PR would otherwise
+# run the full job twice (push + pull_request events). head_ref (PR) and
+# ref_name (push) resolve to the same branch name, so both events share
+# one group and the newest run cancels the older one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -88,7 +89,15 @@ jobs:
           def anchors(path):
               with open(path, encoding="utf-8") as handle:
                   text = FENCE_RE.sub("", handle.read())
-              return {slug(m.group(1)) for m in HEADING_RE.finditer(text)}
+              found = set()
+              seen = {}
+              for match in HEADING_RE.finditer(text):
+                  base = slug(match.group(1))
+                  count = seen.get(base, -1) + 1
+                  seen[base] = count
+                  # GitHub suffixes duplicate headings with -1, -2, ...
+                  found.add(base if count == 0 else f"{base}-{count}")
+              return found
 
           def main(root):
               checked = 0
@@ -107,7 +116,7 @@ jobs:
                           if target.startswith("#"):
                               checked += 1
                               anchor_cache.setdefault(path, anchors(path))
-                              frag = target[1:]
+                              frag = urllib.parse.unquote(target[1:])
                               if frag and frag not in anchor_cache[path]:
                                   broken.append((path, target))
                               continue
@@ -124,7 +133,7 @@ jobs:
                               continue
                           if frag and resolved.endswith(".md"):
                               anchor_cache.setdefault(resolved, anchors(resolved))
-                              if frag not in anchor_cache[resolved]:
+                              if urllib.parse.unquote(frag) not in anchor_cache[resolved]:
                                   broken.append((path, target))
               for path, target in broken:
                   print(f"BROKEN {path}: {target}")

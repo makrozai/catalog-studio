@@ -788,6 +788,11 @@ fn the_fixture_manifest_records_the_approved_baselines() {
     // (CRLF, core.autocrlf=true); a fresh clone checks the same content
     // out as LF, and untracked originals keep whatever convention they
     // were created with. Accept the recorded size in either convention.
+    // Known residual (accepted, advisory R4-3): a recorded size stale by
+    // exactly the newline count matches the alternate convention, and the
+    // manifest sha256 values are provenance records verified for format
+    // only - they are convention-specific, so this size check is the
+    // content gate that works in both checkout worlds.
     fn size_matches(raw: &[u8], recorded: u64) -> bool {
         let len = raw.len() as u64;
         if len == recorded {
@@ -820,8 +825,15 @@ fn the_fixture_manifest_records_the_approved_baselines() {
         // files[] pass below existence- and size-verifies. When the originals
         // are present (a working copy), prove the copies match them byte
         // for byte.
-        let Ok(bytes) = std::fs::read(&source) else {
-            continue;
+        let bytes = match std::fs::read(&source) {
+            Ok(bytes) => bytes,
+            // Only a genuinely absent original may skip: the STAGINGSTORE
+            // originals are gitignored (.gitignore:23) and absent in fresh
+            // clones by design.
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+            // Any other read failure (permissions, transient I/O) must stay
+            // loud, like the baseline unwrap did.
+            Err(err) => panic!("reading recorded input {path}: {err}"),
         };
         assert!(
             size_matches(&bytes, entry["bytes"].as_u64().unwrap()),

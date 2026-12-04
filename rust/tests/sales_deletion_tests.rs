@@ -14,7 +14,8 @@ use std::collections::{HashMap, HashSet};
 // The tracked, byte-identical copy of `STAGINGSTORE/backup_storefront_HN.xml`:
 // the original is gitignored (.gitignore:23) and absent in fresh clones/CI,
 // while `hn_merge_tests`' manifest test proves the copy matches it byte for
-// byte. Same document, CI-safe path.
+// byte **when the original is present (a local working copy)**; CI verifies
+// the copy structurally. Same document, CI-safe path.
 const HN_OLD_EXPORT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../fixtures/hn/merge-baseline/backup_storefront_HN.xml"
