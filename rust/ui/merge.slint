@@ -1,6 +1,7 @@
 import { FilledButton, LinearProgressIndicator, TextButton } from "@material";
 import { HorizontalBox, LineEdit, VerticalBox } from "std-widgets.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
+import { Toggle } from "widgets.slint";
 
 /// One row of the review tree: an entity header or one of its changes.
 export struct MergeRow {
@@ -54,9 +55,83 @@ export global MergeState {
     callback show-result();
 }
 
+// Aligned picker row: fixed label column, wrapping path column, action on
+// the right. Every path starts at the same x, so "Ninguno" no longer drifts.
+component PathRow inherits HorizontalBox {
+    in property <string> label;
+    in property <string> path;
+    in property <string> empty: "Ninguno";
+    in property <string> input_id;
+    callback pick(string);
+
+    spacing: 12px;
+
+    Text {
+        text: root.label;
+        width: 180px;
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 13px;
+        overflow: elide;
+    }
+
+    Text {
+        text: root.path == "" ? root.empty : root.path;
+        color: root.path == "" ? BrandColors.text_muted : BrandColors.text;
+        font-family: BrandFonts.mono;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    TextButton {
+        text: "Seleccionar";
+        clicked => { root.pick(root.input_id); }
+    }
+}
+
+// Filter chip with a visible active state (the old row of TextButtons gave
+// no clue which filter was on). Width is set per instance to the label.
+component FilterItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked;
+
+    height: 32px;
+    width: 90px;
+    border-radius: 16px;
+    background: root.active ? BrandColors.surface_high : transparent;
+    border-color: BrandColors.action;
+    border-width: root.active ? 1px : 0px;
+
+    Text {
+        text: root.label;
+        color: root.active ? BrandColors.action : BrandColors.text_muted;
+        font-family: BrandFonts.body;
+        font-size: 13px;
+        font-weight: root.active ? 600 : 400;
+    }
+
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Section card: neutral surface, brand border, consistent padding.
+component SectionCard inherits Rectangle {
+    background: BrandColors.surface;
+    border-color: BrandColors.border;
+    border-width: 1px;
+    border-radius: 12px;
+    width: 100%;
+}
+
 export component MergeReviewFlow inherits VerticalBox {
     alignment: start;
-    spacing: 10px;
+    spacing: 14px;
 
     Text {
         text: "Fusión de staging";
@@ -66,308 +141,280 @@ export component MergeReviewFlow inherits VerticalBox {
         font-weight: 600;
     }
 
-    // -----------------------------------------------------------------------
+    // ------------------------------------------------------------------
     // Inputs: every path explicit, no discovery.
-    // -----------------------------------------------------------------------
-    Text {
-        text: "Catálogo limpio";
-        color: BrandColors.text;
-        font-family: BrandFonts.heading;
-        font-size: 16px;
-        font-weight: 600;
-    }
-
-    HorizontalBox {
-        spacing: 8px;
-        TextButton {
-            text: "Catálogo limpio — master";
-            clicked => { MergeState.select-input("clean-master"); }
-        }
-        Text {
-            text: MergeState.clean_master == "" ? "Ninguno" : MergeState.clean_master;
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-            width: 600px;
-        }
-    }
-
-    HorizontalBox {
-        spacing: 8px;
-        TextButton {
-            text: "Catálogo limpio — sales";
-            clicked => { MergeState.select-input("clean-sales"); }
-        }
-        Text {
-            text: MergeState.clean_sales == "" ? "Ninguno" : MergeState.clean_sales;
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-            width: 600px;
-        }
-    }
-
-    Text {
-        text: "Staging (baseline)";
-        color: BrandColors.text;
-        font-family: BrandFonts.heading;
-        font-size: 16px;
-        font-weight: 600;
-    }
-
-    HorizontalBox {
-        spacing: 8px;
-        TextButton {
-            text: "Staging — master";
-            clicked => { MergeState.select-input("staging-master"); }
-        }
-        Text {
-            text: MergeState.staging_master == "" ? "Ninguno" : MergeState.staging_master;
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-            width: 600px;
-        }
-    }
-
-    HorizontalBox {
-        spacing: 8px;
-        TextButton {
-            text: "Staging — sales";
-            clicked => { MergeState.select-input("staging-sales"); }
-        }
-        Text {
-            text: MergeState.staging_sales == "" ? "Ninguno" : MergeState.staging_sales;
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-            width: 600px;
-        }
-    }
-
-    TextButton {
-        text: MergeState.include_artifacts
-            ? "Incluir precios e inventario: sí"
-            : "Incluir precios e inventario: no";
-        // The toggle changes the input set, so it is inert wherever a review
-        // could exist: the previewed inputs and the applied inputs can never
-        // differ (a change would leave unreviewed price/inventory files).
-        enabled: MergeState.run_state == "InputsSelected";
-        clicked => {
-            MergeState.include_artifacts = !MergeState.include_artifacts;
-        }
-    }
-
-    if MergeState.include_artifacts : VerticalBox {
-        alignment: start;
-        spacing: 6px;
-
-        Text {
-            text: "Precios e inventario";
-            color: BrandColors.text;
-            font-family: BrandFonts.heading;
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-            TextButton {
-                text: "Precio de lista (limpio)";
-                clicked => { MergeState.select-input("clean-list"); }
-            }
-            Text {
-                text: MergeState.clean_list == "" ? "Ninguno" : MergeState.clean_list;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 12px;
-                wrap: word-wrap;
-                width: 600px;
-            }
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-            TextButton {
-                text: "Precio de venta (limpio)";
-                clicked => { MergeState.select-input("clean-sale"); }
-            }
-            Text {
-                text: MergeState.clean_sale == "" ? "Ninguno" : MergeState.clean_sale;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 12px;
-                wrap: word-wrap;
-                width: 600px;
-            }
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-            TextButton {
-                text: "Inventario (limpio)";
-                clicked => { MergeState.select-input("clean-inventory"); }
-            }
-            Text {
-                text: MergeState.clean_inventory == "" ? "Ninguno" : MergeState.clean_inventory;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 12px;
-                wrap: word-wrap;
-                width: 600px;
-            }
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-            TextButton {
-                text: "Precio de lista (staging)";
-                clicked => { MergeState.select-input("staging-list"); }
-            }
-            Text {
-                text: MergeState.staging_list == "" ? "Ninguno" : MergeState.staging_list;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 12px;
-                wrap: word-wrap;
-                width: 600px;
-            }
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-            TextButton {
-                text: "Precio de venta (staging)";
-                clicked => { MergeState.select-input("staging-sale"); }
-            }
-            Text {
-                text: MergeState.staging_sale == "" ? "Ninguno" : MergeState.staging_sale;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 12px;
-                wrap: word-wrap;
-                width: 600px;
-            }
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-            TextButton {
-                text: "Inventario (staging)";
-                clicked => { MergeState.select-input("staging-inventory"); }
-            }
-            Text {
-                text: MergeState.staging_inventory == "" ? "Ninguno" : MergeState.staging_inventory;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 12px;
-                wrap: word-wrap;
-                width: 600px;
-            }
-        }
-    }
-
-    HorizontalBox {
-        spacing: 16px;
-
+    // ------------------------------------------------------------------
+    SectionCard {
         VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
             alignment: start;
-            spacing: 4px;
 
             Text {
-                text: "Fecha";
+                text: "Catálogo limpio";
                 color: BrandColors.text;
-                font-family: BrandFonts.body;
-                font-size: 14px;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
             }
 
-            LineEdit {
-                text <=> MergeState.fecha;
-                placeholder-text: "2026-12-03";
+            PathRow {
+                label: "Master";
+                path: MergeState.clean_master;
+                input_id: "clean-master";
+                pick(id) => { MergeState.select-input(id); }
+            }
+            PathRow {
+                label: "Sales";
+                path: MergeState.clean_sales;
+                input_id: "clean-sales";
+                pick(id) => { MergeState.select-input(id); }
             }
         }
+    }
 
+    SectionCard {
         VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
             alignment: start;
-            spacing: 4px;
 
             Text {
-                text: "Carpeta de salida";
+                text: "Staging (baseline)";
                 color: BrandColors.text;
-                font-family: BrandFonts.body;
-                font-size: 14px;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            PathRow {
+                label: "Master";
+                path: MergeState.staging_master;
+                input_id: "staging-master";
+                pick(id) => { MergeState.select-input(id); }
+            }
+            PathRow {
+                label: "Sales";
+                path: MergeState.staging_sales;
+                input_id: "staging-sales";
+                pick(id) => { MergeState.select-input(id); }
+            }
+        }
+    }
+
+    SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Precios e inventario";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
             }
 
             HorizontalBox {
-                spacing: 8px;
-                TextButton {
-                    text: "Seleccionar carpeta";
-                    clicked => { MergeState.select-input("output-dir"); }
+                spacing: 10px;
+
+                Toggle {
+                    checked <=> MergeState.include_artifacts;
+                    // The toggle changes the input set, so it is inert
+                    // wherever a review could exist: the previewed inputs
+                    // and the applied inputs can never differ (a change
+                    // would leave unreviewed price/inventory files).
+                    enabled: MergeState.run_state == "InputsSelected";
                 }
+
                 Text {
-                    text: MergeState.output_dir == "" ? "Ninguna" : MergeState.output_dir;
+                    text: "Incluir precios e inventario";
                     color: BrandColors.text;
-                    font-family: BrandFonts.mono;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                    width: 600px;
+                    font-family: BrandFonts.body;
+                    font-size: 13px;
+                    vertical-alignment: center;
                 }
+            }
+
+            if MergeState.include_artifacts : VerticalBox {
+                alignment: start;
+                spacing: 6px;
+
+                PathRow {
+                    label: "Precio de lista (limpio)";
+                    path: MergeState.clean_list;
+                    input_id: "clean-list";
+                    pick(id) => { MergeState.select-input(id); }
+                }
+                PathRow {
+                    label: "Precio de venta (limpio)";
+                    path: MergeState.clean_sale;
+                    input_id: "clean-sale";
+                    pick(id) => { MergeState.select-input(id); }
+                }
+                PathRow {
+                    label: "Inventario (limpio)";
+                    path: MergeState.clean_inventory;
+                    input_id: "clean-inventory";
+                    pick(id) => { MergeState.select-input(id); }
+                }
+                PathRow {
+                    label: "Precio de lista (staging)";
+                    path: MergeState.staging_list;
+                    input_id: "staging-list";
+                    pick(id) => { MergeState.select-input(id); }
+                }
+                PathRow {
+                    label: "Precio de venta (staging)";
+                    path: MergeState.staging_sale;
+                    input_id: "staging-sale";
+                    pick(id) => { MergeState.select-input(id); }
+                }
+                PathRow {
+                    label: "Inventario (staging)";
+                    path: MergeState.staging_inventory;
+                    input_id: "staging-inventory";
+                    pick(id) => { MergeState.select-input(id); }
+                }
+            }
+
+            if !MergeState.include_artifacts : Text {
+                text: "Desactivado: la fusión solo toca master y sales.";
+                color: BrandColors.text_muted;
+                font-family: BrandFonts.body;
+                font-size: 12px;
+                wrap: word-wrap;
             }
         }
     }
 
-    Text {
-        text: "Salida: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml";
-        color: BrandColors.action;
-        font-family: BrandFonts.mono;
-        font-size: 13px;
-        wrap: word-wrap;
+    SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 8px;
+            alignment: start;
+
+            Text {
+                text: "Salida";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            HorizontalBox {
+                spacing: 12px;
+
+                Text {
+                    text: "Fecha";
+                    width: 180px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.body;
+                    font-size: 13px;
+                    overflow: elide;
+                }
+
+                LineEdit {
+                    width: 240px;
+                    text <=> MergeState.fecha;
+                    placeholder-text: "2026-12-03";
+                }
+            }
+
+            PathRow {
+                label: "Carpeta de salida";
+                path: MergeState.output_dir;
+                empty: "Ninguna";
+                input_id: "output-dir";
+                pick(id) => { MergeState.select-input(id); }
+            }
+
+            Text {
+                text: "Salida: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml";
+                color: BrandColors.action;
+                font-family: BrandFonts.mono;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
     }
 
-    if MergeState.error_code != "" : Text {
-        text: "Error: \{MergeState.error_code}";
-        color: BrandColors.action;
-        font-family: BrandFonts.mono;
-        font-size: 13px;
-        wrap: word-wrap;
+    if MergeState.error_code != "" : Rectangle {
+        width: 100%;
+        background: BrandColors.surface_high;
+        border-color: BrandColors.error;
+        border-width: 1px;
+        border-radius: 8px;
+
+        VerticalBox {
+            padding: 12px;
+            alignment: start;
+
+            Text {
+                text: "Error: \{MergeState.error_code}";
+                color: BrandColors.error;
+                font-family: BrandFonts.mono;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
     }
 
-    // -----------------------------------------------------------------------
+    // ------------------------------------------------------------------
     // Flow states
-    // -----------------------------------------------------------------------
+    // ------------------------------------------------------------------
     if MergeState.run_state == "InputsSelected" : FilledButton {
         text: "Vista previa";
         clicked => { MergeState.start-inspection(); }
     }
 
-    if MergeState.run_state == "Inspecting" : VerticalBox {
-        alignment: start;
-        spacing: 8px;
+    if MergeState.run_state == "Inspecting" : SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 8px;
+            alignment: start;
 
-        Text {
-            text: "Inspeccionando…";
-            color: BrandColors.text;
-            font-family: BrandFonts.body;
-            font-size: 14px;
-        }
+            Text {
+                text: "Inspeccionando…";
+                color: BrandColors.text;
+                font-family: BrandFonts.body;
+                font-size: 14px;
+            }
 
-        LinearProgressIndicator {
-            indeterminate: true;
-            width: 100%;
-            height: 8px;
+            LinearProgressIndicator {
+                indeterminate: true;
+                width: 100%;
+                height: 8px;
+            }
         }
     }
 
-    if MergeState.run_state == "PreviewReady" : VerticalBox {
-        alignment: start;
-        spacing: 8px;
+    if MergeState.run_state == "PreviewReady" : SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 10px;
+            alignment: start;
 
-        HorizontalBox {
-            spacing: 8px;
+            Text {
+                text: "Revisión de cambios";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
 
             Text {
                 text: "Pendientes: \{MergeState.pending_count} · Aprobados: \{MergeState.approved_count} · Rechazados: \{MergeState.rejected_count}";
@@ -375,309 +422,349 @@ export component MergeReviewFlow inherits VerticalBox {
                 font-family: BrandFonts.body;
                 font-size: 14px;
             }
+
+            HorizontalBox {
+                spacing: 8px;
+
+                FilterItem {
+                    label: "Todos";
+                    width: 72px;
+                    active: MergeState.filter == "all";
+                    clicked => { MergeState.set-filter("all"); }
+                }
+                FilterItem {
+                    label: "Pendientes";
+                    width: 106px;
+                    active: MergeState.filter == "pending";
+                    clicked => { MergeState.set-filter("pending"); }
+                }
+                FilterItem {
+                    label: "Aprobados";
+                    width: 100px;
+                    active: MergeState.filter == "approved";
+                    clicked => { MergeState.set-filter("approved"); }
+                }
+                FilterItem {
+                    label: "Rechazados";
+                    width: 108px;
+                    active: MergeState.filter == "rejected";
+                    clicked => { MergeState.set-filter("rejected"); }
+                }
+            }
+
+            HorizontalBox {
+                spacing: 8px;
+
+                FilledButton {
+                    text: "Aprobar todo";
+                    clicked => { MergeState.decide-global("approved"); }
+                }
+                TextButton {
+                    text: "Rechazar todo";
+                    clicked => { MergeState.decide-global("rejected"); }
+                }
+            }
+
+            HorizontalBox {
+                spacing: 4px;
+
+                Text {
+                    text: "Entidad";
+                    width: 86px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Atributo";
+                    width: 116px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Origen";
+                    width: 60px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Tipo";
+                    width: 46px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Actual";
+                    width: 104px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Propuesto";
+                    width: 104px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Decisión";
+                    width: 66px;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "";
+                    width: 200px;
+                }
+            }
+
+            for row in MergeState.rows : VerticalBox {
+                alignment: start;
+                spacing: 0px;
+
+                // Entity header: a group strip, not a table row — its
+                // decision and actions do not line up with the columns.
+                if row.kind == "entity" : Rectangle {
+                    width: 100%;
+                    height: 40px;
+                    background: BrandColors.surface_high;
+                    border-radius: 8px;
+
+                    HorizontalBox {
+                        x: 12px;
+                        y: 0px;
+                        width: parent.width - 24px;
+                        height: 100%;
+                        spacing: 10px;
+
+                        Text {
+                            text: row.entity;
+                            color: BrandColors.text;
+                            font-family: BrandFonts.heading;
+                            font-size: 14px;
+                            font-weight: 600;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: row.decision;
+                            width: 150px;
+                            color: BrandColors.text_muted;
+                            font-family: BrandFonts.body;
+                            font-size: 13px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        TextButton {
+                            text: "Aprobar";
+                            clicked => { MergeState.decide-entity(row.entity_key, "approved"); }
+                        }
+                        TextButton {
+                            text: "Rechazar";
+                            clicked => { MergeState.decide-entity(row.entity_key, "rejected"); }
+                        }
+                    }
+                }
+
+                if row.kind == "attribute" : HorizontalBox {
+                    spacing: 4px;
+
+                    Text {
+                        text: row.entity;
+                        width: 86px;
+                        color: BrandColors.text;
+                        font-family: BrandFonts.mono;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: row.attribute;
+                        width: 116px;
+                        color: BrandColors.text;
+                        font-family: BrandFonts.mono;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: row.source;
+                        width: 60px;
+                        color: BrandColors.accent;
+                        font-family: BrandFonts.mono;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: row.change_kind;
+                        width: 46px;
+                        color: BrandColors.text;
+                        font-family: BrandFonts.mono;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: row.old;
+                        width: 104px;
+                        color: BrandColors.text_muted;
+                        font-family: BrandFonts.mono;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: row.proposed;
+                        width: 104px;
+                        color: BrandColors.text;
+                        font-family: BrandFonts.mono;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: row.is_override ? row.decision + " *" : row.decision;
+                        width: 66px;
+                        color: BrandColors.action;
+                        font-family: BrandFonts.body;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+
+                    TextButton {
+                        text: "Aprobar";
+                        clicked => { MergeState.decide-attribute(row.entity_key, row.attribute, "approved"); }
+                    }
+                    TextButton {
+                        text: "Rechazar";
+                        clicked => { MergeState.decide-attribute(row.entity_key, row.attribute, "rejected"); }
+                    }
+                }
+            }
+
+            Text {
+                text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_dir}";
+                color: BrandColors.text_muted;
+                font-family: BrandFonts.mono;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            HorizontalBox {
+                spacing: 8px;
+
+                TextButton {
+                    text: "Cancelar";
+                    clicked => { MergeState.cancel(); }
+                }
+                FilledButton {
+                    text: "Aplicar decisiones";
+                    enabled: MergeState.can_apply
+                        && MergeState.fecha != ""
+                        && MergeState.output_dir != "";
+                    clicked => { MergeState.apply(); }
+                }
+            }
         }
+    }
 
-        HorizontalBox {
-            spacing: 6px;
-
-            TextButton {
-                text: "Todos";
-                clicked => { MergeState.set-filter("all"); }
-            }
-            TextButton {
-                text: "Pendientes";
-                clicked => { MergeState.set-filter("pending"); }
-            }
-            TextButton {
-                text: "Aprobados";
-                clicked => { MergeState.set-filter("approved"); }
-            }
-            TextButton {
-                text: "Rechazados";
-                clicked => { MergeState.set-filter("rejected"); }
-            }
-        }
-
-        HorizontalBox {
+    if MergeState.run_state == "Applying" : SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
             spacing: 8px;
+            alignment: start;
 
-            FilledButton {
-                text: "Aprobar todo";
-                clicked => { MergeState.decide-global("approved"); }
+            Text {
+                text: "Aplicando decisiones…";
+                color: BrandColors.text;
+                font-family: BrandFonts.body;
+                font-size: 14px;
             }
-            TextButton {
-                text: "Rechazar todo";
-                clicked => { MergeState.decide-global("rejected"); }
+
+            LinearProgressIndicator {
+                indeterminate: true;
+                width: 100%;
+                height: 8px;
             }
         }
+    }
 
-        HorizontalBox {
-            spacing: 4px;
+    if MergeState.run_state == "Completed" : SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 8px;
+            alignment: start;
 
             Text {
-                text: "Entidad";
-                width: 90px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "Atributo";
-                width: 120px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "Origen";
-                width: 65px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "Tipo";
-                width: 50px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "Actual";
-                width: 120px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "Propuesto";
-                width: 120px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "Decisión";
-                width: 70px;
-                color: BrandColors.text;
-                font-family: BrandFonts.heading;
-                font-size: 12px;
-                font-weight: 600;
-            }
-            Text {
-                text: "";
-                width: 130px;
-            }
-        }
-
-        for row in MergeState.rows : HorizontalBox {
-            spacing: 4px;
-
-            if row.kind == "entity" : Text {
-                text: row.entity;
-                width: 90px;
-                color: BrandColors.action;
-                font-family: BrandFonts.heading;
+                text: "Fusión completada";
+                color: BrandColors.success;
+                font-family: BrandFonts.body;
                 font-size: 14px;
                 font-weight: 600;
-                wrap: word-wrap;
             }
 
-            if row.kind == "entity" : Text {
-                text: row.decision;
-                width: 120px;
-                color: BrandColors.text;
+            HorizontalBox {
+                spacing: 8px;
+
+                TextButton {
+                    text: "Ver resultado";
+                    clicked => { MergeState.show-result(); }
+                }
+                TextButton {
+                    text: "Nueva fusión";
+                    clicked => { MergeState.restart(); }
+                }
+            }
+        }
+    }
+
+    if MergeState.run_state == "Failed" : SectionCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 8px;
+            alignment: start;
+
+            Text {
+                text: "La fusión falló";
+                color: BrandColors.error;
                 font-family: BrandFonts.body;
-                font-size: 13px;
-                wrap: word-wrap;
+                font-size: 14px;
+                font-weight: 600;
             }
 
-            if row.kind == "entity" : TextButton {
-                text: "Aprobar";
-                clicked => { MergeState.decide-entity(row.entity_key, "approved"); }
-            }
+            HorizontalBox {
+                spacing: 8px;
 
-            if row.kind == "entity" : TextButton {
-                text: "Rechazar";
-                clicked => { MergeState.decide-entity(row.entity_key, "rejected"); }
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.entity;
-                width: 90px;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 11px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.attribute;
-                width: 120px;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 11px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.source;
-                width: 65px;
-                color: BrandColors.accent;
-                font-family: BrandFonts.mono;
-                font-size: 11px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.change_kind;
-                width: 50px;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 11px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.old;
-                width: 120px;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 11px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.proposed;
-                width: 120px;
-                color: BrandColors.text;
-                font-family: BrandFonts.mono;
-                font-size: 11px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : Text {
-                text: row.is_override ? row.decision + " *" : row.decision;
-                width: 70px;
-                color: BrandColors.action;
-                font-family: BrandFonts.body;
-                font-size: 12px;
-                wrap: word-wrap;
-            }
-
-            if row.kind == "attribute" : TextButton {
-                text: "Aprobar";
-                clicked => { MergeState.decide-attribute(row.entity_key, row.attribute, "approved"); }
-            }
-
-            if row.kind == "attribute" : TextButton {
-                text: "Rechazar";
-                clicked => { MergeState.decide-attribute(row.entity_key, row.attribute, "rejected"); }
-            }
-        }
-
-        Text {
-            text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_dir}";
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-
-            TextButton {
-                text: "Cancelar";
-                clicked => { MergeState.cancel(); }
-            }
-            FilledButton {
-                text: "Aplicar decisiones";
-                enabled: MergeState.can_apply
-                    && MergeState.fecha != ""
-                    && MergeState.output_dir != "";
-                clicked => { MergeState.apply(); }
-            }
-        }
-    }
-
-    if MergeState.run_state == "Applying" : VerticalBox {
-        alignment: start;
-        spacing: 8px;
-
-        Text {
-            text: "Aplicando decisiones…";
-            color: BrandColors.text;
-            font-family: BrandFonts.body;
-            font-size: 14px;
-        }
-
-        LinearProgressIndicator {
-            indeterminate: true;
-            width: 100%;
-            height: 8px;
-        }
-    }
-
-    if MergeState.run_state == "Completed" : VerticalBox {
-        alignment: start;
-        spacing: 6px;
-
-        Text {
-            text: "Fusión completada";
-            color: BrandColors.action;
-            font-family: BrandFonts.body;
-            font-size: 14px;
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-
-            TextButton {
-                text: "Ver resultado";
-                clicked => { MergeState.show-result(); }
-            }
-            TextButton {
-                text: "Nueva fusión";
-                clicked => { MergeState.restart(); }
-            }
-        }
-    }
-
-    if MergeState.run_state == "Failed" : VerticalBox {
-        alignment: start;
-        spacing: 6px;
-
-        Text {
-            text: "La fusión falló";
-            color: BrandColors.text;
-            font-family: BrandFonts.body;
-            font-size: 14px;
-        }
-
-        HorizontalBox {
-            spacing: 8px;
-
-            // A failed apply keeps the review alive: retry re-runs the merge
-            // with the same decisions (the machine's Failed + Apply row) —
-            // only a re-preview or a re-select rebuilds them.
-            if MergeState.can_apply : TextButton {
-                text: "Reintentar aplicación";
-                clicked => { MergeState.apply(); }
-            }
-            TextButton {
-                text: "Revisar cambios";
-                clicked => { MergeState.start-inspection(); }
-            }
-            TextButton {
-                text: "Cambiar entradas";
-                clicked => { MergeState.restart(); }
+                // A failed apply keeps the review alive: retry re-runs the merge
+                // with the same decisions (the machine's Failed + Apply row) —
+                // only a re-preview or a re-select rebuilds them.
+                if MergeState.can_apply : TextButton {
+                    text: "Reintentar aplicación";
+                    clicked => { MergeState.apply(); }
+                }
+                TextButton {
+                    text: "Revisar cambios";
+                    clicked => { MergeState.start-inspection(); }
+                }
+                TextButton {
+                    text: "Cambiar entradas";
+                    clicked => { MergeState.restart(); }
+                }
             }
         }
     }

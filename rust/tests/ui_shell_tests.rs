@@ -112,8 +112,13 @@ fn ui_file(name: &str) -> String {
 
 #[test]
 fn the_brand_tokens_match_the_approved_palette() {
+    // Redesigned on request (odd/tasks/ui-redesign.md, S2): near-black base
+    // with the brand purples reserved for details, plus status tokens.
     let source = ui_file("brand.slint");
-    for token in ["#fffaca", "#eb99ff", "#b342e8", "#5e1d89", "#250d3a"] {
+    for token in [
+        "#fffaca", "#eb99ff", "#b342e8", "#121016", "#1a1722", "#242030", "#2e2a38", "#ff7b82",
+        "#ffc857", "#7ee2a8",
+    ] {
         assert!(source.contains(token), "missing {token}");
     }
     for family in ["Outfit", "Work Sans", "JetBrains Mono"] {
@@ -520,4 +525,153 @@ fn the_exported_manifest_is_the_serde_json_contract() {
         "the hand-rolled writer drifted from serde"
     );
     assert!(written.ends_with('\n'), "manifests end with a newline");
+}
+
+// ---- ui-redesign regression probes (odd/tasks/ui-redesign.md) ----
+
+#[test]
+fn the_shell_is_a_fixed_rail_with_five_icon_nav_items_and_no_templates_tab() {
+    // S1
+    let source = ui_file("main.slint");
+    assert_eq!(
+        source.matches("NavItem {").count(),
+        5,
+        "expected exactly 5 rail nav items"
+    );
+    for icon in ["generate", "result", "merge", "catalog", "deletion"] {
+        assert!(
+            source.contains(&format!("icons/{icon}.svg")),
+            "missing icon {icon}"
+        );
+    }
+    assert!(
+        !source.contains("Templates"),
+        "Templates tab must stay removed"
+    );
+    assert!(
+        source.contains("width: 1160px"),
+        "window width must be 1160px"
+    );
+    assert!(
+        source.contains("height: 720px"),
+        "window height must be 720px"
+    );
+    assert!(source.contains("width: 208px"), "rail width must be ~208px");
+    assert!(
+        source.contains("if root.show_about"),
+        "About must be an overlay dialog"
+    );
+}
+
+#[test]
+fn the_brand_palette_is_the_redesigned_dark_neutral_one() {
+    // S2
+    let source = ui_file("brand.slint");
+    for token in [
+        "#121016", "#1a1722", "#242030", "#2e2a38", "#ff7b82", "#ffc857", "#7ee2a8",
+    ] {
+        assert!(source.contains(token), "missing {token}");
+    }
+    assert!(
+        !source.contains("background: #250d3a"),
+        "old purple background token is back"
+    );
+    assert!(
+        !source.contains("surface: #5e1d89"),
+        "old saturated surface token is back"
+    );
+    let main_src = ui_file("main.slint");
+    assert!(
+        main_src.contains("outline = BrandColors.border"),
+        "MaterialPalette outline must be neutral"
+    );
+}
+
+#[test]
+fn every_merge_run_state_renders_inside_a_section_card() {
+    // S3 (RED until Inspecting/Applying are carded)
+    let source = ui_file("merge.slint");
+    for state in ["Inspecting", "Applying", "Completed", "Failed"] {
+        assert!(
+            source.contains(&format!("run_state == \"{state}\" : SectionCard")),
+            "{state} state must render in a SectionCard"
+        );
+    }
+    assert!(
+        source.contains("component PathRow inherits"),
+        "PathRow component missing"
+    );
+    assert!(
+        source.contains("width: 180px"),
+        "PathRow label column must be fixed at 180px"
+    );
+    assert!(
+        source.matches("PathRow {").count() >= 10,
+        "expected 10 picker rows"
+    );
+    assert!(
+        source.contains("row.kind == \"entity\""),
+        "entity group strip missing"
+    );
+}
+
+#[test]
+fn the_controls_use_segmented_pickers_switches_and_status_tokens() {
+    // S4
+    for view in ["generate.slint", "deletion.slint"] {
+        let source = ui_file(view);
+        assert!(
+            source.contains("SegmentItem {"),
+            "{view} must use segmented country picker"
+        );
+        assert!(
+            !source.contains("height: 3px"),
+            "{view} must not draw the 3px indicator bar"
+        );
+    }
+    let generate_src = ui_file("generate.slint");
+    assert!(
+        generate_src.contains("checked <=> GenerateState.include_artifacts"),
+        "generate toggle not wired"
+    );
+    let merge = ui_file("merge.slint");
+    assert!(
+        merge.contains("checked <=> MergeState.include_artifacts"),
+        "merge toggle not wired"
+    );
+    for view in [
+        "generate.slint",
+        "merge.slint",
+        "catalog.slint",
+        "deletion.slint",
+        "result.slint",
+    ] {
+        assert!(
+            ui_file(view).contains("BrandColors.error"),
+            "{view} must use the error token"
+        );
+    }
+    let flat: String = ui_file("main.slint")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        !flat.contains("Navigation.current_view == \"Generate\" ? BrandColors.action"),
+        "subtitle must not change color per view"
+    );
+}
+
+#[test]
+fn the_readme_describes_the_views_without_templates() {
+    // S5
+    let readme =
+        std::fs::read_to_string(format!("{}/../README.md", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !readme.contains("Templates"),
+        "README must not list the removed Templates view"
+    );
+    assert!(
+        readme.contains("rail lateral"),
+        "README must mention the rail navigation"
+    );
 }

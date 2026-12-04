@@ -1,0 +1,90 @@
+import { BrandColors, BrandFonts, Motion } from "brand.slint";
+
+// Small branded switch. Two-way bind `checked` to the owning state, or use
+// `toggled` for imperative updates. Honors `enabled` the same way the old
+// TextButton toggle did (the input set must not change mid-review).
+export component Toggle inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled;
+
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.checked ? BrandColors.action : BrandColors.surface_high;
+    border-color: BrandColors.border;
+    border-width: root.checked ? 0px : 1px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    animate background, opacity {
+        duration: 160ms;
+        easing: ease-out;
+        enabled: Motion.enabled;
+    }
+
+    Rectangle {
+        x: root.checked ? parent.width - 24px : 4px;
+        y: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.checked ? BrandColors.action_text : BrandColors.text_muted;
+        animate x, background {
+            duration: 160ms;
+            easing: ease-out;
+            enabled: Motion.enabled;
+        }
+    }
+
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+// One segment of a small country selector: the active segment is filled
+// with the brand action color, the others stay neutral. Replaces the old
+// text buttons plus the decorative 3px full-width bar.
+export component SegmentItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked;
+
+    width: 72px;
+    height: 36px;
+    border-radius: 8px;
+    background: root.active ? BrandColors.action : BrandColors.surface_high;
+    animate background {
+        duration: 160ms;
+        easing: ease-out;
+        enabled: Motion.enabled;
+    }
+
+    Text {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        text: root.label;
+        color: root.active ? BrandColors.action_text : BrandColors.text_muted;
+        font-family: BrandFonts.body;
+        font-size: 13px;
+        font-weight: root.active ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+}
