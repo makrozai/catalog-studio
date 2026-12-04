@@ -1,0 +1,101 @@
+name: CI
+
+"on":
+  push:
+    branches:
+      - main
+      - feat/ni-sheet-staging-merge
+  pull_request:
+    branches:
+      - main
+      - feat/ni-sheet-staging-merge
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # System libraries the Slint/winit binary needs at link time
+      # (rust/Cargo.toml pins slint 1.19.1 with default features: the
+      # winit backend links xkbcommon and Wayland/XCB; libssl-dev is
+      # kept in the conservative standard set).
+      - name: Install Slint/winit link libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libssl-dev
+
+      # Roadmap Stage 8 line 188: documentation checks. Dependency-free
+      # Python 3 (stdlib only): walks docs/**/*.md and fails on relative
+      # markdown links whose target does not exist. http(s)/mailto/anchor
+      # links are ignored; fenced code blocks are stripped first so example
+      # links are not validated.
+      - name: Check documentation links
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+          import urllib.parse
+
+          LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^\"']*[\"'])?\s*\)")
+          FENCE_RE = re.compile(r"```.*?```", re.S)
+          SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+
+          def main(root):
+              checked = 0
+              broken = []
+              for dirpath, _dirnames, filenames in os.walk(root):
+                  for name in sorted(filenames):
+                      if not name.endswith(".md"):
+                          continue
+                      path = os.path.join(dirpath, name)
+                      with open(path, encoding="utf-8") as handle:
+                          text = FENCE_RE.sub("", handle.read())
+                      for match in LINK_RE.finditer(text):
+                          target = match.group(1)
+                          if target.startswith("#") or SCHEME_RE.match(target):
+                              continue
+                          frag = urllib.parse.unquote(target.split("#", 1)[0])
+                          if not frag:
+                              continue
+                          checked += 1
+                          resolved = os.path.normpath(os.path.join(dirpath, frag))
+                          if not os.path.exists(resolved):
+                              broken.append((path, target))
+              for path, target in broken:
+                  print(f"BROKEN {path}: {target}")
+              print(f"checked {checked} relative link(s) under {root}; {len(broken)} broken")
+              return 1 if broken else 0
+
+          sys.exit(main("docs"))
+          PY
+
+      - name: Install Rust toolchain (stable, rustfmt + clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      # Parity fixtures run inside the test suite; no GT jobs and no
+      # release/publish steps by design.
+      - name: rustfmt
+        run: cargo fmt --manifest-path rust/Cargo.toml --check
+
+      - name: clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+
+      - name: test
+        run: cargo test --manifest-path rust/Cargo.toml --workspace
