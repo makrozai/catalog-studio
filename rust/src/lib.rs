@@ -1456,6 +1456,16 @@ pub fn register_settings_callbacks(ui: &MainWindow) {
             match catalog_countries::config::save_to_disk(&config) {
                 Ok(path) => {
                     catalog_countries::config::install(config);
+                    // The saved values are live now: re-default the Generate
+                    // image picker for the country that view is showing (S3
+                    // "los flujos usan los valores vigentes" + S4 preselection
+                    // — without this the next run would still emit the old
+                    // location and External stays locked).
+                    let generate_country = ui
+                        .global::<GenerateState>()
+                        .get_selected_country()
+                        .to_string();
+                    push_image_defaults(&ui, &generate_country);
                     settings.set_status(format!("Guardado en {}", path.display()).into());
                     settings.set_status_error(false);
                 }
