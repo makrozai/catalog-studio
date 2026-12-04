@@ -42,12 +42,15 @@ jobs:
       # System libraries the Slint/winit binary needs at link time
       # (rust/Cargo.toml pins slint 1.19.1 with default features: the
       # winit backend links xkbcommon and Wayland/XCB; libssl-dev is
-      # kept in the conservative standard set).
+      # kept in the conservative standard set). fontconfig came from the
+      # first real CI run on 2026-12-04: yeslogic-fontconfig-sys failed
+      # with "Package 'fontconfig' not found" (pkg-config exit 1).
       - name: Install Slint/winit link libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config \
+            libfontconfig1-dev \
             libxkbcommon-dev \
             libwayland-dev \
             libxcb-render0-dev \
