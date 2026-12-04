@@ -237,3 +237,83 @@ fn the_main_window_hosts_the_result_view_and_the_tab() {
     assert!(source.contains("ResultFlow"));
     assert!(source.contains("\"Result\""));
 }
+
+#[test]
+fn the_main_window_hosts_the_merge_view() {
+    let source = ui_file("main.slint");
+    assert!(source.contains("if Navigation.current_view == \"Merge\" : MergeReviewFlow {}"));
+    assert!(source.contains("import { MergeReviewFlow }"));
+}
+
+#[test]
+fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
+    let source = ui_file("merge.slint");
+    for needle in [
+        "export global MergeState",
+        "export struct MergeRow",
+        "change_kind: string,",
+        "callback select-input(string);",
+        "callback start-inspection();",
+        "callback decide-global(string);",
+        "callback decide-entity(string, string);",
+        "callback decide-attribute(string, string, string);",
+        "callback set-filter(string);",
+        "callback apply();",
+        "callback cancel();",
+        "callback restart();",
+        "callback show-result();",
+        "in-out property <[MergeRow]> rows: [];",
+        "in-out property <int> pending_count: 0;",
+        "in-out property <int> approved_count: 0;",
+        "in-out property <int> rejected_count: 0;",
+        "in-out property <bool> can_apply: false;",
+        "in-out property <string> filter: \"all\";",
+        "in-out property <string> fecha: \"\";",
+        "in-out property <string> output_dir: \"\";",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn the_artifacts_toggle_is_inert_while_a_review_exists() {
+    // The toggle changes the input set, so it may only be flipped where no
+    // review exists; otherwise the preview's inputs could differ from the
+    // apply's and unreviewed price/inventory files would be written.
+    let source = ui_file("merge.slint");
+    assert!(source.contains("enabled: MergeState.run_state == \"InputsSelected\";"));
+}
+
+#[test]
+fn the_failed_screen_can_retry_the_apply_without_losing_decisions() {
+    // The state machine's (Failed, Apply) row must be reachable from the UI:
+    // after a write failure the review survives, and this button re-runs
+    // merge_manual with the same decisions instead of rebuilding them.
+    let source = ui_file("merge.slint");
+    assert!(source.contains("Reintentar aplicación"));
+}
+
+#[test]
+fn the_preview_is_invoked_from_exactly_one_callback() {
+    // The preview reads the inputs once per start-inspection; a second call
+    // site would mean two sources of the changeset.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(source.matches("merge_preview(").count(), 1);
+}
+
+#[test]
+fn the_merger_is_invoked_from_exactly_one_callback() {
+    // Exactly one write path: the apply handler.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(source.matches("merge_manual(").count(), 1);
+}
+
+#[test]
+fn the_emitter_is_invoked_from_exactly_one_callback() {
+    // The bundle reaches disk through emit_merge_bundle and nowhere else.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(source.matches("emit_merge_bundle(").count(), 1);
+}

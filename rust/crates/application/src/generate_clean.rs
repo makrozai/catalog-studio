@@ -143,6 +143,7 @@ impl GenerateCleanCatalog {
             inputs: vec![path.to_string_lossy().to_string()],
             outputs: vec![master_file.clone(), sales_file.clone()],
             artifacts: manifest_artifacts,
+            reports: Vec::new(),
             notes,
             created_at: iso_utc_now(),
         };

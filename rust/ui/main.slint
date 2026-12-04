@@ -3,6 +3,8 @@ import { HorizontalBox, Palette, ScrollView, VerticalBox } from "std-widgets.sli
 import { AboutPanel } from "about.slint";
 import { BrandColors, BrandFonts, Motion } from "brand.slint";
 import { GenerateFlow } from "generate.slint";
+import { MergeReviewFlow } from "merge.slint";
+export { MergeState, MergeRow } from "merge.slint";
 import { ResultFlow } from "result.slint";
 
 export { MaterialWindowAdapter } from "@material";
@@ -211,6 +213,7 @@ export component MainWindow inherits MaterialWindow {
             }
 
             if Navigation.current_view == "Generate" : GenerateFlow {}
+            if Navigation.current_view == "Merge" : MergeReviewFlow {}
             if Navigation.current_view == "Result" : ResultFlow {}
 
             FilledButton {

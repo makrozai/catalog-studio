@@ -22,19 +22,31 @@ slint::include_modules!();
 
 pub mod platform;
 
+use catalog_application::merge_state::transition as merge_transition;
 use catalog_application::{
-    Artifacts, CleanBundle, GenerateCleanCatalog, InspectWorkbook, InspectionEvent,
-    InspectionState, ProgressEvent, transition,
+    ArtifactInputs, Artifacts, CleanBundle, DECISION_REPORT_FILE, Decision, GenerateCleanCatalog,
+    InspectWorkbook, InspectionEvent, InspectionState, MergeBundle, MergeEvent, MergeInputs,
+    MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, merge_manual, merge_preview,
+    transition,
 };
-use catalog_infrastructure::CalamineReader;
+use catalog_infrastructure::{CalamineReader, XmlFileReader, emit_merge_bundle};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{
+    cell::RefCell,
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
-/// UI-side flow state: the state machine position plus the chosen workbook.
+/// UI-side flow state: the state machine position plus the chosen workbook
+/// for generation, and the stage, review, and filter for the merge tab.
 struct FlowState {
     inspection: InspectionState,
     workbook: Option<PathBuf>,
     run_counter: u32,
+    merge_stage: MergeStage,
+    merge_review: Option<MergeReview>,
+    merge_filter: ReviewFilter,
+    merge_counter: u32,
 }
 
 impl FlowState {
@@ -43,6 +55,10 @@ impl FlowState {
             inspection: InspectionState::CountrySelected,
             workbook: None,
             run_counter: 0,
+            merge_stage: MergeStage::InputsSelected,
+            merge_review: None,
+            merge_filter: ReviewFilter::All,
+            merge_counter: 0,
         }
     }
 }
@@ -91,6 +107,139 @@ fn push_result(ui: &MainWindow, bundle: &CleanBundle) {
             .into_iter()
             .map(|code| code.to_string()),
     ));
+}
+
+/// The ten file keys the merge view offers; `output-dir` is the folder key.
+const MERGE_FILE_KEYS: [&str; 10] = [
+    "clean-master",
+    "clean-sales",
+    "staging-master",
+    "staging-sales",
+    "clean-list",
+    "clean-sale",
+    "clean-inventory",
+    "staging-list",
+    "staging-sale",
+    "staging-inventory",
+];
+
+/// Stores one picked path in the matching `MergeState` property.
+fn set_merge_input(merge: &MergeState, key: &str, value: &str) -> bool {
+    match key {
+        "clean-master" => merge.set_clean_master(value.into()),
+        "clean-sales" => merge.set_clean_sales(value.into()),
+        "staging-master" => merge.set_staging_master(value.into()),
+        "staging-sales" => merge.set_staging_sales(value.into()),
+        "clean-list" => merge.set_clean_list(value.into()),
+        "clean-sale" => merge.set_clean_sale(value.into()),
+        "clean-inventory" => merge.set_clean_inventory(value.into()),
+        "staging-list" => merge.set_staging_list(value.into()),
+        "staging-sale" => merge.set_staging_sale(value.into()),
+        "staging-inventory" => merge.set_staging_inventory(value.into()),
+        "output-dir" => merge.set_output_dir(value.into()),
+        _ => return false,
+    }
+    true
+}
+
+/// Builds the explicit inputs from the view's properties: the four catalog
+/// paths always, the six artifact paths only behind the toggle. No
+/// discovery, no date inference — every path is the caller's.
+fn merge_inputs_from(merge: &MergeState) -> MergeInputs {
+    let mut inputs = MergeInputs {
+        generated_master: PathBuf::from(merge.get_clean_master().to_string()),
+        generated_sales: PathBuf::from(merge.get_clean_sales().to_string()),
+        baseline_master: PathBuf::from(merge.get_staging_master().to_string()),
+        baseline_sales: PathBuf::from(merge.get_staging_sales().to_string()),
+        artifacts: None,
+    };
+    if merge.get_include_artifacts() {
+        inputs.artifacts = Some(ArtifactInputs {
+            clean_list: PathBuf::from(merge.get_clean_list().to_string()),
+            clean_sale: PathBuf::from(merge.get_clean_sale().to_string()),
+            clean_inventory: PathBuf::from(merge.get_clean_inventory().to_string()),
+            baseline_list: PathBuf::from(merge.get_staging_list().to_string()),
+            baseline_sale: PathBuf::from(merge.get_staging_sale().to_string()),
+            baseline_inventory: PathBuf::from(merge.get_staging_inventory().to_string()),
+        });
+    }
+    inputs
+}
+
+/// Maps the review's rows onto the Slint model.
+fn merge_rows_model(rows: Vec<ReviewRow>) -> ModelRc<MergeRow> {
+    let model = VecModel::default();
+    for row in rows {
+        model.push(MergeRow {
+            kind: row.kind.into(),
+            entity: row.entity.into(),
+            entity_key: row.entity_key.into(),
+            attribute: row.attribute.into(),
+            source: row.source.into(),
+            change_kind: row.change_kind.into(),
+            old: row.old.into(),
+            proposed: row.proposed.into(),
+            decision: row.decision.into(),
+            is_override: row.is_override,
+        });
+    }
+    ModelRc::new(model)
+}
+
+/// Pushes the review's counters, rows, and apply guard onto the view.
+fn refresh_merge_view(ui: &MainWindow, flow: &FlowState) {
+    let Some(review) = flow.merge_review.as_ref() else {
+        return;
+    };
+    let merge = ui.global::<MergeState>();
+    let counts = review.counts();
+    merge.set_pending_count(counts.pending as i32);
+    merge.set_approved_count(counts.approved as i32);
+    merge.set_rejected_count(counts.rejected as i32);
+    merge.set_can_apply(review.is_complete());
+    merge.set_rows(merge_rows_model(review.rows(flow.merge_filter)));
+}
+
+/// Drops the review and clears everything the preview had pushed.
+fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
+    flow.merge_review = None;
+    flow.merge_filter = ReviewFilter::All;
+    let merge = ui.global::<MergeState>();
+    merge.set_rows(merge_rows_model(Vec::new()));
+    merge.set_pending_count(0);
+    merge.set_approved_count(0);
+    merge.set_rejected_count(0);
+    merge.set_can_apply(false);
+    merge.set_filter("all".into());
+    merge.set_error_code("".into());
+}
+
+/// Copies a finished merge bundle into the result screen. Every value comes
+/// from the bundle; nothing is derived or invented here.
+fn push_merge_result(ui: &MainWindow, bundle: &MergeBundle, run_dir: &Path) {
+    let state = ui.global::<ResultState>();
+    state.set_run_id(bundle.manifest.run_id.clone().into());
+    state.set_country(bundle.manifest.country.code().into());
+    state.set_flow(bundle.manifest.flow.clone().into());
+    state.set_created_at(bundle.manifest.created_at.clone().into());
+    state.set_catalog_files(string_list(
+        bundle.files.iter().map(|(name, _)| name.clone()),
+    ));
+    let mut artifacts: Vec<String> = bundle
+        .artifacts
+        .iter()
+        .map(|(name, _)| name.clone())
+        .collect();
+    artifacts.push(DECISION_REPORT_FILE.to_string());
+    artifacts.push("manifest.json".to_string());
+    state.set_artifact_files(string_list(artifacts.into_iter()));
+    state.set_notes(string_list(
+        [format!("Salida: {}", run_dir.display())].into_iter(),
+    ));
+    state.set_error_count(0);
+    state.set_warning_count(0);
+    state.set_info_count(0);
+    state.set_finding_codes(string_list(Vec::<String>::new().into_iter()));
 }
 
 fn register_generate_callbacks(
@@ -268,16 +417,306 @@ fn register_generate_callbacks(
     }
 }
 
+fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
+    // Pick one explicit input path; inert while inspecting or applying.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_select_input(move |key| {
+            let is_folder = key.as_str() == "output-dir";
+            if !is_folder && !MERGE_FILE_KEYS.contains(&key.as_str()) {
+                return;
+            }
+            let current = flow.borrow().merge_stage;
+            let next = match merge_transition(current, MergeEvent::SelectInputs) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            let picked = if is_folder {
+                rfd::FileDialog::new().pick_folder()
+            } else {
+                rfd::FileDialog::new()
+                    .add_filter("XML", &["xml"])
+                    .pick_file()
+            };
+            // Cancelling the dialog must not advance the state.
+            let Some(path) = picked else {
+                return;
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let merge = ui.global::<MergeState>();
+            if !set_merge_input(&merge, key.as_str(), &path.to_string_lossy()) {
+                return;
+            }
+            merge.set_error_code("".into());
+            merge.set_run_state("InputsSelected".into());
+            let mut flow = flow.borrow_mut();
+            flow.merge_stage = next;
+            if current == MergeStage::PreviewReady {
+                clear_merge_review(&ui, &mut flow);
+            }
+        });
+    }
+
+    // Preview: read the inputs and collect the changeset.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_start_inspection(move || {
+            let current = flow.borrow().merge_stage;
+            let next = match merge_transition(current, MergeEvent::StartInspection) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let merge = ui.global::<MergeState>();
+            let inputs = merge_inputs_from(&merge);
+            flow.borrow_mut().merge_stage = next;
+            merge.set_run_state("Inspecting".into());
+            merge.set_error_code("".into());
+
+            match merge_preview(&XmlFileReader, &inputs) {
+                Ok(changes) => {
+                    let stage =
+                        merge_transition(next, MergeEvent::InspectionFinished).expect("legal");
+                    let mut flow = flow.borrow_mut();
+                    flow.merge_stage = stage;
+                    flow.merge_review = Some(MergeReview::new(changes));
+                    refresh_merge_view(&ui, &flow);
+                    merge.set_run_state("PreviewReady".into());
+                }
+                Err(error) => {
+                    let stage =
+                        merge_transition(next, MergeEvent::InspectionFailed).expect("legal");
+                    let mut flow = flow.borrow_mut();
+                    flow.merge_stage = stage;
+                    clear_merge_review(&ui, &mut flow);
+                    merge.set_run_state("Failed".into());
+                    merge.set_error_code(error.code().into());
+                }
+            }
+        });
+    }
+
+    // Global decisions act as the default for everything unresolved.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_decide_global(move |action| {
+            let Some(decision) = Decision::parse(action.as_str()) else {
+                return;
+            };
+            let mut flow = flow.borrow_mut();
+            if flow.merge_stage != MergeStage::PreviewReady {
+                return;
+            }
+            let Some(review) = flow.merge_review.as_mut() else {
+                return;
+            };
+            review.set_global(decision);
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            refresh_merge_view(&ui, &flow);
+        });
+    }
+
+    // Entity decisions apply to the entity's unresolved children.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>()
+            .on_decide_entity(move |entity_key, action| {
+                let Some(decision) = Decision::parse(action.as_str()) else {
+                    return;
+                };
+                let mut flow = flow.borrow_mut();
+                if flow.merge_stage != MergeStage::PreviewReady {
+                    return;
+                }
+                let Some(review) = flow.merge_review.as_mut() else {
+                    return;
+                };
+                review.set_entity(entity_key.as_str(), decision);
+                let Some(ui) = weak.upgrade() else {
+                    return;
+                };
+                refresh_merge_view(&ui, &flow);
+            });
+    }
+
+    // Attribute overrides beat the entity decision.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>()
+            .on_decide_attribute(move |entity_key, attribute, action| {
+                let Some(decision) = Decision::parse(action.as_str()) else {
+                    return;
+                };
+                let mut flow = flow.borrow_mut();
+                if flow.merge_stage != MergeStage::PreviewReady {
+                    return;
+                }
+                let Some(review) = flow.merge_review.as_mut() else {
+                    return;
+                };
+                review.set_attribute(entity_key.as_str(), attribute.as_str(), decision);
+                let Some(ui) = weak.upgrade() else {
+                    return;
+                };
+                refresh_merge_view(&ui, &flow);
+            });
+    }
+
+    // The filter narrows the rows; the review keeps every decision.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_set_filter(move |value| {
+            flow.borrow_mut().merge_filter = ReviewFilter::parse(value.as_str());
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            ui.global::<MergeState>().set_filter(value);
+            refresh_merge_view(&ui, &flow.borrow());
+        });
+    }
+
+    // Apply: complete decisions, both output fields, then one atomic write.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_apply(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let merge = ui.global::<MergeState>();
+            let next = match merge_transition(flow.borrow().merge_stage, MergeEvent::Apply) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            // Both output fields are required before anything is read.
+            let fecha = merge.get_fecha().to_string();
+            let fecha = fecha.trim();
+            let output_dir = merge.get_output_dir().to_string();
+            let output_dir = output_dir.trim();
+            if fecha.is_empty() || output_dir.is_empty() {
+                merge.set_error_code("MISSING_INPUT".into());
+                return;
+            }
+            // Unresolved decisions never reach the emitter (exit-gate line 5).
+            if !flow
+                .borrow()
+                .merge_review
+                .as_ref()
+                .is_some_and(|review| review.is_complete())
+            {
+                return;
+            }
+            let run_id = {
+                let mut flow = flow.borrow_mut();
+                flow.merge_stage = next;
+                flow.merge_counter += 1;
+                format!("merge-{fecha}-{}", flow.merge_counter)
+            };
+            merge.set_run_state("Applying".into());
+            merge.set_error_code("".into());
+
+            let outcome = {
+                let flow = flow.borrow();
+                let review = flow.merge_review.as_ref().expect("checked above");
+                let inputs = merge_inputs_from(&merge);
+                merge_manual(&XmlFileReader, &inputs, fecha, &run_id, review).and_then(|bundle| {
+                    let run_dir = emit_merge_bundle(&bundle, Path::new(output_dir), &run_id)?;
+                    Ok((bundle, run_dir))
+                })
+            };
+            match outcome {
+                Ok((bundle, run_dir)) => {
+                    flow.borrow_mut().merge_stage =
+                        merge_transition(MergeStage::Applying, MergeEvent::ApplySucceeded)
+                            .expect("legal");
+                    merge.set_run_state("Completed".into());
+                    push_merge_result(&ui, &bundle, &run_dir);
+                }
+                Err(error) => {
+                    flow.borrow_mut().merge_stage =
+                        merge_transition(MergeStage::Applying, MergeEvent::ApplyFailed)
+                            .expect("legal");
+                    merge.set_run_state("Failed".into());
+                    merge.set_error_code(error.code().into());
+                }
+            }
+        });
+    }
+
+    // Cancel leaves the preview without applying anything.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_cancel(move || {
+            let next = match merge_transition(flow.borrow().merge_stage, MergeEvent::Cancel) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let mut flow = flow.borrow_mut();
+            flow.merge_stage = next;
+            clear_merge_review(&ui, &mut flow);
+            ui.global::<MergeState>()
+                .set_run_state("InputsSelected".into());
+        });
+    }
+
+    // Restart: back to inputs with the same paths, review dropped.
+    {
+        let flow = Rc::clone(flow);
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_restart(move || {
+            let next = match merge_transition(flow.borrow().merge_stage, MergeEvent::SelectInputs) {
+                Ok(next) => next,
+                Err(_) => return,
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let mut flow = flow.borrow_mut();
+            flow.merge_stage = next;
+            clear_merge_review(&ui, &mut flow);
+            ui.global::<MergeState>()
+                .set_run_state("InputsSelected".into());
+        });
+    }
+
+    // The completed screen's "Ver resultado" (Slint cannot import the
+    // Navigation global without a circular import, so Rust switches it).
+    {
+        let weak = ui.as_weak();
+        ui.global::<MergeState>().on_show_result(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            ui.global::<Navigation>().set_current_view("Result".into());
+        });
+    }
+}
+
 /// Builds the desktop shell with its globals wired up.
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
         .set_enabled(platform::animations_enabled());
-    register_generate_callbacks(
-        &ui,
-        &Rc::new(RefCell::new(FlowState::new())),
-        &Rc::new(RefCell::new(None)),
-    );
+    let flow = Rc::new(RefCell::new(FlowState::new()));
+    let result = Rc::new(RefCell::new(None));
+    register_generate_callbacks(&ui, &flow, &result);
+    register_merge_callbacks(&ui, &flow);
     Ok(ui)
 }
 

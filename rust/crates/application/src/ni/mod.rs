@@ -1,7 +1,9 @@
+pub mod artifact_merge;
 pub mod attributes;
 pub mod datasheet;
 pub mod inventory;
 pub mod master;
+pub mod merge;
 pub mod options;
 pub mod pricebook;
 pub mod pricing;
@@ -14,6 +16,7 @@ pub use inventory::{
     INVENTORY_LIST_ID, INVENTORY_NAMESPACE, InventoryRecord, build_inventory, inventory_records,
 };
 pub use master::{GenerateError, build_master};
+pub use merge::merge_master;
 pub use options::{
     OptionEntry, OptionValue, ProductOption, SharedOptionGroup, effective_option_price,
     format_price, phone_options_for_plan, plan_options_for_phone, product_options_for,

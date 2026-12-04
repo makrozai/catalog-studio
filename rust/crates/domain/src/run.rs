@@ -13,6 +13,10 @@ pub struct ArtifactManifest {
     /// run produced only the two catalog files.
     #[serde(default)]
     pub artifacts: Vec<String>,
+    /// Auxiliary files written next to the run (for example the merge
+    /// decision report). Never Business Manager imports: those are `outputs`.
+    #[serde(default)]
+    pub reports: Vec<String>,
     /// Free-form run notes, e.g. the approved stock policy.
     #[serde(default)]
     pub notes: Vec<String>,
@@ -32,6 +36,7 @@ mod tests {
             inputs: vec!["source.xlsx".into()],
             outputs: vec![],
             artifacts: vec![],
+            reports: vec![],
             notes: vec![],
             created_at: "2026-12-02T00:00:00Z".into(),
         };
