@@ -48,18 +48,28 @@ jobs:
           Compress-Archive -Path staging/* `
             -DestinationPath "dist/Catalog-Studio-$env:VERSION-windows-x64.zip" -Force
 
-      # NSIS ships with the windows runners; fall back to chocolatey if the
-      # image ever drops it. The script resolves paths relative to its own
-      # directory, so stage the payload next to it.
+      # NSIS is not on the current windows runner images; install it with
+      # the preinstalled chocolatey and locate the binary explicitly (a
+      # fresh install never lands on the session's PATH). The script
+      # resolves paths relative to its own directory, so stage the payload
+      # next to it.
       - name: Build NSIS installer
         shell: pwsh
         run: |
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
-            choco install nsis -y --no-progress
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) {
+            choco install nsis -y --no-progress | Out-Null
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
+              "$env:ProgramFiles\NSIS\makensis.exe"
+            )
+            $makensis = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
+          if (-not $makensis) { throw "makensis unavailable after install" }
           Copy-Item staging/* packaging/windows/
           Push-Location packaging/windows
-          makensis "/DVERSION=$env:VERSION" installer.nsi
+          & $makensis "/DVERSION=$env:VERSION" installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
           Pop-Location
           Move-Item packaging/windows/Catalog-Studio-Setup-*.exe dist/
 
