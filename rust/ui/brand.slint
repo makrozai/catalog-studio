@@ -12,11 +12,20 @@ export global Motion {
     in-out property <bool> enabled: true;
 }
 
+// Base: near-black neutrals (the background used to be purple #250d3a).
+// Brand: the logo purple (#b342e8) and its tints are reserved for details —
+// primary actions, focus/active indicators and accents.
 export global BrandColors {
-    out property <color> background: #250d3a;
+    out property <color> background: #121016;
+    out property <color> surface: #1a1722;
+    out property <color> surface_high: #242030;
+    out property <color> border: #2e2a38;
     out property <color> text: #fffaca;
+    out property <color> text_muted: #b5aec6;
     out property <color> action: #eb99ff;
-    out property <color> action_text: #250d3a;
+    out property <color> action_text: #121016;
     out property <color> accent: #b342e8;
-    out property <color> surface: #5e1d89;
+    out property <color> error: #ff7b82;
+    out property <color> warning: #ffc857;
+    out property <color> success: #7ee2a8;
 }

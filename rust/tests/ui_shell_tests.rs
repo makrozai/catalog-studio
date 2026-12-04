@@ -112,8 +112,13 @@ fn ui_file(name: &str) -> String {
 
 #[test]
 fn the_brand_tokens_match_the_approved_palette() {
+    // Redesigned on request (odd/tasks/ui-redesign.md, S2): near-black base
+    // with the brand purples reserved for details, plus status tokens.
     let source = ui_file("brand.slint");
-    for token in ["#fffaca", "#eb99ff", "#b342e8", "#5e1d89", "#250d3a"] {
+    for token in [
+        "#fffaca", "#eb99ff", "#b342e8", "#121016", "#1a1722", "#242030", "#2e2a38", "#ff7b82",
+        "#ffc857", "#7ee2a8",
+    ] {
         assert!(source.contains(token), "missing {token}");
     }
     for family in ["Outfit", "Work Sans", "JetBrains Mono"] {
