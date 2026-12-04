@@ -41,7 +41,7 @@ S5 — Verificación y entrega.
 - T3 — S3 — done — commit `7dac25d` (overlay effective_rules + tri-state + persistencia + rename9 call sites + serde)
 - T4 — S3 — done — commit `4b89cdf` (vista Configuraciones:6º item del rail, form21 campos, save→install, tests de contrato)
 - T5 — S4 — done — commit `242456e` (selector Internal/External por corrida, default por país, External deshabilitado sin url)
-- T6 — S5 — en curso — verificador:1 blocker corregido (`c204cd1`) + advisories (`305c194`, `25826f5`); falta assess RDD + review
+- T6 — S5 — done — verificador (1 blocker corregido `c204cd1` + advisories `305c194`/`25826f5`) + review nativo aprobado y acknowledgeado (`5867967`, autoridad quemada)
 
 ## Log
 
