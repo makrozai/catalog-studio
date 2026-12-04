@@ -1446,7 +1446,20 @@ pub fn register_settings_callbacks(ui: &MainWindow) {
                 image_check_url: optional(settings.get_image_check_url()),
             };
 
-            let mut config = catalog_countries::config::load_from_disk().unwrap_or_default();
+            let mut config = match catalog_countries::config::load_from_disk() {
+                Ok(config) => config.unwrap_or_default(),
+                Err(error) => {
+                    // Never rebuild the document from a failed read: that
+                    // would silently drop the other country's stored
+                    // overrides while reporting success
+                    // (R4-silent-config-wipe, corroborated by the refuter).
+                    settings.set_status(
+                        format!("Error: no se pudo leer country-config.json — {error}").into(),
+                    );
+                    settings.set_status_error(true);
+                    return;
+                }
+            };
             if country == "HN" {
                 config.hn = overrides;
             } else {
@@ -1501,14 +1514,21 @@ fn push_image_defaults(ui: &MainWindow, country: &str) {
 }
 
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
-    // Runtime country configuration: apply a saved overlay (Settings view)
-    // before any view can read effective rules. Absent file = defaults.
-    if let Some(config) = catalog_countries::config::load_from_disk() {
-        catalog_countries::config::install(config);
-    }
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
         .set_enabled(platform::animations_enabled());
+    // Runtime country configuration: install a saved overlay before the
+    // Settings form reads effective rules. A file that exists but cannot
+    // be parsed is surfaced in the form after registration — never silently
+    // ignored (that silence is what let a later save wipe stored overrides).
+    let config_error = match catalog_countries::config::load_from_disk() {
+        Ok(Some(config)) => {
+            catalog_countries::config::install(config);
+            String::new()
+        }
+        Ok(None) => String::new(),
+        Err(error) => error,
+    };
     let flow = Rc::new(RefCell::new(FlowState::new()));
     let result = Rc::new(RefCell::new(None));
     register_generate_callbacks(&ui, &flow, &result);
@@ -1517,6 +1537,13 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     register_catalog_callbacks(&ui, &flow);
     register_result_callbacks(&ui, &flow);
     register_settings_callbacks(&ui);
+    // Registration clears the status; re-apply a rejected config signal last
+    // so the form shows it on first paint.
+    if !config_error.is_empty() {
+        let settings = ui.global::<SettingsState>();
+        settings.set_status(format!("Error: country-config.json ilegible — {config_error}").into());
+        settings.set_status_error(true);
+    }
     push_image_defaults(&ui, "NI");
     Ok(ui)
 }

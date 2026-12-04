@@ -253,12 +253,22 @@ fn config_base_dir() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
 }
 
-/// The first existing readable config file, if any.
-pub fn load_from_disk() -> Option<CountryConfig> {
-    config_file_candidates()
-        .into_iter()
-        .find(|path| path.is_file())
-        .and_then(|path| load_from_path(&path).ok())
+/// The first existing config file on disk.
+///
+/// `Ok(None)` means no file exists; `Err` means a file exists but cannot be
+/// read or parsed. Callers must not treat `Err` as "no configuration" —
+/// silently falling back to defaults is what let a later save wipe the
+/// other country's stored overrides (`R4-silent-config-wipe`).
+pub fn load_from_disk() -> Result<Option<CountryConfig>, String> {
+    load_from_candidates(&config_file_candidates())
+}
+
+/// Candidate-aware primitive so tests can inject the search list.
+fn load_from_candidates(paths: &[PathBuf]) -> Result<Option<CountryConfig>, String> {
+    let Some(path) = paths.iter().find(|path| path.is_file()) else {
+        return Ok(None);
+    };
+    load_from_path(path).map(Some)
 }
 
 /// Parse a config document from an explicit path (testable primitive).
@@ -267,27 +277,41 @@ pub fn load_from_path(path: &Path) -> Result<CountryConfig, String> {
     serde_json::from_str(&raw).map_err(|error| error.to_string())
 }
 
-/// Write the config to the first writable candidate and return where it
-/// landed (exe-dir for portable use; AppData when the install dir is
-/// read-only). Primitive with an explicit path for tests: [`save_to_path`].
+/// Persist the config where the next load will read it: an existing file
+/// is updated in place (a second location would shadow it on the next
+/// launch), otherwise the first writable candidate wins (exe-dir for
+/// portable use; AppData when the install dir is read-only).
 pub fn save_to_disk(config: &CountryConfig) -> Result<PathBuf, String> {
+    let candidates = config_file_candidates();
+    if let Some(existing) = candidates.iter().find(|path| path.is_file()) {
+        save_to_path(config, existing)?;
+        return Ok(existing.clone());
+    }
     let mut last_error = String::from("no config location available");
-    for path in config_file_candidates() {
-        match save_to_path(config, &path) {
-            Ok(()) => return Ok(path),
+    for path in &candidates {
+        match save_to_path(config, path) {
+            Ok(()) => return Ok(path.clone()),
             Err(error) => last_error = error,
         }
     }
     Err(last_error)
 }
 
-/// Serialize and write a config document to an explicit path.
+/// Serialize and write a config document to an explicit path. The write
+/// goes to a sibling temp file first and is renamed over the target, so an
+/// interrupted save can never leave a truncated config behind (a truncated
+/// file would parse-fail on the next launch and block every later save).
 pub fn save_to_path(config: &CountryConfig, path: &Path) -> Result<(), String> {
     let json = serde_json::to_string_pretty(config).map_err(|error| error.to_string())?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
-    std::fs::write(path, format!("{json}\n")).map_err(|error| error.to_string())
+    let temp = path.with_extension("json.tmp");
+    std::fs::write(&temp, format!("{json}\n")).map_err(|error| error.to_string())?;
+    std::fs::rename(&temp, path).map_err(|error| {
+        let _ = std::fs::remove_file(&temp);
+        error.to_string()
+    })
 }
 
 /// Per-run image location override pushed by the Generate view (S4): the

@@ -1,5 +1,6 @@
 //! Independent verifier probes for odd/tasks/desktop-ui-config.md (S2/S3/S4).
-//! Written by the verifier - scratch only, never committed to the repo.
+//! Adopted from the independent verifier's scratch probes during the
+//! desktop-ui-config review; kept as durable contract coverage.
 use std::path::PathBuf;
 use std::sync::Mutex;
 

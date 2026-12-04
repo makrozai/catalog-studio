@@ -27,7 +27,7 @@ de los flujos **NI** y **HN** — inspección, generación limpia, merge con sta
 | **Eliminación de sales** (NI/HN) | `*-sales-ELIMINAR.xml` comparando un export viejo contra el sales vigente, con guard de dependencias y orden XSD |
 | **Vistas de la app** | Generate (con input opcional de cache de imágenes, selector Internal/External de imágenes y países NI/HN), Merge review, Result con **Exportar/Abrir carpeta**, Catalog (búsqueda/detalle/XML cruido), Deletion (preview) y **Configuraciones** (valores por país administrados desde `country-config.json`), con navegación en rail lateral fijo |
 
-Todas las salidas se verifican por **paridad canónica** contra los baselines aprobados: 292 tests que incluyen los flujos end-to-end (generar → escribir a disco → comparar con lo aprobado) y la suite NI que nunca se mueve.
+Todas las salidas se verifican por **paridad canónica** contra los baselines aprobados: 315 tests que incluyen los flujos end-to-end (generar → escribir a disco → comparar con lo aprobado) y la suite NI que nunca se mueve.
 
 ## Requisitos
 
