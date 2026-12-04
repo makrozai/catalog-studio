@@ -317,3 +317,18 @@ fn the_emitter_is_invoked_from_exactly_one_callback() {
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
     assert_eq!(source.matches("emit_merge_bundle(").count(), 1);
 }
+
+#[test]
+fn the_image_cache_input_is_optional_and_wired() {
+    // Stage 5 deferred item: an optional local cache path in the generate
+    // view, wired to the loader; empty keeps the offline default.
+    let view = ui_file("generate.slint");
+    for item in ["selected_image_cache", "select-image-cache"] {
+        assert!(view.contains(item), "missing {item}");
+    }
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for item in ["on_select_image_cache", "read_image_cache"] {
+        assert!(source.contains(item), "missing {item}");
+    }
+}

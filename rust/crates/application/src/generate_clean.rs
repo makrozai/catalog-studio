@@ -1,6 +1,7 @@
-use crate::ni::{
-    GenerateError, build_inventory, build_list_pricebook, build_master, build_sale_pricebook,
-    build_sales, inventory_records, price_pair, priced_products, rows_normalized,
+use crate::engine::{
+    GenerateError, ImageExistence, build_inventory, build_list_pricebook, build_master,
+    build_sale_pricebook, build_sales, inventory_records, price_pair, priced_products,
+    rows_normalized,
 };
 use crate::ports::WorkbookReader;
 use catalog_countries::{CountrySpec, bundle_names, rules_for};
@@ -42,15 +43,19 @@ impl GenerateCleanCatalog {
         path: &Path,
         run_id: &str,
     ) -> Result<CleanBundle, GenerateError> {
-        Self::run_with(reader, spec, path, run_id, Artifacts::Disabled)
+        Self::run_with(reader, spec, path, run_id, Artifacts::Disabled, None)
     }
 
+    /// `existence` supplies image-verification data (the reference's cache):
+    /// `None` is the offline default, where image groups keep the NI
+    /// convention and the network check is reported unavailable.
     pub fn run_with(
         reader: &dyn WorkbookReader,
         spec: &CountrySpec,
         path: &Path,
         run_id: &str,
         artifacts: Artifacts,
+        existence: Option<&ImageExistence>,
     ) -> Result<CleanBundle, GenerateError> {
         if !spec.source_available {
             return Err(GenerateError::new(
@@ -65,7 +70,7 @@ impl GenerateCleanCatalog {
             .read(path)
             .map_err(|err| GenerateError::new("READ_FAILED", err.to_string()))?;
 
-        let (master, master_findings) = build_master(&workbook, spec, None)?;
+        let (master, master_findings) = build_master(&workbook, spec, existence)?;
         let (sales, sales_findings) = build_sales(&workbook, spec)?;
 
         let mut findings = master_findings;
@@ -74,9 +79,10 @@ impl GenerateCleanCatalog {
         // Roadmap 5E: when the country's rules configure image verification
         // (`image_check_url`, HN only) the clean path still performs no
         // network I/O, so the check is explicitly marked unavailable instead
-        // of attempted — the master falls back to the NI convention paths and
-        // emits no per-color group.
-        if rules_for(spec.country).image_check_url.is_some() {
+        // of attempted - unless verification data was supplied, where the
+        // groups already carry the verified paths. The master falls back to
+        // the NI convention paths and emits no per-color group.
+        if rules_for(spec.country).image_check_url.is_some() && existence.is_none() {
             findings
                 .findings
                 .push(image_verification_unavailable_finding(spec));
@@ -90,9 +96,9 @@ impl GenerateCleanCatalog {
             // Resolve the data tabs by name: HN's sheet carries three working
             // tabs first, so `sheets[0]` would read an empty sheet.
             let equipment =
-                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
+                crate::engine::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
             let planes =
-                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[1])?;
+                crate::engine::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[1])?;
             let mut product_rows = rows_normalized(equipment);
             product_rows.extend(rows_normalized(planes));
 
@@ -120,14 +126,19 @@ impl GenerateCleanCatalog {
                 manifest_artifacts.push(name.to_string());
                 bundle_artifacts.push((name.to_string(), body));
             }
-            notes.push("inventory-allocation=absent-when-sheet-empty".to_string());
+            // NI derives allocations from the sheet and keeps none when the
+            // column is empty; HN always seeds its fixed 1000, so the
+            // sheet-driven note and finding are NI-only.
+            if rules.inventory_allocation.is_none() {
+                notes.push("inventory-allocation=absent-when-sheet-empty".to_string());
+            }
 
             // 5C: HN's PhonePricingMatrix is built from the Sheet while
             // Vlocity has no HN SKUs (`hn_core_phone_pricing.py:1-9`), so it
             // ships with the per-object provisional marker and this manifest
             // note; NI never names the file and stays at three artifacts.
             if let Some(name) = &names.phone_pricing {
-                let body = crate::ni::build_phone_pricing(&workbook, rules)?;
+                let body = crate::engine::build_phone_pricing(&workbook, rules)?;
                 manifest_artifacts.push(name.clone());
                 bundle_artifacts.push((name.clone(), body));
                 notes.push(
@@ -149,18 +160,20 @@ impl GenerateCleanCatalog {
                 "fill LIST_PRICE/OFFER_PRICE for those products",
             ));
 
-            let without_allocation = records
-                .iter()
-                .filter(|record| record.allocation.is_none())
-                .count();
-            findings.findings.push(coverage_finding(
-                spec,
-                "INVENTORY_ALLOCATION_ABSENT",
-                Severity::Info,
-                without_allocation,
-                "products keep no invented allocation because ATTR_LIMITE_INVENTARIO is empty",
-                "fill ATTR_LIMITE_INVENTARIO in the workbook to publish stock",
-            ));
+            if rules.inventory_allocation.is_none() {
+                let without_allocation = records
+                    .iter()
+                    .filter(|record| record.allocation.is_none())
+                    .count();
+                findings.findings.push(coverage_finding(
+                    spec,
+                    "INVENTORY_ALLOCATION_ABSENT",
+                    Severity::Info,
+                    without_allocation,
+                    "products keep no invented allocation because ATTR_LIMITE_INVENTARIO is empty",
+                    "fill ATTR_LIMITE_INVENTARIO in the workbook to publish stock",
+                ));
+            }
         }
 
         let master_file = names.master.clone();

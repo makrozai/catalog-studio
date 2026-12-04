@@ -4,7 +4,7 @@
 //! verification as unavailable (roadmap 5E) without touching NI.
 
 use catalog_application::{
-    GenerateCleanCatalog, WorkbookReader, ni::ImageExistence, ni::build_master,
+    GenerateCleanCatalog, WorkbookReader, engine::ImageExistence, engine::build_master,
 };
 use catalog_domain::{Country, Severity, XmlDocument};
 use catalog_infrastructure::{CalamineReader, canonicalize, compare, to_xml_string};

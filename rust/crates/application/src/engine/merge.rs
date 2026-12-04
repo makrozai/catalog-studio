@@ -406,6 +406,11 @@ pub fn merge_sales_decided(
         })
         .collect();
 
+    // Keys already asked of the journal. A rejected key never enters
+    // `asignaciones`, and sales step 5 re-reaches brand assignments, so this
+    // set is what keeps one decision per identical key (`agregar`).
+    let mut preguntadas: BTreeSet<(String, String)> = BTreeSet::new();
+
     // 3) Fallback: master products with no assignment inherit the baseline's
     //    (`:270-281`). `asignados` is a snapshot taken before the loop, so a
     //    product may inherit several categories; only the first assignment
@@ -427,6 +432,7 @@ pub fn merge_sales_decided(
             if agregar(
                 &mut out,
                 &mut asignaciones,
+                &mut preguntadas,
                 &categorias,
                 cid,
                 pid,
@@ -462,6 +468,7 @@ pub fn merge_sales_decided(
             && agregar(
                 &mut out,
                 &mut asignaciones,
+                &mut preguntadas,
                 &categorias,
                 cid,
                 pid,
@@ -510,6 +517,7 @@ pub fn merge_sales_decided(
         agregar(
             &mut out,
             &mut asignaciones,
+            &mut preguntadas,
             &categorias,
             marca,
             pid,
@@ -549,18 +557,28 @@ pub fn merge_sales_decided(
 /// exists in the union (`agregar`, `NI/ni_staging_merge.py:263-268`). The
 /// pair is a change: a rejected one is not appended, not recorded in
 /// `asignaciones`, and therefore never reported.
+/// One category assignment through the journal. The two key sets stay
+/// separate parameters because they answer different questions: applied
+/// (approved and written) vs asked (seen by the decider at least once).
+#[allow(clippy::too_many_arguments)]
 fn agregar(
     out: &mut XmlNode,
     asignaciones: &mut BTreeSet<(String, String)>,
+    preguntadas: &mut BTreeSet<(String, String)>,
     categorias: &BTreeSet<String>,
     categoria: &str,
     producto: &str,
     primaria: bool,
     journal: &mut DecisionJournal<'_>,
 ) -> bool {
-    if asignaciones.contains(&(categoria.to_string(), producto.to_string()))
-        || !categorias.contains(categoria)
-    {
+    let clave = (categoria.to_string(), producto.to_string());
+    if asignaciones.contains(&clave) || !categorias.contains(categoria) {
+        return false;
+    }
+    // One ask per key per merge: a rejected key is not in `asignaciones`,
+    // and step 5 re-reaches brand assignments, so the asked-set stops an
+    // identical key from being re-proposed (Stage 4B review minor).
+    if !preguntadas.insert(clave) {
         return false;
     }
     let change = ProposedChange {

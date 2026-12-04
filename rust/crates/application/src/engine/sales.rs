@@ -1,4 +1,4 @@
-use crate::ni::{GenerateError, dedup_by, derive_category_code, rows_na_only, rows_normalized};
+use crate::engine::{GenerateError, dedup_by, derive_category_code, rows_na_only, rows_normalized};
 use catalog_countries::rules::{Rules, image_location};
 use catalog_countries::rules_for;
 use catalog_domain::{

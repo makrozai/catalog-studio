@@ -25,7 +25,7 @@ fn as_repository_text(xml: &str) -> String {
 
 fn generated() -> String {
     let workbook = CalamineReader.read(Path::new(HN_SOURCE)).unwrap();
-    catalog_application::ni::build_phone_pricing(
+    catalog_application::engine::build_phone_pricing(
         &workbook,
         catalog_countries::rules_for(Country::Hn),
     )
@@ -69,6 +69,7 @@ fn sheet_generated_objects_are_marked_provisional() {
         Path::new(HN_SOURCE),
         "run-1",
         Artifacts::Enabled,
+        None,
     )
     .unwrap();
     let (_, body) = bundle

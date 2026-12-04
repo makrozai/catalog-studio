@@ -3,7 +3,7 @@
 //! allocation and in the reference's minimal record shape.
 
 use catalog_application::{
-    WorkbookReader, ni::build_inventory, ni::inventory_records, ni::rows_normalized,
+    WorkbookReader, engine::build_inventory, engine::inventory_records, engine::rows_normalized,
 };
 use catalog_domain::{Country, XmlDocument};
 use catalog_infrastructure::{CalamineReader, canonicalize, compare, to_xml_string};

@@ -1,4 +1,4 @@
-use catalog_application::ni::datasheet_html;
+use catalog_application::engine::datasheet_html;
 
 const NI_MASTER_PY: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

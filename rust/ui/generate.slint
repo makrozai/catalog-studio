@@ -5,6 +5,7 @@ import { BrandColors, BrandFonts, Motion } from "brand.slint";
 export global GenerateState {
     in-out property <string> selected_country: "NI";
     in-out property <string> selected_workbook: "";
+    in-out property <string> selected_image_cache: "";
     in-out property <string> run_state: "CountrySelected";
     in-out property <string> progress_stage: "";
     in-out property <string> error_code: "";
@@ -20,6 +21,7 @@ export global GenerateState {
     in-out property <int> finding_info_count: 0;
 
     callback select-workbook();
+    callback select-image-cache();
     callback start-inspection();
     callback cancel();
     callback confirm-generate();
@@ -85,6 +87,21 @@ export component GenerateFlow inherits VerticalBox {
         text: GenerateState.selected_workbook == ""
             ? "Ningún archivo seleccionado"
             : GenerateState.selected_workbook;
+        color: BrandColors.text;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    FilledButton {
+        text: "Cache de imágenes (opcional)";
+        clicked => { GenerateState.select-image-cache(); }
+    }
+
+    Text {
+        text: GenerateState.selected_image_cache == ""
+            ? "Sin cache: la verificación de imagen queda no disponible"
+            : GenerateState.selected_image_cache;
         color: BrandColors.text;
         font-family: BrandFonts.mono;
         font-size: 13px;

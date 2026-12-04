@@ -3,7 +3,7 @@
 //! `HN/hn_core_pricebook_inventory.py`.
 
 use catalog_application::{
-    WorkbookReader, ni::price_pair, ni::priced_products, ni::rows_normalized,
+    WorkbookReader, engine::price_pair, engine::priced_products, engine::rows_normalized,
 };
 use catalog_domain::{Country, ProductRow, XmlDocument};
 use catalog_infrastructure::{CalamineReader, canonicalize, compare, to_xml_string};
@@ -27,7 +27,7 @@ fn as_repository_text(xml: &str) -> String {
     xml.replace("\r\n", "\n")
 }
 
-fn priced() -> Vec<(String, catalog_application::ni::PricePair)> {
+fn priced() -> Vec<(String, catalog_application::engine::PricePair)> {
     let workbook = CalamineReader.read(Path::new(HN_SOURCE)).unwrap();
     let canonical = catalog_countries::canonical::CANONICAL_TABS;
     let mut rows = rows_normalized(workbook.sheet(canonical[0]).unwrap());
@@ -43,9 +43,9 @@ fn generated_book(list: bool) -> String {
     let prices = priced_products(&rows);
     let rules = catalog_countries::rules_for(Country::Hn);
     let root = if list {
-        catalog_application::ni::build_list_pricebook(&prices, rules)
+        catalog_application::engine::build_list_pricebook(&prices, rules)
     } else {
-        catalog_application::ni::build_sale_pricebook(&prices, rules)
+        catalog_application::engine::build_sale_pricebook(&prices, rules)
     };
     to_xml_string(&XmlDocument {
         declaration: true,

@@ -1,4 +1,4 @@
-use catalog_application::ni::{
+use catalog_application::engine::{
     PricePair, build_list_pricebook, build_sale_pricebook, price_pair, priced_products,
 };
 use catalog_countries::rules;

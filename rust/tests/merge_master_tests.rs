@@ -1,10 +1,10 @@
 //! Master-merge tests mirroring `NI/tests/test_ni_staging_merge.py`
 //! (`MergeMasterTest` `:183-284`, `MergeMasterStagingAttributesTest` `:286-333`).
 
+use catalog_application::engine::merge::{merge_master, merge_master_decided};
 use catalog_application::merge_review::{
     Decision, DecisionJournal, EntityId, LoggedChange, ProposedChange,
 };
-use catalog_application::ni::merge::{merge_master, merge_master_decided};
 use catalog_domain::{MasterReport, XmlDocument, XmlNode, to_xml_string};
 use std::collections::BTreeMap;
 
