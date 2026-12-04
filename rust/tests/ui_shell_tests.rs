@@ -721,3 +721,29 @@ fn the_generate_view_does_not_offer_the_discarded_gt_country() {
     assert!(source.contains("label: \"NI\""), "NI must stay offered");
     assert!(source.contains("label: \"HN\""), "HN must stay offered");
 }
+
+#[test]
+fn the_generate_view_offers_the_image_location_override() {
+    // S4 of odd/tasks/desktop-ui-config.md: per-run Internal/External with
+    // the country default preselected by Rust.
+    let source = ui_file("generate.slint");
+    for needle in [
+        "image_mode",
+        "image_external_available",
+        "country-changed(string);",
+        "label: \"Internal\"",
+        "label: \"External\"",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+    let lib =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        lib.contains("set_image_override"),
+        "the run must apply the image override"
+    );
+    assert!(
+        lib.contains("push_image_defaults"),
+        "the country default must reach the view"
+    );
+}

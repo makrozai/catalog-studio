@@ -5,6 +5,11 @@ import { SegmentItem, Toggle } from "widgets.slint";
 
 export global GenerateState {
     in-out property <string> selected_country: "NI";
+    // Image location for the next run: the country default is preselected
+    // by Rust (internal for NI, external for HN); External stays disabled
+    // until the country has an image_external_url in Configuraciones.
+    in-out property <string> image_mode: "internal";
+    in-out property <bool> image_external_available: false;
     in-out property <string> selected_workbook: "";
     in-out property <string> selected_image_cache: "";
     in-out property <string> run_state: "CountrySelected";
@@ -23,6 +28,7 @@ export global GenerateState {
 
     callback select-workbook();
     callback select-image-cache();
+    callback country-changed(string);
     callback start-inspection();
     callback cancel();
     callback confirm-generate();
@@ -53,13 +59,55 @@ export component GenerateFlow inherits VerticalBox {
         SegmentItem {
             label: "NI";
             active: GenerateState.selected_country == "NI";
-            clicked => { GenerateState.selected_country = "NI"; }
+            clicked => {
+                GenerateState.selected_country = "NI";
+                GenerateState.country-changed("NI");
+            }
         }
         SegmentItem {
             label: "HN";
             active: GenerateState.selected_country == "HN";
-            clicked => { GenerateState.selected_country = "HN"; }
+            clicked => {
+                GenerateState.selected_country = "HN";
+                GenerateState.country-changed("HN");
+            }
         }
+    }
+
+    Text {
+        text: "Imágenes";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    HorizontalBox {
+        spacing: 4px;
+
+        SegmentItem {
+            label: "Internal";
+            active: GenerateState.image_mode == "internal";
+            width: 96px;
+            clicked => { GenerateState.image_mode = "internal"; }
+        }
+        SegmentItem {
+            label: "External";
+            active: GenerateState.image_mode == "external";
+            enabled: GenerateState.image_external_available;
+            width: 96px;
+            clicked => { GenerateState.image_mode = "external"; }
+        }
+    }
+
+    Text {
+        text: GenerateState.image_external_available
+            ? "El default del país ya viene marcado; cambiarlo afecta solo esta generación."
+            : "Este país no tiene image_external_url configurada: se usa internal. Configurala en Configuraciones para habilitar External.";
+        color: BrandColors.text_muted;
+        font-family: BrandFonts.body;
+        font-size: 12px;
+        wrap: word-wrap;
     }
 
     FilledButton {

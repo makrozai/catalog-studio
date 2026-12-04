@@ -123,11 +123,13 @@ pub fn rules_for(country: Country) -> &'static Rules {
 }
 
 /// The rules a generation run should use: the embedded defaults with the
-/// runtime `country-config.json` overlay applied (see [`crate::config`]).
-/// Without an installed overlay this is pointer-identical to [`rules_for`],
+/// runtime `country-config.json` overlay applied (see [`crate::config`]),
+/// plus the Generate view's per-run image-location override when one is
+/// active. Without either, this is pointer-identical to [`rules_for`],
 /// which keeps the parity suites and their `ptr::eq` pins honest.
 pub fn effective_rules(country: Country) -> &'static Rules {
-    crate::config::merged_for(country).unwrap_or_else(|| rules_for(country))
+    let base = crate::config::merged_for(country).unwrap_or_else(|| rules_for(country));
+    crate::config::apply_image_override(base)
 }
 
 /// The `<image-settings>` location child for these rules: external when the

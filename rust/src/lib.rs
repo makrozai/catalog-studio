@@ -702,14 +702,24 @@ fn register_generate_callbacks(
                 }
             };
 
-            match GenerateCleanCatalog::run_with(
+            // S4: the Generate view's Internal/External picker applies to
+            // this run only; the override is cleared as soon as it returns.
+            let image_override = match generate.get_image_mode().as_str() {
+                "external" => Some(catalog_countries::config::ImageMode::External),
+                "internal" => Some(catalog_countries::config::ImageMode::Internal),
+                _ => None,
+            };
+            catalog_countries::config::set_image_override(image_override);
+            let run_result = GenerateCleanCatalog::run_with(
                 &CalamineReader,
                 catalog_countries::spec(country),
                 &path,
                 &run_id,
                 artifacts,
                 existence.as_ref(),
-            ) {
+            );
+            catalog_countries::config::set_image_override(None);
+            match run_result {
                 Ok(bundle) => {
                     generate.set_master_bytes(bundle.files[0].1.len() as i32);
                     generate.set_sales_bytes(bundle.files[1].1.len() as i32);
@@ -739,6 +749,19 @@ fn register_generate_callbacks(
                     generate.set_error_code(error.code().into());
                 }
             }
+        });
+    }
+
+    // S4: re-default the image picker when the country changes (internal
+    // for a country without a configured url, external otherwise).
+    {
+        let weak = ui.as_weak();
+        let generate = ui.global::<GenerateState>();
+        generate.on_country_changed(move |country| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            push_image_defaults(&ui, country.as_str());
         });
     }
 }
@@ -1445,6 +1468,28 @@ pub fn register_settings_callbacks(ui: &MainWindow) {
     }
 }
 
+/// Pushes the image-location default for a country into the Generate view:
+/// the country default is preselected and External only unlocks when the
+/// country has a configured `image_external_url`.
+fn push_image_defaults(ui: &MainWindow, country: &str) {
+    let rules = if country == "HN" {
+        catalog_countries::effective_rules(catalog_domain::Country::Hn)
+    } else {
+        catalog_countries::effective_rules(catalog_domain::Country::Ni)
+    };
+    let generate = ui.global::<GenerateState>();
+    let external_available = rules.image_external_url.is_some();
+    generate.set_image_external_available(external_available);
+    generate.set_image_mode(
+        if external_available {
+            "external"
+        } else {
+            "internal"
+        }
+        .into(),
+    );
+}
+
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     // Runtime country configuration: apply a saved overlay (Settings view)
     // before any view can read effective rules. Absent file = defaults.
@@ -1462,6 +1507,7 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     register_catalog_callbacks(&ui, &flow);
     register_result_callbacks(&ui, &flow);
     register_settings_callbacks(&ui);
+    push_image_defaults(&ui, "NI");
     Ok(ui)
 }
 

@@ -290,6 +290,49 @@ pub fn save_to_path(config: &CountryConfig, path: &Path) -> Result<(), String> {
     std::fs::write(path, format!("{json}\n")).map_err(|error| error.to_string())
 }
 
+/// Per-run image location override pushed by the Generate view (S4): the
+/// country default stays in the rules; this flips one generation run only
+/// and is cleared right after the run returns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageMode {
+    Internal,
+    External,
+}
+
+static IMAGE_OVERRIDE: RwLock<Option<ImageMode>> = RwLock::new(None);
+
+/// Set (or clear with `None`) the image-location override for upcoming
+/// `effective_rules` reads.
+pub fn set_image_override(mode: Option<ImageMode>) {
+    *IMAGE_OVERRIDE
+        .write()
+        .expect("image override lock poisoned") = mode;
+}
+
+/// The active per-run override, if any.
+pub fn image_override() -> Option<ImageMode> {
+    *IMAGE_OVERRIDE.read().expect("image override lock poisoned")
+}
+
+/// Apply the active override on top of the merged rules. `Internal` clears a
+/// configured external url; `External` is a no-op when the country has no
+/// url (the Generate view keeps the segment disabled in that case).
+pub fn apply_image_override(base: &'static Rules) -> &'static Rules {
+    match image_override() {
+        None => base,
+        Some(ImageMode::Internal) => {
+            if base.image_external_url.is_none() {
+                base
+            } else {
+                let mut rules = (*base).clone();
+                rules.image_external_url = None;
+                Box::leak(Box::new(rules))
+            }
+        }
+        Some(ImageMode::External) => base,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -404,5 +447,37 @@ mod tests {
         );
         uninstall();
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_image_override_flips_a_country_to_internal_for_one_run() {
+        let _guard = lock();
+        uninstall();
+        set_image_override(Some(ImageMode::Internal));
+        let hn = crate::rules::effective_rules(catalog_domain::Country::Hn);
+        assert_eq!(hn.image_external_url, None);
+        // Only the location flips; the rest of the rules stay untouched.
+        assert_eq!(hn.image_base_path, "/");
+        assert_eq!(hn.currency, "HNL");
+        set_image_override(None);
+        assert!(
+            crate::rules::effective_rules(catalog_domain::Country::Hn)
+                .image_external_url
+                .is_some()
+        );
+        uninstall();
+    }
+
+    #[test]
+    fn external_without_a_configured_url_keeps_internal() {
+        let _guard = lock();
+        uninstall();
+        set_image_override(Some(ImageMode::External));
+        // NI has no url: External cannot invent one, so it stays internal.
+        assert_eq!(
+            crate::rules::effective_rules(catalog_domain::Country::Ni).image_external_url,
+            None
+        );
+        set_image_override(None);
     }
 }
