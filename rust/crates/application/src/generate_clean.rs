@@ -3,16 +3,12 @@ use crate::ni::{
     build_sales, inventory_records, price_pair, priced_products, rows_normalized,
 };
 use crate::ports::WorkbookReader;
-use catalog_countries::CountrySpec;
+use catalog_countries::{CountrySpec, bundle_names, rules_for};
 use catalog_domain::{
     ArtifactManifest, Severity, ValidationFinding, ValidationReport, Workbook, XmlDocument,
     to_xml_string,
 };
 use std::path::Path;
-
-/// Output prefix from `NI/ni_core_cabecera_master_sales.py:33`
-/// (`NI_PREFIJO_SALIDA`, default `NI-cargaX`).
-const OUTPUT_PREFIX: &str = "NI-cargaX";
 
 /// The clean bundle: exactly two catalog files, every finding the path
 /// produced, and the manifest describing the run.
@@ -63,49 +59,82 @@ impl GenerateCleanCatalog {
             ));
         }
 
+        let rules = rules_for(spec.country);
+        let names = bundle_names(rules);
         let workbook: Workbook = reader
             .read(path)
             .map_err(|err| GenerateError::new("READ_FAILED", err.to_string()))?;
 
-        let (master, master_findings) = build_master(&workbook, spec)?;
+        let (master, master_findings) = build_master(&workbook, spec, None)?;
         let (sales, sales_findings) = build_sales(&workbook, spec)?;
 
         let mut findings = master_findings;
         findings.findings.extend(sales_findings.findings);
+
+        // Roadmap 5E: when the country's rules configure image verification
+        // (`image_check_url`, HN only) the clean path still performs no
+        // network I/O, so the check is explicitly marked unavailable instead
+        // of attempted — the master falls back to the NI convention paths and
+        // emits no per-color group.
+        if rules_for(spec.country).image_check_url.is_some() {
+            findings
+                .findings
+                .push(image_verification_unavailable_finding(spec));
+        }
 
         let mut bundle_artifacts: Vec<(String, String)> = Vec::new();
         let mut manifest_artifacts: Vec<String> = Vec::new();
         let mut notes: Vec<String> = Vec::new();
 
         if artifacts == Artifacts::Enabled {
-            let mut product_rows = rows_normalized(&workbook.sheets[0]);
-            product_rows.extend(rows_normalized(&workbook.sheets[1]));
+            // Resolve the data tabs by name: HN's sheet carries three working
+            // tabs first, so `sheets[0]` would read an empty sheet.
+            let equipment =
+                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
+            let planes =
+                crate::ni::sheet(&workbook, catalog_countries::canonical::CANONICAL_TABS[1])?;
+            let mut product_rows = rows_normalized(equipment);
+            product_rows.extend(rows_normalized(planes));
 
             let priced = priced_products(&product_rows);
-            let records = inventory_records(&product_rows);
+            let records = inventory_records(&product_rows, rules);
 
             let list_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_list_pricebook(&priced),
+                root: build_list_pricebook(&priced, rules_for(spec.country)),
             });
             let sale_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_sale_pricebook(&priced),
+                root: build_sale_pricebook(&priced, rules_for(spec.country)),
             });
             let inventory_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_inventory(&records),
+                root: build_inventory(&records, rules),
             });
 
             for (name, body) in [
-                ("NI-cargaX-pricebook-list.xml", list_xml),
-                ("NI-cargaX-pricebook-sale.xml", sale_xml),
-                ("NI-cargaX-inventory.xml", inventory_xml),
+                (names.pricebook_list.clone(), list_xml),
+                (names.pricebook_sale.clone(), sale_xml),
+                (names.inventory.clone(), inventory_xml),
             ] {
                 manifest_artifacts.push(name.to_string());
                 bundle_artifacts.push((name.to_string(), body));
             }
             notes.push("inventory-allocation=absent-when-sheet-empty".to_string());
+
+            // 5C: HN's PhonePricingMatrix is built from the Sheet while
+            // Vlocity has no HN SKUs (`hn_core_phone_pricing.py:1-9`), so it
+            // ships with the per-object provisional marker and this manifest
+            // note; NI never names the file and stays at three artifacts.
+            if let Some(name) = &names.phone_pricing {
+                let body = crate::ni::build_phone_pricing(&workbook, rules)?;
+                manifest_artifacts.push(name.clone());
+                bundle_artifacts.push((name.clone(), body));
+                notes.push(
+                    "phonepricingmatrix-prices=provisional-sheet-generated-not-official"
+                        .to_string(),
+                );
+            }
 
             let uncovered = product_rows
                 .iter()
@@ -134,8 +163,8 @@ impl GenerateCleanCatalog {
             ));
         }
 
-        let master_file = format!("{OUTPUT_PREFIX}-master.xml");
-        let sales_file = format!("{OUTPUT_PREFIX}-sales.xml");
+        let master_file = names.master.clone();
+        let sales_file = names.sales.clone();
         let manifest = ArtifactManifest {
             run_id: run_id.to_string(),
             country: spec.country,
@@ -192,6 +221,26 @@ fn coverage_finding(
         raw_value: None,
         consequence,
         remediation,
+    }
+}
+
+/// Roadmap 5E: a country whose rules carry an image-check url (HN only) has a
+/// network-bound verification step the clean flow never performs, so it is
+/// reported as unavailable rather than attempted. The master keeps building
+/// with the offline convention, which is what the consequence states.
+fn image_verification_unavailable_finding(spec: &CountrySpec) -> ValidationFinding {
+    ValidationFinding {
+        code: "IMAGE_VERIFICATION_UNAVAILABLE",
+        severity: Severity::Warning,
+        country: Some(spec.country),
+        flow: Some("generate"),
+        location: catalog_domain::SourceLocation::sheet(
+            catalog_countries::canonical::CANONICAL_TABS[0],
+        ),
+        entity: None,
+        raw_value: rules_for(spec.country).image_check_url.map(str::to_string),
+        consequence: "image verification is unavailable offline, so image groups keep the fixed NI convention paths and no per-color group is emitted",
+        remediation: "run the image verification (IMAGE_CHECK_BASE_URL) against the CDN and regenerate to link the verified images",
     }
 }
 

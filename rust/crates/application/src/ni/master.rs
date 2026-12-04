@@ -1,8 +1,10 @@
 use crate::ni::{
-    AttributeValue, OptionEntry, collect_attributes, datasheet_html, dedup_by,
-    derive_category_code, product_options_for, rows_na_only, rows_normalized, shared_options,
+    AttributeValue, ImageExistence, OptionEntry, add_images, collect_attributes, datasheet_html,
+    dedup_by, derive_category_code, product_options_for, rows_na_only, rows_normalized,
+    shared_options,
 };
-use catalog_countries::{CountrySpec, ni_rules};
+use catalog_countries::rules::{Rules, image_location};
+use catalog_countries::{CountrySpec, rules_for};
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
     is_empty,
@@ -39,9 +41,15 @@ impl std::error::Error for GenerateError {}
 /// Builds the NI master `<catalog>` document from the canonical workbook,
 /// mirroring `NI/ni_core_cabecera_master_sales.py:155-213` and
 /// `NI/ni_core_master_sales.py:950-1094`.
+///
+/// `existence` is the image-verification cache (5E): `Some` links the
+/// verified images and adds the per-color groups the HN reference emits when
+/// `IMAGE_CHECK_BASE_URL` is configured; `None` is the offline path — the
+/// NI convention only, byte-identical to NI's output today.
 pub fn build_master(
     workbook: &Workbook,
     spec: &CountrySpec,
+    existence: Option<&ImageExistence>,
 ) -> Result<(XmlNode, ValidationReport), GenerateError> {
     if !spec.source_available {
         return Err(GenerateError::new(
@@ -50,6 +58,7 @@ pub fn build_master(
         ));
     }
 
+    let rules = rules_for(spec.country);
     let mut findings = ValidationReport { findings: vec![] };
 
     let equipment = sheet(workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
@@ -108,8 +117,8 @@ pub fn build_master(
         "xmlns",
         "http://www.demandware.com/xml/impex/catalog/2006-10-31",
     );
-    root.attr("catalog-id", ni_rules::RULES.master_catalog);
-    add_header(&mut root);
+    root.attr("catalog-id", rules.master_catalog);
+    add_header(&mut root, rules);
     add_root_category(&mut root);
 
     // Parents first, in the reference's dataframe order.
@@ -119,7 +128,13 @@ pub fn build_master(
             .filter(|child| child.get("PRODUCT_CODE_TELV2") == parent.get("PRODUCT_CODE_TELV2"))
             .cloned()
             .collect();
-        add_parent(&mut root, parent, ParentKind::Equipment, &children);
+        add_parent(
+            &mut root,
+            parent,
+            ParentKind::Equipment,
+            &children,
+            existence,
+        );
     }
     for parent in &plan_fijo_parents {
         let children: Vec<ProductRow> = plan_fijo
@@ -127,7 +142,7 @@ pub fn build_master(
             .filter(|child| child.get("PRODUCT_CODE") == parent.get("PRODUCT_CODE"))
             .cloned()
             .collect();
-        add_parent(&mut root, parent, ParentKind::Plan, &children);
+        add_parent(&mut root, parent, ParentKind::Plan, &children, existence);
     }
     for parent in &plan_parents {
         let children: Vec<ProductRow> = plans
@@ -135,17 +150,17 @@ pub fn build_master(
             .filter(|child| child.get("PRODUCT_CODE") == parent.get("PRODUCT_CODE"))
             .cloned()
             .collect();
-        add_parent(&mut root, parent, ParentKind::Plan, &children);
+        add_parent(&mut root, parent, ParentKind::Plan, &children, existence);
     }
 
     // Then every child product.
     for row in products.iter().chain(plan_fijo.iter()).chain(plans.iter()) {
-        add_child(&mut root, row, &relations, &plans, &products);
+        add_child(&mut root, row, &relations, &plans, &products, rules);
     }
 
     // Finally the five shared product-options.
-    for group in shared_options() {
-        root.child(shared_option_node(&group));
+    for group in shared_options(rules) {
+        root.child(shared_option_node(&group, rules));
     }
 
     Ok((root, findings))
@@ -155,16 +170,7 @@ fn sheet<'a>(
     workbook: &'a Workbook,
     name: &str,
 ) -> Result<&'a catalog_domain::Worksheet, GenerateError> {
-    workbook
-        .sheets
-        .iter()
-        .find(|sheet| sheet.name == name)
-        .ok_or_else(|| {
-            GenerateError::new(
-                "BUILD_FAILED",
-                format!("canonical workbook tab {name:?} is missing"),
-            )
-        })
+    super::sheet(workbook, name)
 }
 
 fn duplicate_finding(
@@ -210,13 +216,11 @@ fn first_per(rows: &[ProductRow], key: &str) -> Vec<ProductRow> {
     kept
 }
 
-fn add_header(root: &mut XmlNode) {
+fn add_header(root: &mut XmlNode, rules: &Rules) {
     let mut header = XmlNode::new("header");
     let mut image_settings = XmlNode::new("image-settings");
 
-    let mut location = XmlNode::new("internal-location");
-    location.attr("base-path", ni_rules::RULES.image_base_path);
-    image_settings.child(location);
+    image_settings.child(image_location(rules));
 
     let mut view_types = XmlNode::new("view-types");
     for view_type in ["swatch", "small", "medium", "large"] {
@@ -237,7 +241,13 @@ fn add_root_category(root: &mut XmlNode) {
     root.child(category);
 }
 
-fn add_parent(root: &mut XmlNode, row: &ProductRow, kind: ParentKind, children: &[ProductRow]) {
+fn add_parent(
+    root: &mut XmlNode,
+    row: &ProductRow,
+    kind: ParentKind,
+    children: &[ProductRow],
+    existence: Option<&ImageExistence>,
+) {
     let (product_id, display_name) = match kind {
         ParentKind::Equipment => (
             row.get("PRODUCT_CODE_TELV2").to_string(),
@@ -262,7 +272,7 @@ fn add_parent(root: &mut XmlNode, row: &ProductRow, kind: ParentKind, children: 
         .first()
         .map(|child| child.get("ITEM_CODE"))
         .unwrap_or(&product_id);
-    add_images(&mut product, folder);
+    add_images(&mut product, folder, children, existence);
 
     if row.has("FILT_MARCA") {
         let brand = text_value(row.get("FILT_MARCA"));
@@ -306,6 +316,7 @@ fn add_child(
     relations: &[ProductRow],
     plans: &[ProductRow],
     phones: &[ProductRow],
+    rules: &Rules,
 ) {
     let mut product = XmlNode::new("product");
     product.attr("product-id", row.get("ITEM_CODE"));
@@ -331,7 +342,7 @@ fn add_child(
     custom.child(datasheet);
     product.child(custom);
 
-    if let Some(entries) = product_options_for(row, relations, plans, phones) {
+    if let Some(entries) = product_options_for(row, relations, plans, phones, rules) {
         let mut options = XmlNode::new("options");
         for entry in entries {
             match entry {
@@ -341,7 +352,7 @@ fn add_child(
                     options.child(shared);
                 }
                 OptionEntry::Concrete(option) => {
-                    options.child(concrete_option_node(&option));
+                    options.child(concrete_option_node(&option, rules));
                 }
             }
         }
@@ -390,33 +401,6 @@ fn add_store_attributes(product: &mut XmlNode) {
         store.child(XmlNode::text_node(flag, "false"));
     }
     product.child(store);
-}
-
-/// General image groups only: NI runs with no image check URL, so the color
-/// groups are never verified and never emitted (`IMAGE_CHECK_BASE_URL = None`).
-fn add_images(product: &mut XmlNode, folder: &str) {
-    let mut images = XmlNode::new("images");
-    for view_type in ["large", "medium", "small"] {
-        let mut group = XmlNode::new("image-group");
-        group.attr("view-type", view_type);
-        for path in general_image_paths(folder, view_type) {
-            let mut image = XmlNode::new("image");
-            image.attr("path", &path);
-            group.child(image);
-        }
-        images.child(group);
-    }
-    product.child(images);
-}
-
-fn general_image_paths(folder: &str, view_type: &str) -> Vec<String> {
-    if view_type == "large" {
-        (1..=3)
-            .map(|index| format!("{folder}/{folder}_{index}_312x400.jpg"))
-            .collect()
-    } else {
-        vec![format!("{folder}/{folder}_1_210x180.jpg")]
-    }
 }
 
 fn add_variations(product: &mut XmlNode, children: &[ProductRow]) {
@@ -570,7 +554,7 @@ fn push_attribute(custom: &mut XmlNode, id: &str, value: &AttributeValue) {
     custom.child(attribute);
 }
 
-fn concrete_option_node(option: &crate::ni::ProductOption) -> XmlNode {
+fn concrete_option_node(option: &crate::ni::ProductOption, rules: &Rules) -> XmlNode {
     let mut node = XmlNode::new("option");
     node.attr("option-id", &option.option_id);
     if let Some(sort_mode) = &option.sort_mode {
@@ -593,7 +577,7 @@ fn concrete_option_node(option: &crate::ni::ProductOption) -> XmlNode {
 
         let mut prices = XmlNode::new("option-value-prices");
         let mut price = XmlNode::text_node("option-value-price", &value.price);
-        price.attr("currency", ni_rules::RULES.currency);
+        price.attr("currency", rules.currency);
         prices.child(price);
         option_value.child(prices);
         values.child(option_value);
@@ -603,7 +587,7 @@ fn concrete_option_node(option: &crate::ni::ProductOption) -> XmlNode {
     node
 }
 
-fn shared_option_node(group: &crate::ni::SharedOptionGroup) -> XmlNode {
+fn shared_option_node(group: &crate::ni::SharedOptionGroup, rules: &Rules) -> XmlNode {
     let mut node = XmlNode::new("product-option");
     node.attr("option-id", group.option_id);
 
@@ -623,7 +607,7 @@ fn shared_option_node(group: &crate::ni::SharedOptionGroup) -> XmlNode {
 
         let mut prices = XmlNode::new("option-value-prices");
         let mut price = XmlNode::text_node("option-value-price", &value.price);
-        price.attr("currency", ni_rules::RULES.currency);
+        price.attr("currency", rules.currency);
         prices.child(price);
         option_value.child(prices);
         values.child(option_value);

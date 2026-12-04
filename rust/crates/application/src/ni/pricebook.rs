@@ -1,5 +1,5 @@
 use super::PricePair;
-use catalog_countries::ni_rules;
+use catalog_countries::rules::Rules;
 use catalog_domain::XmlNode;
 
 pub const PRICEBOOK_NAMESPACE: &str = "http://www.demandware.com/xml/impex/pricebook/2006-10-31";
@@ -15,24 +15,26 @@ enum PriceSide {
 
 /// `<pricebooks>` for `NIO_list_price`, shaped after the header of the
 /// approved `ni-list-price-1-12-2026.xml` reference.
-pub fn build_list_pricebook(prices: &[(String, PricePair)]) -> XmlNode {
+pub fn build_list_pricebook(prices: &[(String, PricePair)], rules: &Rules) -> XmlNode {
     pricebook_document(
-        LIST_PRICEBOOK_ID,
+        rules.pricebook_list,
         "List Prices",
         None,
         prices,
         PriceSide::List,
+        rules,
     )
 }
 
 /// `<pricebooks>` for `NIO_sale_price`, shaped after `ni-sale-price-1-12-2026.xml`.
-pub fn build_sale_pricebook(prices: &[(String, PricePair)]) -> XmlNode {
+pub fn build_sale_pricebook(prices: &[(String, PricePair)], rules: &Rules) -> XmlNode {
     pricebook_document(
-        SALE_PRICEBOOK_ID,
+        rules.pricebook_sale,
         "Sale Prices",
-        Some(LIST_PRICEBOOK_ID),
+        Some(rules.pricebook_list),
         prices,
         PriceSide::Sale,
+        rules,
     )
 }
 
@@ -42,6 +44,7 @@ fn pricebook_document(
     parent: Option<&str>,
     prices: &[(String, PricePair)],
     side: PriceSide,
+    rules: &Rules,
 ) -> XmlNode {
     let mut root = XmlNode::new("pricebooks");
     root.attr("xmlns", PRICEBOOK_NAMESPACE);
@@ -50,7 +53,7 @@ fn pricebook_document(
 
     let mut header = XmlNode::new("header");
     header.attr("pricebook-id", pricebook_id);
-    header.child(XmlNode::text_node("currency", ni_rules::RULES.currency));
+    header.child(XmlNode::text_node("currency", rules.currency));
     let mut display = XmlNode::text_node("display-name", display_name);
     display.attr("xml:lang", "x-default");
     header.child(display);

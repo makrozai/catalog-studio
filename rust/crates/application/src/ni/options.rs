@@ -1,4 +1,4 @@
-use catalog_countries::ni_rules;
+use catalog_countries::rules::Rules;
 use catalog_domain::{ProductRow, is_empty};
 use std::collections::HashSet;
 
@@ -53,7 +53,7 @@ pub fn format_price(raw: &str) -> Option<String> {
 
 /// The option price for a relation row: the configured fixed price wins, as it
 /// does at `NI/ni_core_master_sales.py:804-811`.
-pub fn effective_option_price(row: &ProductRow, rules: &ni_rules::NiRules) -> Option<String> {
+pub fn effective_option_price(row: &ProductRow, rules: &Rules) -> Option<String> {
     if !rules.fixed_option_price.is_empty() {
         return Some(rules.fixed_option_price.to_string());
     }
@@ -62,7 +62,7 @@ pub fn effective_option_price(row: &ProductRow, rules: &ni_rules::NiRules) -> Op
 
 /// The five shared option groups from `NI/ni_core_master_sales.py:1058-1084`.
 /// The first value of each group is the default.
-pub fn shared_options() -> Vec<SharedOptionGroup> {
+pub fn shared_options(rules: &Rules) -> Vec<SharedOptionGroup> {
     fn group(
         option_id: &'static str,
         values: &[(&'static str, &'static str, &'static str)],
@@ -84,7 +84,10 @@ pub fn shared_options() -> Vec<SharedOptionGroup> {
     }
 
     vec![
-        group("prepagoOptions", &[("PRLN", "Línea Nueva", "60.00")]),
+        group(
+            "prepagoOptions",
+            &[("PRLN", "Línea Nueva", rules.prln_price)],
+        ),
         group(
             "postpagoOptions",
             &[
@@ -117,6 +120,7 @@ pub fn plan_options_for_phone(
     item_code: &str,
     relations: &[ProductRow],
     plans: &[ProductRow],
+    rules: &Rules,
 ) -> Option<ProductOption> {
     let related: Vec<&ProductRow> = relations
         .iter()
@@ -128,7 +132,7 @@ pub fn plan_options_for_phone(
 
     let filtered: Vec<&ProductRow> = related
         .into_iter()
-        .filter(|relation| relation.get("PAYMENT_TERM").trim() == ni_rules::RULES.payment_term)
+        .filter(|relation| relation.get("PAYMENT_TERM").trim() == rules.payment_term)
         .collect();
 
     let mut seen = HashSet::new();
@@ -176,7 +180,7 @@ pub fn plan_options_for_phone(
         if !plan_codes.contains(&plan_code) {
             continue;
         }
-        let Some(price) = effective_option_price(relation, &ni_rules::RULES) else {
+        let Some(price) = effective_option_price(relation, rules) else {
             continue;
         };
         let display = plans
@@ -294,12 +298,15 @@ pub fn product_options_for(
     relations: &[ProductRow],
     plans: &[ProductRow],
     phones: &[ProductRow],
+    rules: &Rules,
 ) -> Option<Vec<OptionEntry>> {
     let mut entries: Vec<OptionEntry> = Vec::new();
 
     match row.get("ATTR_CONF_TIPOPRODUCTO") {
         "POSPAGO" => {
-            if let Some(option) = plan_options_for_phone(row.get("ITEM_CODE"), relations, plans) {
+            if let Some(option) =
+                plan_options_for_phone(row.get("ITEM_CODE"), relations, plans, rules)
+            {
                 entries.push(OptionEntry::Concrete(option));
             }
             entries.push(OptionEntry::Shared("postpagoOptions"));

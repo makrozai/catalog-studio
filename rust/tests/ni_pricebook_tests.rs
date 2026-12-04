@@ -1,6 +1,7 @@
 use catalog_application::ni::{
     PricePair, build_list_pricebook, build_sale_pricebook, price_pair, priced_products,
 };
+use catalog_countries::rules;
 use catalog_domain::{ProductRow, XmlDocument, to_xml_string};
 use catalog_infrastructure::canonicalize;
 
@@ -152,11 +153,11 @@ fn list_and_sale_books_match_the_reference_structure() {
     )];
     let list = to_xml_string(&XmlDocument {
         declaration: true,
-        root: build_list_pricebook(&prices),
+        root: build_list_pricebook(&prices, &rules::NI_RULES),
     });
     let sale = to_xml_string(&XmlDocument {
         declaration: true,
-        root: build_sale_pricebook(&prices),
+        root: build_sale_pricebook(&prices, &rules::NI_RULES),
     });
 
     for xml in [&list, &sale] {
@@ -183,7 +184,7 @@ fn list_and_sale_books_match_the_reference_structure() {
 fn sale_parent_element_follows_the_reference_order() {
     let sale = to_xml_string(&XmlDocument {
         declaration: true,
-        root: build_sale_pricebook(&[]),
+        root: build_sale_pricebook(&[], &rules::NI_RULES),
     });
     let header = sale.find("<header").unwrap();
     let parent = sale.find("<parent>").expect("parent element");
@@ -195,7 +196,7 @@ fn sale_parent_element_follows_the_reference_order() {
 fn an_empty_price_list_still_produces_a_well_formed_book() {
     let xml = to_xml_string(&XmlDocument {
         declaration: true,
-        root: build_list_pricebook(&[]),
+        root: build_list_pricebook(&[], &rules::NI_RULES),
     });
     // An empty price list serializes as a self-closing element, which the
     // canonicalizer treats as equivalent to an empty one.

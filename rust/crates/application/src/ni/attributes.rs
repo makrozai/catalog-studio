@@ -1,4 +1,4 @@
-use catalog_countries::ni_rules;
+use catalog_countries::rules;
 use catalog_domain::{ProductRow, is_empty};
 
 /// One emitted `<custom-attribute>` payload.
@@ -20,13 +20,13 @@ pub enum AttributeValue {
 pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
     let mut attributes = Vec::new();
 
-    for prefix in ni_rules::ATTR_PREFIXES {
+    for prefix in rules::ATTR_PREFIXES {
         for column in &row.columns {
             if !column.starts_with(prefix) {
                 continue;
             }
             let id = column.to_lowercase();
-            if ni_rules::SKIP_ATTRIBUTES.contains(&id.as_str()) {
+            if rules::SKIP_ATTRIBUTES.contains(&id.as_str()) {
                 continue;
             }
             if is_empty(row.get(column)) {
@@ -45,7 +45,7 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
         }
     }
 
-    for prefix in ni_rules::CEN_PREFIXES {
+    for prefix in rules::CEN_PREFIXES {
         for column in &row.columns {
             if !column.starts_with(prefix) {
                 continue;
@@ -54,7 +54,7 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
             if id == "c_cen_esim_support" {
                 id = "cen_esim_support".to_string();
             }
-            if ni_rules::SUPPRESSED_CEN.contains(&id.as_str()) {
+            if rules::SUPPRESSED_CEN.contains(&id.as_str()) {
                 continue;
             }
             if is_empty(row.get(column)) {
@@ -62,9 +62,9 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
                 continue;
             }
             let value = row.get(column);
-            if ni_rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
+            if rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
                 attributes.push((id, AttributeValue::List(split_list(value))));
-            } else if ni_rules::BOOLEAN_ATTRIBUTES.contains(&id.as_str()) {
+            } else if rules::BOOLEAN_ATTRIBUTES.contains(&id.as_str()) {
                 attributes.push((id, AttributeValue::Bool(is_yes(value))));
             } else {
                 attributes.push((id, AttributeValue::Text(value.to_string())));
@@ -72,7 +72,7 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
         }
     }
 
-    for prefix in ni_rules::DESCRIPCION_PREFIXES {
+    for prefix in rules::DESCRIPCION_PREFIXES {
         for column in &row.columns {
             if !column.starts_with(prefix) {
                 continue;
@@ -86,7 +86,7 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
         }
     }
 
-    for prefix_group in [ni_rules::PLAN_PREFIXES, ni_rules::HOGAR_PREFIXES] {
+    for prefix_group in [rules::PLAN_PREFIXES, rules::HOGAR_PREFIXES] {
         for prefix in prefix_group {
             for column in &row.columns {
                 if !column.starts_with(prefix) {
@@ -98,7 +98,7 @@ pub fn collect_attributes(row: &ProductRow) -> Vec<(String, AttributeValue)> {
                     continue;
                 }
                 let value = row.get(column);
-                if ni_rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
+                if rules::LIST_ATTRIBUTES.contains(&id.as_str()) {
                     attributes.push((id, AttributeValue::List(split_list(value))));
                 } else {
                     attributes.push((id, AttributeValue::Text(value.to_string())));
