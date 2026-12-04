@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Validador de XLSX — Catalog Studio</title>
+    <link rel="icon" href="brand-logo.svg" type="image/svg+xml" />
+    <style>
+      @font-face {
+        font-family: "Outfit";
+        src: fonts/Outfit.ttf format("truetype");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Work Sans";
+        src: fonts/WorkSans.ttf format("truetype");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: fonts/JetBrainsMono.ttf format("truetype");
+        font-display: swap;
+      }
+
+      :root {
+        --background: #121016;
+        --surface: #1a1722;
+        --surface-high: #242030;
+        --border: #2e2a38;
+        --text: #fffaca;
+        --text-muted: #b5aec6;
+        --action: #eb99ff;
+        --accent: #b342e8;
+        --error: #ff7b82;
+        --warning: #ffc857;
+        --success: #7ee2a8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+        font-family: "Work Sans", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+
+      header img {
+        width: 56px;
+        height: 56px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Outfit", sans-serif;
+        font-size: 28px;
+        font-weight: 600;
+      }
+
+      .subtitle {
+        color: var(--text-muted);
+        margin: 0 0 28px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+      }
+
+      .card h2 {
+        margin: 0 0 12px;
+        font-family: "Outfit", sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .segmented {
+        display: flex;
+        gap: 4px;
+      }
+
+      .segmented button {
+        height: 36px;
+        min-width: 72px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--surface-high);
+        color: var(--text-muted);
+        font-family: "Work Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 400;
+        cursor: pointer;
+      }
+
+      .segmented button.active {
+        background: var(--action);
+        color: var(--background);
+        font-weight: 600;
+      }
+
+      .file-label {
+        display: inline-block;
+        height: 40px;
+        line-height: 40px;
+        padding: 0 24px;
+        border-radius: 20px;
+        background: var(--action);
+        color: var(--background);
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .file-label input {
+        display: none;
+      }
+
+      .file-name {
+        color: var(--text-muted);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+      }
+
+      .status {
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .status.ok {
+        border-color: var(--success);
+      }
+
+      .status.bad {
+        border-color: var(--error);
+      }
+
+      .status h2 {
+        margin: 0 0 6px;
+        font-family: "Outfit", sans-serif;
+        font-size: 18px;
+      }
+
+      .status.ok h2 {
+        color: var(--success);
+      }
+
+      .status.bad h2 {
+        color: var(--error);
+      }
+
+      .status p {
+        margin: 0;
+        color: var(--text-muted);
+      }
+
+      ul.findings {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+      }
+
+      ul.findings li {
+        border-top: 1px solid var(--border);
+        padding: 8px 0;
+        font-size: 13px;
+      }
+
+      ul.findings li:first-child {
+        border-top: 0;
+      }
+
+      .code {
+        font-family: "JetBrains Mono", monospace;
+        color: var(--action);
+      }
+
+      .where {
+        font-family: "JetBrains Mono", monospace;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .sev-error {
+        color: var(--error);
+      }
+
+      .sev-warning {
+        color: var(--warning);
+      }
+
+      .sev-info {
+        color: var(--text-muted);
+      }
+
+      footer {
+        color: var(--text-muted);
+        font-size: 12px;
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+        margin-top: 28px;
+      }
+
+      footer code {
+        font-family: "JetBrains Mono", monospace;
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="brand-logo.svg" alt="" />
+        <div>
+          <h1>Validador de XLSX</h1>
+          <p class="subtitle">Catalog Studio — verifica el formato canónico antes de generarlo</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>País</h2>
+        <div class="row">
+          <div class="segmented" id="country">
+            <button type="button" data-country="NI" class="active">NI</button>
+            <button type="button" data-country="HN">HN</button>
+          </div>
+          <label class="file-label">
+            Seleccionar XLSX
+            <input type="file" id="file" accept=".xlsx" />
+          </label>
+          <span class="file-name" id="file-name">Ningún archivo seleccionado</span>
+        </div>
+      </section>
+
+      <div id="report"></div>
+
+      <footer>
+        Contrato espejo de la app: pestañas y columnas en
+        <code>crates/countries/src/canonical.rs</code>, códigos de hallazgo en
+        <code>crates/application/src/inspect.rs</code>, celdas en blanco según
+        <code>crates/domain/src/normalize.rs</code> (identidad en blanco = error;
+        el resto se reporta como warning agregado). Hoja de cálculo con
+        <code>SheetJS</code> (Apache-2.0).
+      </footer>
+    </main>
+
+    <script src="xlsx.full.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
