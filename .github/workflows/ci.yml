@@ -53,6 +53,7 @@ jobs:
             pkg-config \
             libfontconfig1-dev \
             libxkbcommon-dev \
+            libxkbcommon-x11-0 \
             libwayland-dev \
             libxcb-render0-dev \
             libxcb-shape0-dev \
