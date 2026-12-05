@@ -12,7 +12,7 @@ de los flujos **NI** y **HN** — inspección, generación limpia, merge con sta
 ![Rust](https://img.shields.io/badge/Rust-1.100.1-E6522C?logo=rust&logoColor=white)
 ![Slint](https://img.shields.io/badge/UI-Slint-2C7A7B?logo=slint&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
-![Tests](https://img.shields.io/badge/tests-292%20passed-2ea44f)
+![Tests](https://img.shields.io/badge/tests-315%20passed-2ea44f)
 
 </div>
 
@@ -25,9 +25,9 @@ de los flujos **NI** y **HN** — inspección, generación limpia, merge con sta
 | **Generación limpia** (NI/HN) | `master.xml`, `sales.xml`, dos `pricebook`, `inventory` y (HN) `phonepricingmatrix` desde un XLSX canónico de 4 pestañas |
 | **Merge con staging** (NI/HN) | Los catálogos mergeados contra un snapshot de Business Manager, con preview, review de cambios, decisiones approve/reject y reporte de decisiones |
 | **Eliminación de sales** (NI/HN) | `*-sales-ELIMINAR.xml` comparando un export viejo contra el sales vigente, con guard de dependencias y orden XSD |
-| **Vistas de la app** | Generate (con input opcional de cache de imágenes), Merge review, Result con **Exportar/Abrir carpeta**, Catalog (búsqueda/detalle/XML cruido) y Deletion (preview), con navegación en rail lateral fijo |
+| **Vistas de la app** | Generate (con input opcional de cache de imágenes, selector Internal/External de imágenes y países NI/HN), Merge review, Result con **Exportar/Abrir carpeta**, Catalog (búsqueda/detalle/XML cruido), Deletion (preview) y **Configuraciones** (valores por país administrados desde `country-config.json`), con navegación en rail lateral fijo |
 
-Todas las salidas se verifican por **paridad canónica** contra los baselines aprobados: 292 tests que incluyen los flujos end-to-end (generar → escribir a disco → comparar con lo aprobado) y la suite NI que nunca se mueve.
+Todas las salidas se verifican por **paridad canónica** contra los baselines aprobados: 315 tests que incluyen los flujos end-to-end (generar → escribir a disco → comparar con lo aprobado) y la suite NI que nunca se mueve.
 
 ## Requisitos
 

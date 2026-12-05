@@ -702,14 +702,24 @@ fn register_generate_callbacks(
                 }
             };
 
-            match GenerateCleanCatalog::run_with(
+            // S4: the Generate view's Internal/External picker applies to
+            // this run only; the override is cleared as soon as it returns.
+            let image_override = match generate.get_image_mode().as_str() {
+                "external" => Some(catalog_countries::config::ImageMode::External),
+                "internal" => Some(catalog_countries::config::ImageMode::Internal),
+                _ => None,
+            };
+            catalog_countries::config::set_image_override(image_override);
+            let run_result = GenerateCleanCatalog::run_with(
                 &CalamineReader,
                 catalog_countries::spec(country),
                 &path,
                 &run_id,
                 artifacts,
                 existence.as_ref(),
-            ) {
+            );
+            catalog_countries::config::set_image_override(None);
+            match run_result {
                 Ok(bundle) => {
                     generate.set_master_bytes(bundle.files[0].1.len() as i32);
                     generate.set_sales_bytes(bundle.files[1].1.len() as i32);
@@ -739,6 +749,19 @@ fn register_generate_callbacks(
                     generate.set_error_code(error.code().into());
                 }
             }
+        });
+    }
+
+    // S4: re-default the image picker when the country changes (internal
+    // for a country without a configured url, external otherwise).
+    {
+        let weak = ui.as_weak();
+        let generate = ui.global::<GenerateState>();
+        generate.on_country_changed(move |country| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            push_image_defaults(&ui, country.as_str());
         });
     }
 }
@@ -1142,7 +1165,8 @@ fn register_deletion_callbacks(ui: &MainWindow) {
                 .iter()
                 .filter(|child| child.name == "category-assignment")
                 .count();
-            let output = deletion_file_name(catalog_countries::rules_for(country).output_prefix);
+            let output =
+                deletion_file_name(catalog_countries::effective_rules(country).output_prefix);
             deletion.set_category_count(categories as i32);
             deletion.set_assignment_count(assignments as i32);
             deletion.set_output_file(output.into());
@@ -1311,10 +1335,200 @@ fn register_result_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
 }
 
 /// Builds the desktop shell with its globals wired up.
+/// Loads one country's effective rules (defaults + installed overlay) into
+/// the Settings form.
+fn load_settings_country(ui: &MainWindow, country: &str) {
+    let rules = if country == "HN" {
+        catalog_countries::effective_rules(catalog_domain::Country::Hn)
+    } else {
+        catalog_countries::effective_rules(catalog_domain::Country::Ni)
+    };
+    let settings = ui.global::<SettingsState>();
+    settings.set_editing_country(country.into());
+    settings.set_currency(rules.currency.into());
+    settings.set_master_catalog(rules.master_catalog.into());
+    settings.set_sales_catalog(rules.sales_catalog.into());
+    settings.set_payment_term(rules.payment_term.into());
+    settings.set_fixed_option_price(rules.fixed_option_price.into());
+    settings.set_prln_price(rules.prln_price.into());
+    settings.set_output_prefix(rules.output_prefix.into());
+    settings.set_pricebook_list(rules.pricebook_list.into());
+    settings.set_pricebook_sale(rules.pricebook_sale.into());
+    settings.set_pricebook_list_suffix(rules.pricebook_list_suffix.into());
+    settings.set_pricebook_sale_suffix(rules.pricebook_sale_suffix.into());
+    settings.set_inventory_list(rules.inventory_list.into());
+    settings.set_inventory_allocation(rules.inventory_allocation.unwrap_or("").into());
+    settings.set_inventory_default_instock(rules.inventory_default_instock.into());
+    settings.set_inventory_description(rules.inventory_description.into());
+    settings.set_inventory_full_header(rules.inventory_full_header);
+    settings.set_inventory_full_record(rules.inventory_full_record);
+    settings.set_phone_pricing(rules.phone_pricing.unwrap_or("").into());
+    settings.set_image_base_path(rules.image_base_path.into());
+    settings.set_image_external_url(rules.image_external_url.unwrap_or("").into());
+    settings.set_image_check_url(rules.image_check_url.unwrap_or("").into());
+    settings.set_status("".into());
+    settings.set_status_error(false);
+}
+
+/// Settings view wiring: initial load, country switch/reload, and save the
+/// edited country to `country-config.json`, installing the overlay so the
+/// next project generates with the new values. The other country's stored
+/// overrides are preserved as they are.
+pub fn register_settings_callbacks(ui: &MainWindow) {
+    load_settings_country(ui, "NI");
+
+    {
+        let weak = ui.as_weak();
+        let settings = ui.global::<SettingsState>();
+        settings.on_select_country(move |country| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            load_settings_country(&ui, country.as_str());
+        });
+    }
+
+    {
+        let weak = ui.as_weak();
+        let settings = ui.global::<SettingsState>();
+        settings.on_reload(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let country = ui
+                .global::<SettingsState>()
+                .get_editing_country()
+                .to_string();
+            load_settings_country(&ui, &country);
+        });
+    }
+
+    {
+        let weak = ui.as_weak();
+        let settings = ui.global::<SettingsState>();
+        settings.on_save(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let settings = ui.global::<SettingsState>();
+            let country = settings.get_editing_country().to_string();
+
+            let text = |value: slint::SharedString| Some(value.to_string());
+            let optional = |value: slint::SharedString| {
+                let value = value.to_string();
+                if value.is_empty() {
+                    Some(None)
+                } else {
+                    Some(Some(value))
+                }
+            };
+            let overrides = catalog_countries::config::RuleOverrides {
+                currency: text(settings.get_currency()),
+                master_catalog: text(settings.get_master_catalog()),
+                sales_catalog: text(settings.get_sales_catalog()),
+                payment_term: text(settings.get_payment_term()),
+                fixed_option_price: text(settings.get_fixed_option_price()),
+                prln_price: text(settings.get_prln_price()),
+                output_prefix: text(settings.get_output_prefix()),
+                pricebook_list: text(settings.get_pricebook_list()),
+                pricebook_sale: text(settings.get_pricebook_sale()),
+                pricebook_list_suffix: text(settings.get_pricebook_list_suffix()),
+                pricebook_sale_suffix: text(settings.get_pricebook_sale_suffix()),
+                inventory_list: text(settings.get_inventory_list()),
+                inventory_allocation: optional(settings.get_inventory_allocation()),
+                inventory_default_instock: text(settings.get_inventory_default_instock()),
+                inventory_description: text(settings.get_inventory_description()),
+                inventory_full_header: Some(settings.get_inventory_full_header()),
+                inventory_full_record: Some(settings.get_inventory_full_record()),
+                phone_pricing: optional(settings.get_phone_pricing()),
+                image_base_path: text(settings.get_image_base_path()),
+                image_external_url: optional(settings.get_image_external_url()),
+                image_check_url: optional(settings.get_image_check_url()),
+            };
+
+            let mut config = match catalog_countries::config::load_from_disk() {
+                Ok(config) => config.unwrap_or_default(),
+                Err(error) => {
+                    // Never rebuild the document from a failed read: that
+                    // would silently drop the other country's stored
+                    // overrides while reporting success
+                    // (R4-silent-config-wipe, corroborated by the refuter).
+                    settings.set_status(
+                        format!("Error: no se pudo leer country-config.json — {error}").into(),
+                    );
+                    settings.set_status_error(true);
+                    return;
+                }
+            };
+            if country == "HN" {
+                config.hn = overrides;
+            } else {
+                config.ni = overrides;
+            }
+
+            match catalog_countries::config::save_to_disk(&config) {
+                Ok(path) => {
+                    catalog_countries::config::install(config);
+                    // The saved values are live now: re-default the Generate
+                    // image picker for the country that view is showing (S3
+                    // "los flujos usan los valores vigentes" + S4 preselection
+                    // — without this the next run would still emit the old
+                    // location and External stays locked).
+                    let generate_country = ui
+                        .global::<GenerateState>()
+                        .get_selected_country()
+                        .to_string();
+                    push_image_defaults(&ui, &generate_country);
+                    settings.set_status(format!("Guardado en {}", path.display()).into());
+                    settings.set_status_error(false);
+                }
+                Err(error) => {
+                    settings.set_status(format!("Error: {error}").into());
+                    settings.set_status_error(true);
+                }
+            }
+        });
+    }
+}
+
+/// Pushes the image-location default for a country into the Generate view:
+/// the country default is preselected and External only unlocks when the
+/// country has a configured `image_external_url`.
+fn push_image_defaults(ui: &MainWindow, country: &str) {
+    let rules = if country == "HN" {
+        catalog_countries::effective_rules(catalog_domain::Country::Hn)
+    } else {
+        catalog_countries::effective_rules(catalog_domain::Country::Ni)
+    };
+    let generate = ui.global::<GenerateState>();
+    let external_available = rules.image_external_url.is_some();
+    generate.set_image_external_available(external_available);
+    generate.set_image_mode(
+        if external_available {
+            "external"
+        } else {
+            "internal"
+        }
+        .into(),
+    );
+}
+
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
         .set_enabled(platform::animations_enabled());
+    // Runtime country configuration: install a saved overlay before the
+    // Settings form reads effective rules. A file that exists but cannot
+    // be parsed is surfaced in the form after registration — never silently
+    // ignored (that silence is what let a later save wipe stored overrides).
+    let config_error = match catalog_countries::config::load_from_disk() {
+        Ok(Some(config)) => {
+            catalog_countries::config::install(config);
+            String::new()
+        }
+        Ok(None) => String::new(),
+        Err(error) => error,
+    };
     let flow = Rc::new(RefCell::new(FlowState::new()));
     let result = Rc::new(RefCell::new(None));
     register_generate_callbacks(&ui, &flow, &result);
@@ -1322,6 +1536,15 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     register_deletion_callbacks(&ui);
     register_catalog_callbacks(&ui, &flow);
     register_result_callbacks(&ui, &flow);
+    register_settings_callbacks(&ui);
+    // Registration clears the status; re-apply a rejected config signal last
+    // so the form shows it on first paint.
+    if !config_error.is_empty() {
+        let settings = ui.global::<SettingsState>();
+        settings.set_status(format!("Error: country-config.json ilegible — {config_error}").into());
+        settings.set_status_error(true);
+    }
+    push_image_defaults(&ui, "NI");
     Ok(ui)
 }
 

@@ -4,7 +4,7 @@ use crate::engine::{
     rows_normalized,
 };
 use crate::ports::WorkbookReader;
-use catalog_countries::{CountrySpec, bundle_names, rules_for};
+use catalog_countries::{CountrySpec, bundle_names, effective_rules};
 use catalog_domain::{
     ArtifactManifest, Severity, ValidationFinding, ValidationReport, Workbook, XmlDocument,
     to_xml_string,
@@ -64,7 +64,7 @@ impl GenerateCleanCatalog {
             ));
         }
 
-        let rules = rules_for(spec.country);
+        let rules = effective_rules(spec.country);
         let names = bundle_names(rules);
         let workbook: Workbook = reader
             .read(path)
@@ -82,7 +82,7 @@ impl GenerateCleanCatalog {
         // of attempted - unless verification data was supplied, where the
         // groups already carry the verified paths. The master falls back to
         // the NI convention paths and emits no per-color group.
-        if rules_for(spec.country).image_check_url.is_some() && existence.is_none() {
+        if effective_rules(spec.country).image_check_url.is_some() && existence.is_none() {
             findings
                 .findings
                 .push(image_verification_unavailable_finding(spec));
@@ -107,11 +107,11 @@ impl GenerateCleanCatalog {
 
             let list_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_list_pricebook(&priced, rules_for(spec.country)),
+                root: build_list_pricebook(&priced, effective_rules(spec.country)),
             });
             let sale_xml = to_xml_string(&XmlDocument {
                 declaration: true,
-                root: build_sale_pricebook(&priced, rules_for(spec.country)),
+                root: build_sale_pricebook(&priced, effective_rules(spec.country)),
             });
             let inventory_xml = to_xml_string(&XmlDocument {
                 declaration: true,
@@ -251,7 +251,9 @@ fn image_verification_unavailable_finding(spec: &CountrySpec) -> ValidationFindi
             catalog_countries::canonical::CANONICAL_TABS[0],
         ),
         entity: None,
-        raw_value: rules_for(spec.country).image_check_url.map(str::to_string),
+        raw_value: effective_rules(spec.country)
+            .image_check_url
+            .map(str::to_string),
         consequence: "image verification is unavailable offline, so image groups keep the fixed NI convention paths and no per-color group is emitted",
         remediation: "run the image verification (IMAGE_CHECK_BASE_URL) against the CDN and regenerate to link the verified images",
     }

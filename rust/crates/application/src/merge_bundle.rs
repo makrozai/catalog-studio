@@ -11,7 +11,7 @@ use crate::engine::merge::{merge_master_decided, merge_sales_decided};
 use crate::generate_clean::iso_utc_now;
 use crate::merge_review::{Decision, DecisionJournal, MergeReview, MergeSource, ProposedChange};
 use crate::ports::XmlReader;
-use catalog_countries::rules_for;
+use catalog_countries::effective_rules;
 use catalog_domain::{
     ArtifactManifest, ArtifactReport, Country, DecisionRecord, MasterReport, MergeReport,
     ReadError, SalesReport, XmlDocument, XmlNode, to_xml_string,
@@ -131,7 +131,7 @@ const MERGE_COUNTRIES: [Country; 2] = [Country::Ni, Country::Hn];
 /// guess. No country owning the pair is an error, whatever the ids are.
 fn country_for(master_catalog_id: &str, sales_catalog_id: &str) -> Result<Country, MergeError> {
     for country in MERGE_COUNTRIES {
-        let rules = rules_for(country);
+        let rules = effective_rules(country);
         if rules.master_catalog == master_catalog_id && rules.sales_catalog == sales_catalog_id {
             return Ok(country);
         }

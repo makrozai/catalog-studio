@@ -53,11 +53,13 @@ jobs:
             pkg-config \
             libfontconfig1-dev \
             libxkbcommon-dev \
+            libxkbcommon-x11-0 \
             libwayland-dev \
             libxcb-render0-dev \
             libxcb-shape0-dev \
             libxcb-xfixes0-dev \
-            libssl-dev
+            libssl-dev \
+            xvfb
 
       # Roadmap Stage 8 line 188: documentation checks. Dependency-free
       # Python 3 (stdlib only) over docs/**/*.md:
@@ -163,7 +165,9 @@ jobs:
 
       # Parity fixtures run inside the test suite; no GT jobs and no
       # release/publish steps by design. `--locked` asserts the committed
-      # Cargo.lock instead of re-resolving dependencies.
+      # Cargo.lock instead of re-resolving dependencies. The Settings
+      # regression test constructs a real Slint window, so the headless
+      # runner executes the suite under Xvfb.
       - name: rustfmt
         run: cargo fmt --manifest-path rust/Cargo.toml --check
 
@@ -171,4 +175,4 @@ jobs:
         run: cargo clippy --manifest-path rust/Cargo.toml --all-targets --locked -- -D warnings
 
       - name: test
-        run: cargo test --manifest-path rust/Cargo.toml --workspace --locked
+        run: xvfb-run --auto-servernum cargo test --manifest-path rust/Cargo.toml --workspace --locked

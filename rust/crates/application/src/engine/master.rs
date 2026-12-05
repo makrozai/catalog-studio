@@ -4,7 +4,7 @@ use crate::engine::{
     shared_options,
 };
 use catalog_countries::rules::{Rules, image_location};
-use catalog_countries::{CountrySpec, rules_for};
+use catalog_countries::{CountrySpec, effective_rules};
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
     is_empty,
@@ -58,7 +58,7 @@ pub fn build_master(
         ));
     }
 
-    let rules = rules_for(spec.country);
+    let rules = effective_rules(spec.country);
     let mut findings = ValidationReport { findings: vec![] };
 
     let equipment = sheet(workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;

@@ -8,12 +8,14 @@ import { GenerateFlow } from "generate.slint";
 import { MergeReviewFlow } from "merge.slint";
 export { MergeState, MergeRow } from "merge.slint";
 import { ResultFlow } from "result.slint";
+import { SettingsFlow } from "settings.slint";
 
 export { MaterialWindowAdapter } from "@material";
 export { CatalogState, CatalogRow } from "catalog.slint";
 export { DeletionState } from "deletion.slint";
 export { GenerateState } from "generate.slint";
 export { ResultState } from "result.slint";
+export { SettingsState } from "settings.slint";
 export { Motion } from "brand.slint";
 
 export global Navigation {
@@ -89,6 +91,7 @@ component NavItem inherits Rectangle {
 
 export component MainWindow inherits MaterialWindow {
     title: "Catalog Studio";
+    icon: @image-url("../assets/brand/catalog-studio-icon.png");
 
     init => {
         Palette.color_scheme = ColorScheme.dark;
@@ -218,6 +221,12 @@ export component MainWindow inherits MaterialWindow {
                     active: Navigation.current_view == "Deletion";
                     activated => { Navigation.current_view = "Deletion"; }
                 }
+                NavItem {
+                    label: "Configuraciones";
+                    icon: @image-url("../assets/brand/icons/settings.svg");
+                    active: Navigation.current_view == "Configuraciones";
+                    activated => { Navigation.current_view = "Configuraciones"; }
+                }
             }
 
             // Bottom-pinned utility (the rail box uses alignment:start, so
@@ -264,6 +273,7 @@ export component MainWindow inherits MaterialWindow {
                     if Navigation.current_view == "Result" : ResultFlow {}
                     if Navigation.current_view == "Catalog" : CatalogFlow {}
                     if Navigation.current_view == "Deletion" : DeletionFlow {}
+                    if Navigation.current_view == "Configuraciones" : SettingsFlow {}
                 }
             }
         }

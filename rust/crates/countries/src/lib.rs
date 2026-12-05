@@ -1,11 +1,12 @@
 pub mod canonical;
+pub mod config;
 pub mod gt;
 pub mod hn;
 pub mod ni;
 pub mod ni_order;
 pub mod rules;
 
-pub use rules::{BundleNames, Rules, bundle_names, rules_for};
+pub use rules::{BundleNames, Rules, bundle_names, effective_rules, rules_for};
 
 use catalog_domain::{Country, TemplateSheet, TemplateSpec};
 

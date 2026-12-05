@@ -1,6 +1,6 @@
 use crate::engine::{GenerateError, dedup_by, derive_category_code, rows_na_only, rows_normalized};
+use catalog_countries::effective_rules;
 use catalog_countries::rules::{Rules, image_location};
-use catalog_countries::rules_for;
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
 };
@@ -19,7 +19,7 @@ pub fn build_sales(
         ));
     }
 
-    let rules = rules_for(spec.country);
+    let rules = effective_rules(spec.country);
     let mut findings = ValidationReport { findings: vec![] };
 
     let equipment = sheet(workbook, catalog_countries::canonical::CANONICAL_TABS[0])?;
