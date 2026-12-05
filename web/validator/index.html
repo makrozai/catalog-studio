@@ -177,6 +177,298 @@
         color: var(--error);
       }
 
+      .status.warn {
+        border-color: var(--warning);
+      }
+
+      .status.warn h2 {
+        color: var(--warning);
+      }
+
+      /* ---- animated entrance for report blocks ---- */
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .status,
+      .chart-card,
+      .browser-card {
+        animation: fadeUp 320ms ease-out both;
+      }
+
+      /* ---- stat chips with flat colored icon tiles ---- */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px 8px 8px;
+        background: var(--surface-high);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        color: var(--text);
+        cursor: pointer;
+        font-family: "Work Sans", sans-serif;
+        transition: transform 160ms ease, border-color 160ms ease,
+          box-shadow 160ms ease;
+        animation: fadeUp 360ms ease-out both;
+      }
+
+      .chip:nth-child(2) {
+        animation-delay: 70ms;
+      }
+
+      .chip:nth-child(3) {
+        animation-delay: 140ms;
+      }
+
+      .chip:hover {
+        transform: translateY(-2px);
+        border-color: var(--action);
+        box-shadow: 0 6px 16px rgb(0 0 0 / 35%);
+      }
+
+      .chip.active {
+        border-color: var(--action);
+        box-shadow: 0 0 0 1px var(--action);
+      }
+
+      .chip .tile {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+
+      .chip .tile svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .chip-text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        line-height: 1.1;
+      }
+
+      .chip .num {
+        font-family: "Outfit", sans-serif;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .chip .chip-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      /* ---- category distribution chart ---- */
+      .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 0;
+      }
+
+      .bar-label {
+        width: 240px;
+        flex: none;
+        font-size: 13px;
+        color: var(--text);
+        text-align: right;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .bar-track {
+        flex: 1;
+        height: 14px;
+        background: var(--surface-high);
+        border-radius: 7px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--accent);
+        border-radius: inherit;
+        transition: width 800ms cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+
+      .bar-count {
+        width: 56px;
+        flex: none;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* ---- product/plan/category browser ---- */
+      .browser-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .browser-head h2 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 16px;
+      }
+
+      .tile.small {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+
+      .tile.small svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .count-badge {
+        background: var(--action);
+        color: var(--background);
+        border-radius: 12px;
+        padding: 2px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .browser-close {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        border-radius: 16px;
+        padding: 6px 16px;
+        cursor: pointer;
+        font-family: "Work Sans", sans-serif;
+        font-size: 13px;
+        transition: border-color 160ms ease, color 160ms ease;
+      }
+
+      .browser-close:hover {
+        border-color: var(--action);
+        color: var(--text);
+      }
+
+      .browser-search {
+        width: 100%;
+        box-sizing: border-box;
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: var(--text);
+        font-family: "Work Sans", sans-serif;
+        font-size: 14px;
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+      }
+
+      .browser-search:focus {
+        outline: none;
+        border-color: var(--action);
+        box-shadow: 0 0 0 2px rgb(235 153 255 / 25%);
+      }
+
+      .browser-table {
+        max-height: 420px;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+
+      .browser-table table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      .browser-table th {
+        position: sticky;
+        top: 0;
+        background: var(--surface-high);
+        color: var(--text-muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        text-align: left;
+        padding: 10px 14px;
+      }
+
+      .browser-table td {
+        padding: 8px 14px;
+        border-top: 1px solid var(--border);
+      }
+
+      .browser-table tbody tr:nth-child(even) {
+        background: rgb(255 250 202 / 2%);
+      }
+
+      .browser-table tbody tr:hover {
+        background: var(--surface-high);
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+      }
+
+      .dim {
+        color: var(--text-muted);
+      }
+
+      .browser-note {
+        margin: 10px 14px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .status,
+        .chart-card,
+        .browser-card,
+        .chip {
+          animation: none;
+        }
+        .bar-fill,
+        .chip {
+          transition: none;
+        }
+      }
+
       .status p {
         margin: 0;
         color: var(--text-muted);
@@ -267,8 +559,10 @@
         <code>rust/crates/countries/src/canonical.rs</code>, códigos de hallazgo en
         <code>rust/crates/application/src/inspect.rs</code>, celdas en blanco según
         <code>rust/crates/domain/src/normalize.rs</code> (identidad en blanco = error;
-        el resto se reporta como warning agregado) y dominio de moneda por país
-        (NI: NIO/C$, HN: HNL). Hoja de cálculo con
+        el resto se reporta como warning agregado), dominio de moneda por país
+        (NI: NIO/C$, HN: HNL) y controles cruzados: códigos duplicados, categorías
+        inexistentes, precios huérfanos/no numéricos y padres de categoría rotos —
+        todos comportamientos reales de la app. Hoja de cálculo con
         <code>SheetJS</code> (Apache-2.0).
       </footer>
     </main>

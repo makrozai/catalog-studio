@@ -169,3 +169,149 @@ function loadFixture() {
 }
 
 console.log("validate.test: all assertions passed");
+
+// ---- Stats, new validation points and the three-state verdict ----
+
+// 11. Stats: counts and rows for the clickable lists.
+{
+  const result = validate(loadFixture(), "NI");
+  assert.ok(result.stats.products.length > 0, "products must be listed");
+  assert.ok(result.stats.plans.length > 0, "plans must be listed");
+  assert.ok(result.stats.categories.length > 0, "categories must be listed");
+  const first = result.stats.products[0];
+  assert.ok(first.code, "each product row carries its ITEM_CODE");
+  assert.ok("name" in first && "category" in first, "product rows carry name and category");
+}
+
+// 12. Duplicate ITEM_CODEs in a one-row-per-code tab → DUPLICATE_CODES warning.
+{
+  const wb = loadFixture();
+  const tab = "BASE EQUIPOS_ACC_EQUIPOS HOGAR";
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[tab], { header: 1, raw: false, defval: "" });
+  const codeIdx = rows[0].indexOf("ITEM_CODE");
+  rows.push([...rows[1]]);
+  wb.Sheets[tab] = XLSX.utils.aoa_to_sheet(rows);
+  const result = validate(wb, "NI");
+  const dup = result.warnings.find((f) => f.code === "DUPLICATE_CODES");
+  assert.ok(dup, "a duplicated ITEM_CODE must be reported");
+  assert.ok(dup.message.includes(rows[1][codeIdx]), "the duplicated code must be named");
+}
+
+// 13. Product → category cross-check and orphan price rows.
+{
+  const wb = loadFixture();
+  const eq = "BASE EQUIPOS_ACC_EQUIPOS HOGAR";
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[eq], { header: 1, raw: false, defval: "" });
+  const catIdx = rows[0].indexOf("CATEGORY_CODE");
+  rows[1][catIdx] = "NOEXISTE";
+  wb.Sheets[eq] = XLSX.utils.aoa_to_sheet(rows);
+
+  const price = "price_master_claroni";
+  const prows = XLSX.utils.sheet_to_json(wb.Sheets[price], { header: 1, raw: false, defval: "" });
+  prows.push([...prows[1]]);
+  prows[prows.length - 1][0] = "MISSING-SKU";
+  wb.Sheets[price] = XLSX.utils.aoa_to_sheet(prows);
+
+  const result = validate(wb, "NI");
+  assert.ok(
+    result.warnings.some((f) => f.code === "UNKNOWN_CATEGORY"),
+    "an unknown category reference must be reported",
+  );
+  assert.ok(
+    result.warnings.some((f) => f.code === "ORPHAN_PRICE"),
+    "a price row without a product must be reported",
+  );
+}
+
+// 14. Lettered prices flagged, locale-formatted prices accepted.
+{
+  const wb = loadFixture();
+  const tab = "price_master_claroni";
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[tab], { header: 1, raw: false, defval: "" });
+  const listIdx = rows[0].indexOf("LIST_PRICE");
+  rows[1][listIdx] = "gratis";
+  wb.Sheets[tab] = XLSX.utils.aoa_to_sheet(rows);
+  const bad = validate(wb, "NI");
+  assert.ok(
+    bad.warnings.some((f) => f.code === "NON_NUMERIC_PRICE"),
+    "a lettered price must be reported",
+  );
+
+  const wb2 = loadFixture();
+  const rows2 = XLSX.utils.sheet_to_json(wb2.Sheets[tab], { header: 1, raw: false, defval: "" });
+  rows2[1][listIdx] = "1.234,56"; // locale format the app normalizes
+  wb2.Sheets[tab] = XLSX.utils.aoa_to_sheet(rows2);
+  const ok = validate(wb2, "NI");
+  assert.ok(
+    !ok.warnings.some((f) => f.code === "NON_NUMERIC_PRICE"),
+    "a locale price must not be flagged",
+  );
+}
+
+// 15. Orphan PARENT_CODE flagged; roots with a blank parent are fine.
+{
+  const wb = loadFixture();
+  const tab = "CATEGORY_SALES";
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[tab], { header: 1, raw: false, defval: "" });
+  const parentIdx = rows[0].indexOf("PARENT_CODE");
+  rows[1][parentIdx] = "NOEXISTE";
+  wb.Sheets[tab] = XLSX.utils.aoa_to_sheet(rows);
+  const result = validate(wb, "NI");
+  assert.ok(
+    result.warnings.some((f) => f.code === "ORPHAN_PARENT"),
+    "an orphan parent category must be reported",
+  );
+}
+
+// 16. The verdict has three states: ok, ok_with_warnings, invalid.
+{
+  const dirty = validate(loadFixture(), "NI");
+  assert.equal(dirty.verdict, "ok_with_warnings", "the real fixture carries warnings");
+
+  const broken = loadFixture();
+  delete broken.Sheets[CANONICAL_TABS[0]];
+  broken.SheetNames = broken.SheetNames.filter((n) => n !== CANONICAL_TABS[0]);
+  assert.equal(validate(broken, "NI").verdict, "invalid", "a missing tab is invalid");
+
+  // Synthetic perfect workbook: no blanks anywhere (the category parent is
+  // self-referential purely to avoid the legitimate root blank).
+  const clean = { SheetNames: [], Sheets: {} };
+  const rowsByTab = {
+    "BASE EQUIPOS_ACC_EQUIPOS HOGAR": [
+      [
+        "ITEM_CODE",
+        "NAME",
+        "DESCRIPTION",
+        "LANGUAGE",
+        "LIST_PRICE",
+        "OFFER_PRICE",
+        "CURRENCY",
+        "CATEGORY_CODE",
+        "TYPE",
+        "BUYABLE",
+        "ENABLED",
+      ],
+      ["NI-EQ-1", "Phone", "Desc", "es", "100", "90", "NIO", "cat1", "phone", "true", "true"],
+    ],
+    "PLANES POSTPAGO": [
+      ["ITEM_CODE", "NAME", "DESCRIPTION", "LANGUAGE", "LIST_PRICE", "CURRENCY", "CATEGORY_CODE", "TYPE"],
+      ["NI-PL-1", "Plan", "Desc", "es", "50", "NIO", "cat1", "plan"],
+    ],
+    "price_master_claroni": [
+      ["ITEM_CODE", "LIST_PRICE", "OFFER_PRICE", "PLAN_CODE", "SEQUENCE"],
+      ["NI-EQ-1", "100", "90", "NI-PL-1", "1"],
+    ],
+    CATEGORY_SALES: [
+      ["CATEGORY_CODE", "PARENT_CODE", "NAME", "DESCRIPTION"],
+      ["cat1", "cat1", "Root", "Desc"],
+    ],
+  };
+  for (const [tab, data] of Object.entries(rowsByTab)) {
+    clean.SheetNames.push(tab);
+    clean.Sheets[tab] = XLSX.utils.aoa_to_sheet(data);
+  }
+  const result = validate(clean, "NI");
+  assert.equal(result.errors.length, 0, `clean workbook must have no errors: ${JSON.stringify(result.errors)}`);
+  assert.equal(result.warnings.length, 0, `clean workbook must have no warnings: ${JSON.stringify(result.warnings)}`);
+  assert.equal(result.verdict, "ok", "a perfect workbook must be verdict ok");
+}

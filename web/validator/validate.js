@@ -82,6 +82,17 @@ function finding(severity, code, message, extra = {}) {
   return { severity, code, message, ...extra };
 }
 
+function cellOf(row, idx) {
+  if (idx === undefined || idx < 0 || idx >= row.length) return "";
+  return String(row[idx] ?? "").trim();
+}
+
+// A price that contains letters cannot be parsed by the app (it normalizes
+// thousand/decimal separators only, so "1.234,56" is fine but "gratis" is not).
+function hasLetters(value) {
+  return /[A-Za-z]/.test(value);
+}
+
 /**
  * Validate a parsed SheetJS workbook against the app's canonical contract.
  * Returns { country, ok, errors, warnings, infos } — `ok` means no errors
@@ -92,6 +103,15 @@ export function validate(workbook, country) {
   const warnings = [];
   const infos = [];
   const sheetNames = workbook.SheetNames || [];
+
+  // Per-tab lists for the clickable totals, plus collectors for the
+  // cross-row detail checks (aggregated into warnings after the loop).
+  const stats = { products: [], plans: [], categories: [] };
+  const categoryCodes = new Set();
+  const duplicateSignals = []; // { tab, code, row }
+  const priceOrphanSignals = []; // { row, code }
+  const parentSignals = []; // { row, parent }
+  const nonNumericSignals = []; // { tab, column, row, value }
 
   for (const tab of CANONICAL_TABS) {
     if (!sheetNames.includes(tab)) {
@@ -190,6 +210,53 @@ export function validate(workbook, country) {
           );
         }
       }
+
+      // Per-tab lists (clickable totals) and detail-check signals.
+      if (tab === CANONICAL_TABS[0]) {
+        const code = cellOf(row, indexOf.get("ITEM_CODE"));
+        if (code) {
+          stats.products.push({
+            row: excelRow,
+            code,
+            name: cellOf(row, indexOf.get("NAME")),
+            category: cellOf(row, indexOf.get("CATEGORY_CODE")),
+          });
+          duplicateSignals.push({ tab, code, row: excelRow });
+        }
+        for (const column of ["LIST_PRICE", "OFFER_PRICE"]) {
+          const value = cellOf(row, indexOf.get(column));
+          if (value && hasLetters(value)) {
+            nonNumericSignals.push({ tab, column, row: excelRow, value });
+          }
+        }
+      } else if (tab === CANONICAL_TABS[1]) {
+        const code = cellOf(row, indexOf.get("ITEM_CODE"));
+        if (code) {
+          stats.plans.push({ row: excelRow, code, name: cellOf(row, indexOf.get("NAME")) });
+          duplicateSignals.push({ tab, code, row: excelRow });
+        }
+        const value = cellOf(row, indexOf.get("LIST_PRICE"));
+        if (value && hasLetters(value)) {
+          nonNumericSignals.push({ tab, column: "LIST_PRICE", row: excelRow, value });
+        }
+      } else if (tab === CANONICAL_TABS[2]) {
+        const code = cellOf(row, indexOf.get("ITEM_CODE"));
+        if (code) priceOrphanSignals.push({ row: excelRow, code });
+        for (const column of ["LIST_PRICE", "OFFER_PRICE"]) {
+          const value = cellOf(row, indexOf.get(column));
+          if (value && hasLetters(value)) {
+            nonNumericSignals.push({ tab, column, row: excelRow, value });
+          }
+        }
+      } else if (tab === CANONICAL_TABS[3]) {
+        const code = cellOf(row, indexOf.get("CATEGORY_CODE"));
+        if (code) {
+          stats.categories.push({ row: excelRow, code, name: cellOf(row, indexOf.get("NAME")) });
+          categoryCodes.add(code);
+        }
+        const parent = cellOf(row, indexOf.get("PARENT_CODE"));
+        if (parent) parentSignals.push({ row: excelRow, parent });
+      }
     }
     for (const [column, bucket] of blanksByColumn) {
       warnings.push(
@@ -201,14 +268,116 @@ export function validate(workbook, country) {
         ),
       );
     }
+
+    // Duplicate one-row-per-code codes: the app keeps the first row and
+    // drops the rest, so surface them before generation silently loses data.
+    const dupGroups = new Map();
+    for (const signal of duplicateSignals) {
+      if (signal.tab !== tab) continue;
+      const rows = dupGroups.get(signal.code) || [];
+      rows.push(signal.row);
+      dupGroups.set(signal.code, rows);
+    }
+    const dupEntries = [...dupGroups.entries()].filter(([, rows]) => rows.length > 1);
+    if (dupEntries.length > 0) {
+      const sample = dupEntries
+        .slice(0, 5)
+        .map(([code, rows]) => `${code} (filas ${rows.join(", ")})`)
+        .join(", ");
+      warnings.push(
+        finding(
+          "warning",
+          "DUPLICATE_CODES",
+          `${dupEntries.length} código(s) duplicados en "${tab}" — la app conserva la primera fila: ${sample}${dupEntries.length > 5 ? ", …" : ""}.`,
+          { tab, count: dupEntries.length },
+        ),
+      );
+    }
+
+    const byColumn = new Map();
+    for (const signal of nonNumericSignals) {
+      if (signal.tab !== tab) continue;
+      const bucket = byColumn.get(signal.column) || { count: 0, rows: [] };
+      bucket.count += 1;
+      if (bucket.rows.length < 5) bucket.rows.push(signal.row);
+      byColumn.set(signal.column, bucket);
+    }
+    for (const [column, bucket] of byColumn) {
+      warnings.push(
+        finding(
+          "warning",
+          "NON_NUMERIC_PRICE",
+          `${bucket.count} precio(s) no numéricos en "${tab}" columna "${column}" (filas ${bucket.rows.join(", ")}${bucket.count > bucket.rows.length ? ", …" : ""}).`,
+          { tab, column, count: bucket.count, rows: bucket.rows },
+        ),
+      );
+    }
   }
+
+  // Cross-tab detail checks (they need every tab parsed first).
+  if (stats.products.length > 0) {
+    const productCodes = new Set(stats.products.map((p) => p.code));
+    const orphans = priceOrphanSignals.filter((signal) => !productCodes.has(signal.code));
+    if (orphans.length > 0) {
+      const sample = orphans
+        .slice(0, 5)
+        .map((o) => `fila ${o.row} → ${o.code}`)
+        .join(", ");
+      warnings.push(
+        finding(
+          "warning",
+          "ORPHAN_PRICE",
+          `${orphans.length} fila(s) de precios sin producto en "price_master_claroni": ${sample}${orphans.length > 5 ? ", …" : ""}.`,
+          { count: orphans.length },
+        ),
+      );
+    }
+  }
+
+  if (categoryCodes.size > 0) {
+    const unknown = stats.products.filter((p) => p.category && !categoryCodes.has(p.category));
+    if (unknown.length > 0) {
+      const sample = unknown
+        .slice(0, 5)
+        .map((p) => `${p.code} → ${p.category}`)
+        .join(", ");
+      warnings.push(
+        finding(
+          "warning",
+          "UNKNOWN_CATEGORY",
+          `${unknown.length} producto(s) apuntan a una categoría que no existe en "CATEGORY_SALES": ${sample}${unknown.length > 5 ? ", …" : ""}.`,
+          { count: unknown.length },
+        ),
+      );
+    }
+    const orphanParents = parentSignals.filter((signal) => !categoryCodes.has(signal.parent));
+    if (orphanParents.length > 0) {
+      const sample = orphanParents
+        .slice(0, 5)
+        .map((o) => `fila ${o.row} → ${o.parent}`)
+        .join(", ");
+      warnings.push(
+        finding(
+          "warning",
+          "ORPHAN_PARENT",
+          `${orphanParents.length} categoría(es) con un PARENT_CODE inexistente: ${sample}${orphanParents.length > 5 ? ", …" : ""}.`,
+          { count: orphanParents.length },
+        ),
+      );
+    }
+  }
+
+  const verdict =
+    errors.length > 0 ? "invalid" : warnings.length > 0 ? "ok_with_warnings" : "ok";
 
   return {
     country,
     ok: errors.length === 0,
+    verdict,
     errors,
     warnings,
     infos,
+    stats,
   };
 }
 
