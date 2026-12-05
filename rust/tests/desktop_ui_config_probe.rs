@@ -117,25 +117,32 @@ fn s3_malformed_config_is_an_error_and_the_file_is_never_touched() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-// ---- S3: save location = exe dir first, else AppData ----
+// ---- S3: save location = exe dir first, else the per-user config dir ----
 
 #[test]
 fn s3_config_location_is_exe_dir_then_appdata() {
     let candidates = config_file_candidates();
     assert!(
         candidates.len() >= 2,
-        "expected exe-dir + AppData candidates: {candidates:?}"
+        "expected exe-dir + per-user candidates: {candidates:?}"
     );
     let exe = std::env::current_exe().unwrap();
     let expect_first = exe.parent().unwrap().join("country-config.json");
     assert_eq!(candidates[0], expect_first, "exe-dir must be first");
-    let appdata = std::env::var_os("APPDATA").expect("APPDATA must be set on Windows");
-    let expect_second = PathBuf::from(appdata)
-        .join("Catalog Studio")
-        .join("country-config.json");
+    // Mirror config_base_dir(): %APPDATA% on Windows, XDG_CONFIG_HOME or
+    // $HOME/.config elsewhere — the suite runs on Linux CI too.
+    let user_base = if cfg!(windows) {
+        PathBuf::from(std::env::var_os("APPDATA").expect("APPDATA must be set on Windows"))
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+            .expect("XDG_CONFIG_HOME or HOME must be set")
+    };
+    let expect_second = user_base.join("Catalog Studio").join("country-config.json");
     assert_eq!(
         candidates[1], expect_second,
-        "AppData fallback must be second"
+        "per-user config fallback must be second"
     );
 }
 
