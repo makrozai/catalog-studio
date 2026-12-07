@@ -428,6 +428,116 @@
       <custom-attribute attribute-id="showInMenu">true</custom-attribute>
     </custom-attributes>
   </category>
+  <category category-id="alcatel">
+    <display-name xml:lang="x-default">alcatel</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="apple">
+    <display-name xml:lang="x-default">apple</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="deco">
+    <display-name xml:lang="x-default">deco</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="eccos">
+    <display-name xml:lang="x-default">eccos</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="honor">
+    <display-name xml:lang="x-default">honor</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="motorola">
+    <display-name xml:lang="x-default">motorola</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="samsung">
+    <display-name xml:lang="x-default">samsung</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="tcl">
+    <display-name xml:lang="x-default">tcl</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="xiaomi">
+    <display-name xml:lang="x-default">xiaomi</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
+  <category category-id="zte">
+    <display-name xml:lang="x-default">zte</display-name>
+    <online-flag>true</online-flag>
+    <parent>root</parent>
+    <template/>
+    <page-attributes/>
+    <custom-attributes>
+      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
+      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
+    </custom-attributes>
+  </category>
   <category category-id="telefono">
     <display-name xml:lang="x-default">telefono</display-name>
     <description xml:lang="x-default">Honduras</description>
@@ -4190,32 +4300,10 @@
       <custom-attribute attribute-id="showInMenu">true</custom-attribute>
     </custom-attributes>
   </category>
-  <category category-id="alcatel">
-    <display-name xml:lang="x-default">alcatel</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
   <category category-id="a31prime">
     <display-name xml:lang="x-default">a31prime</display-name>
     <online-flag>true</online-flag>
     <parent>alcatel</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
-  <category category-id="apple">
-    <display-name xml:lang="x-default">apple</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
     <template/>
     <page-attributes/>
     <custom-attributes>
@@ -4256,32 +4344,10 @@
       <custom-attribute attribute-id="showInMenu">true</custom-attribute>
     </custom-attributes>
   </category>
-  <category category-id="honor">
-    <display-name xml:lang="x-default">honor</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
   <category category-id="600e">
     <display-name xml:lang="x-default">600e</display-name>
     <online-flag>true</online-flag>
     <parent>honor</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
-  <category category-id="motorola">
-    <display-name xml:lang="x-default">motorola</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
     <template/>
     <page-attributes/>
     <custom-attributes>
@@ -4315,17 +4381,6 @@
     <display-name xml:lang="x-default">g77</display-name>
     <online-flag>true</online-flag>
     <parent>motorola</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
-  <category category-id="samsung">
-    <display-name xml:lang="x-default">samsung</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
     <template/>
     <page-attributes/>
     <custom-attributes>
@@ -4421,17 +4476,6 @@
       <custom-attribute attribute-id="showInMenu">true</custom-attribute>
     </custom-attributes>
   </category>
-  <category category-id="xiaomi">
-    <display-name xml:lang="x-default">xiaomi</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
   <category category-id="17t">
     <display-name xml:lang="x-default">17t</display-name>
     <online-flag>true</online-flag>
@@ -4447,17 +4491,6 @@
     <display-name xml:lang="x-default">redmia7</display-name>
     <online-flag>true</online-flag>
     <parent>xiaomi</parent>
-    <template/>
-    <page-attributes/>
-    <custom-attributes>
-      <custom-attribute attribute-id="enableCompare">false</custom-attribute>
-      <custom-attribute attribute-id="showInMenu">true</custom-attribute>
-    </custom-attributes>
-  </category>
-  <category category-id="zte">
-    <display-name xml:lang="x-default">zte</display-name>
-    <online-flag>true</online-flag>
-    <parent>celulares</parent>
     <template/>
     <page-attributes/>
     <custom-attributes>
@@ -4908,4 +4941,69 @@
   </category-assignment>
   <category-assignment category-id="con-equipo" product-id="Z04.9390.000"/>
   <category-assignment category-id="sin-equipo" product-id="Z04.9390.000"/>
+  <category-assignment category-id="samsung" product-id="I.7033.373"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.373"/>
+  <category-assignment category-id="xiaomi" product-id="I.9625.104"/>
+  <category-assignment category-id="xiaomi" product-id="I02.9625.104"/>
+  <category-assignment category-id="apple" product-id="I.2965.601"/>
+  <category-assignment category-id="apple" product-id="I02.2965.601"/>
+  <category-assignment category-id="apple" product-id="I02.2965.604"/>
+  <category-assignment category-id="apple" product-id="I02.2965.606"/>
+  <category-assignment category-id="apple" product-id="I.2965.681"/>
+  <category-assignment category-id="apple" product-id="I02.2965.666"/>
+  <category-assignment category-id="apple" product-id="I.2965.690"/>
+  <category-assignment category-id="apple" product-id="I02.2965.681"/>
+  <category-assignment category-id="motorola" product-id="I.4441.983"/>
+  <category-assignment category-id="motorola" product-id="I02.4441.983"/>
+  <category-assignment category-id="motorola" product-id="I.4441.986"/>
+  <category-assignment category-id="motorola" product-id="I02.4441.985"/>
+  <category-assignment category-id="motorola" product-id="I02.4441.986"/>
+  <category-assignment category-id="samsung" product-id="I.7033.205"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.205"/>
+  <category-assignment category-id="samsung" product-id="I.7033.221"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.221"/>
+  <category-assignment category-id="samsung" product-id="I.7033.328"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.328"/>
+  <category-assignment category-id="motorola" product-id="I.7033.344"/>
+  <category-assignment category-id="motorola" product-id="I02.7033.341"/>
+  <category-assignment category-id="motorola" product-id="I02.7033.345"/>
+  <category-assignment category-id="samsung" product-id="I.7033.363"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.363"/>
+  <category-assignment category-id="samsung" product-id="I.7033.394"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.394"/>
+  <category-assignment category-id="samsung" product-id="I.7033.410"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.410"/>
+  <category-assignment category-id="samsung" product-id="I.7033.421"/>
+  <category-assignment category-id="samsung" product-id="I02.7033.421"/>
+  <category-assignment category-id="xiaomi" product-id="I.7070.192"/>
+  <category-assignment category-id="xiaomi" product-id="I02.7070.192"/>
+  <category-assignment category-id="zte" product-id="I.9622.283"/>
+  <category-assignment category-id="zte" product-id="I02.9622.283"/>
+  <category-assignment category-id="samsung" product-id="I.9622.303"/>
+  <category-assignment category-id="samsung" product-id="I02.9622.303"/>
+  <category-assignment category-id="alcatel" product-id="I.9622.315"/>
+  <category-assignment category-id="alcatel" product-id="I02.9622.315"/>
+  <category-assignment category-id="honor" product-id="I.9622.335"/>
+  <category-assignment category-id="honor" product-id="I02.9622.335"/>
+  <category-assignment category-id="honor" product-id="I02.9622.336"/>
+  <category-assignment category-id="xiaomi" product-id="I.9625.094"/>
+  <category-assignment category-id="xiaomi" product-id="I02.9625.094"/>
+  <category-assignment category-id="xiaomi" product-id="I01.9625.094"/>
+  <category-assignment category-id="xiaomi" product-id="I01.9625.104"/>
+  <category-assignment category-id="deco" product-id="I05.0009.032"/>
+  <category-assignment category-id="xiaomi" product-id="I05.9622.127"/>
+  <category-assignment category-id="tcl" product-id="I14.9625.100"/>
+  <category-assignment category-id="xiaomi" product-id="I14.9625.226"/>
+  <category-assignment category-id="motorola" product-id="I14.9625.244"/>
+  <category-assignment category-id="honor" product-id="I14.9625.294"/>
+  <category-assignment category-id="motorola" product-id="I14.9625.295"/>
+  <category-assignment category-id="motorola" product-id="I14.9625.296"/>
+  <category-assignment category-id="zte" product-id="I14.9625.300"/>
+  <category-assignment category-id="xiaomi" product-id="I14.9625.301"/>
+  <category-assignment category-id="honor" product-id="I14.9625.302"/>
+  <category-assignment category-id="motorola" product-id="I14.9625.303"/>
+  <category-assignment category-id="zte" product-id="I14.9625.376"/>
+  <category-assignment category-id="zte" product-id="I14.9625.377"/>
+  <category-assignment category-id="zte" product-id="I22.0748.011"/>
+  <category-assignment category-id="eccos" product-id="I22.0748.025"/>
 </catalog>

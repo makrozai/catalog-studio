@@ -20,8 +20,8 @@
     {
       "path": "reporte-staging.json",
       "artifact_kind": "merge-input",
-      "bytes": 22662,
-      "sha256": "826fe0ede3ab50ca94308035167c4f6a0545a9f2ce7edabc3fd5fd013b01ce76"
+      "bytes": 21349,
+      "sha256": "6f12b050e42188b46237d4eee5a029ff847e843abc76b9e0500b34359f5e584e"
     }
   ]
 }

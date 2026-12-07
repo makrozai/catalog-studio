@@ -580,6 +580,46 @@ fn the_decision_report_matches_the_captured_report_values() {
     assert!(captured.get("decisions").is_none());
 }
 
+/// The FILT_MARCA rule in the merged output: every brand is a root-level
+/// category and products link to it. HN linked none before this feature
+/// (its baseline parents — e.g. `samsung` under `celulares` — never passed
+/// the merge's parent gate).
+#[test]
+fn merged_sales_links_products_to_root_brand_categories() {
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let merged = parse_xml(&bundle.files[1].1).unwrap();
+    let brands = [
+        "alcatel", "apple", "deco", "eccos", "honor", "motorola", "samsung", "tcl", "xiaomi", "zte",
+    ];
+    for brand in brands {
+        let category = merged
+            .children
+            .iter()
+            .find(|node| {
+                node.name == "category"
+                    && node
+                        .attributes
+                        .iter()
+                        .any(|(k, v)| k == "category-id" && v == brand)
+            })
+            .unwrap_or_else(|| panic!("missing brand category {brand}"));
+        let parent = category
+            .children
+            .iter()
+            .find(|child| child.name == "parent")
+            .map(|child| child.text.as_str());
+        assert_eq!(parent, Some("root"), "{brand} must hang from root");
+        let linked = merged.children.iter().any(|node| {
+            node.name == "category-assignment"
+                && node
+                    .attributes
+                    .iter()
+                    .any(|(k, v)| k == "category-id" && v == brand)
+        });
+        assert!(linked, "no product links to {brand} in the merged sales");
+    }
+}
+
 /// Structural counts and invariants, asserted independently of the
 /// canonical comparison: set identities against the two inputs plus the
 /// pinned totals of this fixture pair.
@@ -596,7 +636,7 @@ fn the_merged_structure_is_pinned_independently() {
     let products = count_in(&merged_master, "catalog", "product");
     let categories = count_in(&merged_sales, "catalog", "category");
     let assignments = count_in(&merged_sales, "catalog", "category-assignment");
-    assert_eq!((products, categories, assignments), (155, 388, 228));
+    assert_eq!((products, categories, assignments), (155, 391, 293));
 
     // The merge never adds or removes products: the output's product set is
     // the generated set (the staging master's 147 products are all in it).
@@ -610,7 +650,7 @@ fn the_merged_structure_is_pinned_independently() {
         category_ids(&merged_sales).collect::<std::collections::HashSet<_>>(),
         expected_categories
     );
-    assert_eq!(expected_categories.len(), 388);
+    assert_eq!(expected_categories.len(), 391);
 
     // Approve-all assignments = the generated set exactly: every staging
     // assignment names a product outside the merged master or a category the
@@ -622,7 +662,7 @@ fn the_merged_structure_is_pinned_independently() {
         assignment_pairs(&merged_sales).collect::<std::collections::HashSet<_>>(),
         expected_assignments
     );
-    assert_eq!(expected_assignments.len(), 228);
+    assert_eq!(expected_assignments.len(), 293);
 
     // No dangling assignment, and the XSD order holds: every
     // `<category-assignment>` sits after the last `<category>`.
@@ -887,9 +927,9 @@ fn the_fixture_manifest_records_the_approved_baselines() {
     // The pinned structure the approval decision rides on.
     let counts = &manifest["reference"]["counts"];
     assert_eq!(counts["master_products"], 155);
-    assert_eq!(counts["sales_categories"], 388);
-    assert_eq!(counts["sales_assignments"], 228);
-    assert_eq!(counts["staging_categories_added"], 359);
+    assert_eq!(counts["sales_categories"], 391);
+    assert_eq!(counts["sales_assignments"], 293);
+    assert_eq!(counts["staging_categories_added"], 352);
     assert_eq!(counts["staging_assignments_added"], 0);
     assert_eq!(counts["images_changes_rejected_manual"], 1);
 }

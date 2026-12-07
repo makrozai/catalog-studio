@@ -91,14 +91,21 @@ fn is_pandas_na(raw: &str) -> bool {
 
 /// `normalize('NFKD')` followed by `encode('ascii', errors='ignore')`.
 ///
-/// Public because the NI sales merge reuses it for `normalizar_marca`
-/// (`legacy/NI/ni_staging_merge.py:104-106`) instead of depending on
-/// `unicode-normalization` a second time.
+/// Public for reuse across crates; `normalizar_marca` below is its
+/// engine-facing caller.
 pub fn strip_to_ascii(value: &str) -> String {
     value
         .nfkd()
         .filter(|character| character.is_ascii())
         .collect()
+}
+
+/// `normalizar_marca` (`legacy/NI/ni_staging_merge.py:104-106`): NFKD-fold to
+/// ASCII, trim, lowercase, whitespace runs become `-`.
+pub fn normalizar_marca(texto: &str) -> String {
+    let folded = strip_to_ascii(texto);
+    let trimmed = folded.trim().to_lowercase();
+    trimmed.split_whitespace().collect::<Vec<_>>().join("-")
 }
 
 #[cfg(test)]

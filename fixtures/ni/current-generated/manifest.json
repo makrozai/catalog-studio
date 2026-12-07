@@ -14,8 +14,8 @@
     {
       "path": "NI-2026-12-01-sales.xml",
       "artifact_kind": "generated-merged",
-      "bytes": 74770,
-      "sha256": "b673157b70d67e49a77e4cd5c91905f14a200da33c84e460e6b1de693f8216be"
+      "bytes": 71734,
+      "sha256": "598166d56719343a06226ad69880903becd35dce6ebd582dafd621ad656b6e8f"
     },
     {
       "path": "NI-cargaX-master.xml",
@@ -26,8 +26,8 @@
     {
       "path": "NI-cargaX-sales.xml",
       "artifact_kind": "generated-clean",
-      "bytes": 54662,
-      "sha256": "814f1afc35c80afc6664304a08c48366b6270c05b4a55c9f756d5d11e16f9e2e"
+      "bytes": 65251,
+      "sha256": "9d40646026f7c91bbbe6a751d07b269a2bc9545c432ddeed67358f69ca95cd75"
     }
   ]
 }

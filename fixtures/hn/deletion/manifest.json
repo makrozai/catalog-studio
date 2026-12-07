@@ -7,7 +7,7 @@
   "reference": {
     "script": "legacy/HN/hn_eliminar_sales.py",
     "command": "python legacy/HN/hn_eliminar_sales.py <old_export> <current_sales> <prefix>",
-    "result": "361 asignaciones y 359 categorias a eliminar"
+    "result": "361 asignaciones y 352 categorias a eliminar"
   },
   "inputs": [
     {
@@ -17,16 +17,16 @@
     },
     {
       "path": "fixtures/hn/current-generated/HN-cargaX-sales.xml",
-      "bytes": 47355,
-      "sha256": "34aa2818ce8e52c21a08bfc63d947009737c5654fe4b59d1f66ff1cef7b6ab46"
+      "bytes": 52005,
+      "sha256": "ba6e62fbacadfda957223442e521d9691e19d7a1c307803bb206a34b4cd9c0e4"
     }
   ],
   "files": [
     {
       "path": "HN-cargaX-sales-ELIMINAR.xml",
       "artifact_kind": "deletion",
-      "bytes": 42744,
-      "sha256": "69128fc93c9b90272428010513bf70f863d3d4a13c66ae9418c0120393af5fc4"
+      "bytes": 39619,
+      "sha256": "538416f1ee789677441c298dc3d5bdcb06edf0e16324e5af7a3c1fbf9bdba935"
     }
   ]
 }

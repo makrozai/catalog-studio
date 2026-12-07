@@ -38,8 +38,8 @@
     {
       "path": "HN-cargaX-sales.xml",
       "artifact_kind": "generated-clean",
-      "bytes": 47355,
-      "sha256": "34aa2818ce8e52c21a08bfc63d947009737c5654fe4b59d1f66ff1cef7b6ab46"
+      "bytes": 52005,
+      "sha256": "ba6e62fbacadfda957223442e521d9691e19d7a1c307803bb206a34b4cd9c0e4"
     }
   ]
 }

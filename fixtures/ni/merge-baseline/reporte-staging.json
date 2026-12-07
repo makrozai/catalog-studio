@@ -208,6 +208,22 @@
       "I02.9622.585",
       "I02.9622.628"
     ],
+    "online_flag_distinto": [
+      "I02.9622.467",
+      "I02.9622.490",
+      "I02.9622.499",
+      "I02.9622.511",
+      "I02.9622.529",
+      "I02.9622.540",
+      "I02.9622.560",
+      "I02.9622.573",
+      "I02.9622.575",
+      "I02.9622.577",
+      "I02.9622.583",
+      "I02.9622.586",
+      "I02.9622.605",
+      "I02.9622.635"
+    ],
     "atributos_de_staging": {
       "attr_promocion_corta_img": [
         "F01.0011.011",
@@ -696,10 +712,43 @@
       ]
     },
     "diferencias_atributos": {
-      "plan_includes": [
-        "F01.0011.011",
-        "F01.0012.012",
-        "F01.0013.013"
+      "attr_conf_todo_incluido": [
+        "Z04.8916.000",
+        "Z04.8917.000",
+        "Z04.8918.000",
+        "Z04.8919.000",
+        "Z04.8920.000"
+      ],
+      "attr_techspech_entretenimiento_camara_trasera": [
+        "I02.9622.633"
+      ],
+      "attr_techspech_general_dimensiones": [
+        "I14.7413.019"
+      ],
+      "attr_techspech_general_procesador": [
+        "I02.9622.573",
+        "I02.9622.575",
+        "I02.9622.633"
+      ],
+      "attr_techspech_resumen_camara": [
+        "I02.9622.577",
+        "I02.9622.579",
+        "I02.9622.609"
+      ],
+      "attr_techspech_resumen_tamano": [
+        "I14.7413.019"
+      ],
+      "cen_box_items": [
+        "I02.9622.599",
+        "I02.9622.605",
+        "I02.9622.606"
+      ],
+      "cen_camera": [
+        "I02.9622.503",
+        "I02.9622.511",
+        "I02.9622.529",
+        "I02.9622.538",
+        "I02.9622.633"
       ],
       "cen_color": [
         "I01.9622.543",
@@ -712,13 +761,6 @@
         "I02.9622.606",
         "I02.9622.664"
       ],
-      "cen_camera": [
-        "I02.9622.503",
-        "I02.9622.511",
-        "I02.9622.529",
-        "I02.9622.538",
-        "I02.9622.633"
-      ],
       "cen_otherBenLabel": [
         "I02.9622.503"
       ],
@@ -728,59 +770,18 @@
       "cen_snsLabel": [
         "I02.9622.503"
       ],
-      "attr_techspech_general_procesador": [
-        "I02.9622.573",
-        "I02.9622.575",
-        "I02.9622.633"
-      ],
-      "attr_techspech_resumen_camara": [
-        "I02.9622.577",
-        "I02.9622.579",
-        "I02.9622.609"
-      ],
-      "cen_box_items": [
-        "I02.9622.599",
-        "I02.9622.605",
-        "I02.9622.606"
-      ],
-      "attr_techspech_entretenimiento_camara_trasera": [
-        "I02.9622.633"
-      ],
-      "attr_techspech_general_dimensiones": [
-        "I14.7413.019"
-      ],
-      "attr_techspech_resumen_tamano": [
-        "I14.7413.019"
-      ],
-      "attr_conf_todo_incluido": [
-        "Z04.8916.000",
-        "Z04.8917.000",
-        "Z04.8918.000",
-        "Z04.8919.000",
-        "Z04.8920.000"
+      "plan_includes": [
+        "F01.0011.011",
+        "F01.0012.012",
+        "F01.0013.013"
       ]
-    },
-    "online_flag_distinto": [
-      "I02.9622.467",
-      "I02.9622.490",
-      "I02.9622.499",
-      "I02.9622.511",
-      "I02.9622.529",
-      "I02.9622.540",
-      "I02.9622.560",
-      "I02.9622.573",
-      "I02.9622.575",
-      "I02.9622.577",
-      "I02.9622.583",
-      "I02.9622.586",
-      "I02.9622.605",
-      "I02.9622.635"
-    ]
+    }
   },
   "sales": {
     "categorias_con_textos_de_staging": [
       "accesorios-moviles",
       "adaptadores-y-cables",
+      "apple",
       "audifonos",
       "banda",
       "claro-hogar-doble",
@@ -790,51 +791,30 @@
       "controles",
       "equipos-claro-hogar",
       "equipos-y-accesorios",
+      "honor",
       "internet-fijo-inalambrico",
       "laptops",
+      "motorola",
       "planes-claro-hogar",
       "planes-pospago",
       "pospago",
       "prepago",
+      "samsung",
       "sin-equipo",
       "smartwatchs",
       "telefonos",
       "telefonos-fijo",
       "televisores",
-      "ultra-wifi"
-    ],
-    "categorias_de_staging": [
-      "apple",
-      "honor",
-      "motorola",
-      "renovacion",
-      "samsung",
+      "ultra-wifi",
       "xiaomi",
       "zte"
     ],
-    "asignaciones_de_staging": [
-      "apple:I02.9622.503",
-      "honor:I01.9622.585",
-      "motorola:I02.9622.628",
-      "samsung:I.9622.538",
-      "samsung:I.9622.550",
-      "samsung:I.9622.613",
-      "samsung:I02.9622.538",
-      "xiaomi:I01.9622.579",
-      "zte:I01.9622.609"
+    "categorias_de_staging": [
+      "renovacion"
     ],
-    "fallback_staging": {
-      "I02.9622.368": [
-        "accesorios-moviles",
-        "equipos-claro-hogar",
-        "equipos-y-accesorios",
-        "ultra-wifi"
-      ],
-      "I14.7413.045": [
-        "accesorios-moviles",
-        "equipos-y-accesorios"
-      ]
-    },
+    "asignaciones_de_staging": [],
+    "refinements_distintos": [],
+    "fallback_staging": {},
     "marcas": {
       "apple": [
         "I.9622.499",
@@ -885,6 +865,7 @@
         "I02.9622.592",
         "I02.9622.593",
         "I02.9622.635",
+        "I02.9622.654",
         "I02.9622.680"
       ],
       "motorola": [
@@ -941,7 +922,13 @@
         "I02.9622.664",
         "I02.9622.690",
         "I02.9622.693",
-        "I02.9622.696"
+        "I02.9622.696",
+        "I05.9622.115",
+        "I14.7413.014",
+        "I14.7413.018",
+        "I14.7413.019",
+        "I14.7413.020",
+        "I14.7413.045"
       ],
       "xiaomi": [
         "I.9622.577",
@@ -972,7 +959,6 @@
         "I14.7413.066",
         "I14.7413.072"
       ]
-    },
-    "refinements_distintos": []
+    }
   }
 }

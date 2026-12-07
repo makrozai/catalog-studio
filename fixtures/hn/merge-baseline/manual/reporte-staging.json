@@ -93,6 +93,8 @@
     "categorias_con_textos_de_staging": [
       "accesorios-moviles",
       "adaptadores-y-cables",
+      "alcatel",
+      "apple",
       "audifonos",
       "audifonos-y-bocinas",
       "banda",
@@ -104,12 +106,15 @@
       "doble-play",
       "equipos-claro-hogar",
       "equipos-y-accesorios",
+      "honor",
       "laptops",
+      "motorola",
       "one-play",
       "planes-claro-hogar",
       "planes-pospago",
       "pospago",
       "prepago",
+      "samsung",
       "sin-equipo",
       "smartwatch-y-smartbands",
       "smartwatchs",
@@ -118,7 +123,9 @@
       "telefonos-fijo",
       "televisores",
       "triple-play",
-      "ultra-wifi"
+      "ultra-wifi",
+      "xiaomi",
+      "zte"
     ],
     "categorias_de_staging": [
       "1",
@@ -443,8 +450,6 @@
       "a37",
       "a57",
       "accesorio-movil",
-      "alcatel",
-      "apple",
       "celulares",
       "conectividad-ultra",
       "control",
@@ -454,10 +459,8 @@
       "g77",
       "galaxya16",
       "galaxya56",
-      "honor",
       "iPhone",
       "laptop",
-      "motorola",
       "planclarohogar",
       "planes-claro-hogar-addon",
       "planesclarohogar",
@@ -472,19 +475,93 @@
       "router",
       "s26plus",
       "s26ultra",
-      "samsung",
       "telefono",
       "telefono-fijo",
       "televisor",
       "v70max",
-      "wifi-mesh",
-      "xiaomi",
-      "zte"
+      "wifi-mesh"
     ],
     "asignaciones_de_staging": [],
     "refinements_distintos": [],
     "fallback_staging": {},
-    "marcas": {}
+    "marcas": {
+      "alcatel": [
+        "I.9622.315",
+        "I02.9622.315"
+      ],
+      "apple": [
+        "I.2965.601",
+        "I.2965.681",
+        "I.2965.690",
+        "I02.2965.601",
+        "I02.2965.604",
+        "I02.2965.606",
+        "I02.2965.666",
+        "I02.2965.681"
+      ],
+      "honor": [
+        "I.9622.335",
+        "I02.9622.335",
+        "I02.9622.336",
+        "I14.9625.294",
+        "I14.9625.302"
+      ],
+      "motorola": [
+        "I.4441.983",
+        "I.4441.986",
+        "I.7033.344",
+        "I02.4441.983",
+        "I02.4441.985",
+        "I02.4441.986",
+        "I02.7033.341",
+        "I02.7033.345",
+        "I14.9625.244",
+        "I14.9625.295",
+        "I14.9625.296",
+        "I14.9625.303"
+      ],
+      "samsung": [
+        "I.7033.205",
+        "I.7033.221",
+        "I.7033.328",
+        "I.7033.363",
+        "I.7033.373",
+        "I.7033.394",
+        "I.7033.410",
+        "I.7033.421",
+        "I.9622.303",
+        "I02.7033.205",
+        "I02.7033.221",
+        "I02.7033.328",
+        "I02.7033.363",
+        "I02.7033.373",
+        "I02.7033.394",
+        "I02.7033.410",
+        "I02.7033.421",
+        "I02.9622.303"
+      ],
+      "xiaomi": [
+        "I.7070.192",
+        "I.9625.094",
+        "I.9625.104",
+        "I01.9625.094",
+        "I01.9625.104",
+        "I02.7070.192",
+        "I02.9625.094",
+        "I02.9625.104",
+        "I05.9622.127",
+        "I14.9625.226",
+        "I14.9625.301"
+      ],
+      "zte": [
+        "I.9622.283",
+        "I02.9622.283",
+        "I14.9625.300",
+        "I14.9625.376",
+        "I14.9625.377",
+        "I22.0748.011"
+      ]
+    }
   },
   "decisions": {
     "mode": "manual",
@@ -2174,17 +2251,7 @@
         "decision": "approved"
       },
       {
-        "entity": "category:alcatel",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
         "entity": "category:a31prime",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
-        "entity": "category:apple",
         "attribute": "category",
         "decision": "approved"
       },
@@ -2204,17 +2271,7 @@
         "decision": "approved"
       },
       {
-        "entity": "category:honor",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
         "entity": "category:600e",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
-        "entity": "category:motorola",
         "attribute": "category",
         "decision": "approved"
       },
@@ -2230,11 +2287,6 @@
       },
       {
         "entity": "category:g77",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
-        "entity": "category:samsung",
         "attribute": "category",
         "decision": "approved"
       },
@@ -2279,22 +2331,12 @@
         "decision": "approved"
       },
       {
-        "entity": "category:xiaomi",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
         "entity": "category:17t",
         "attribute": "category",
         "decision": "approved"
       },
       {
         "entity": "category:redmia7",
-        "attribute": "category",
-        "decision": "approved"
-      },
-      {
-        "entity": "category:zte",
         "attribute": "category",
         "decision": "approved"
       },

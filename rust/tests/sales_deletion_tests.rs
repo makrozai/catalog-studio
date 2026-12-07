@@ -128,7 +128,7 @@ fn generated_hn_deletion_matches_the_captured_baseline_canonically() {
         .count();
     assert_eq!(
         (assignments, categories),
-        (361, 359),
+        (361, 352),
         "reference run counts from the manifest"
     );
 

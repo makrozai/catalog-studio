@@ -1,6 +1,7 @@
 use crate::engine::{GenerateError, dedup_by, derive_category_code, rows_na_only, rows_normalized};
 use catalog_countries::effective_rules;
 use catalog_countries::rules::{Rules, image_location};
+use catalog_domain::normalize::normalizar_marca;
 use catalog_domain::{
     ProductRow, Severity, SourceLocation, ValidationFinding, ValidationReport, Workbook, XmlNode,
 };
@@ -103,6 +104,28 @@ pub fn build_sales(
         root.child(category);
     }
 
+    // Brand categories from FILT_MARCA: one root-level category per distinct
+    // normalized brand, whatever sheet the row came from.
+    let mut brand_slugs: BTreeSet<String> = BTreeSet::new();
+    for row in products.iter().chain(&plan_fijo).chain(&plans) {
+        if let Some(slug) = brand_slug(row) {
+            brand_slugs.insert(slug);
+        }
+    }
+    for slug in &brand_slugs {
+        let mut category = XmlNode::new("category");
+        category.attr("category-id", slug);
+        let mut display = XmlNode::text_node("display-name", slug);
+        display.attr("xml:lang", "x-default");
+        category.child(display);
+        category.child(XmlNode::text_node("online-flag", "true"));
+        category.child(XmlNode::text_node("parent", "root"));
+        category.child(XmlNode::new("template"));
+        category.child(XmlNode::new("page-attributes"));
+        add_category_attributes(&mut category);
+        root.child(category);
+    }
+
     // Product assignments, in the reference's five passes.
     let mut assigned: HashSet<(String, String)> = HashSet::new();
     let mut primaries: HashSet<String> = HashSet::new();
@@ -161,6 +184,27 @@ pub fn build_sales(
         &mut primaries,
         &mut out_of_tree,
     );
+
+    // Brand links mirror the id spaces the family passes use: prepago/pospago
+    // rows link under PRODUCT_CODE_TELV2 and ITEM_CODE, the rest under
+    // ITEM_CODE. A brand category always exists (created above), so no
+    // route check applies here.
+    for row in &prepago_pospago {
+        assign_brand(
+            &mut root,
+            row,
+            "PRODUCT_CODE_TELV2",
+            &mut assigned,
+            &mut primaries,
+        );
+        assign_brand(&mut root, row, "ITEM_CODE", &mut assigned, &mut primaries);
+    }
+    for row in &otros {
+        assign_brand(&mut root, row, "ITEM_CODE", &mut assigned, &mut primaries);
+    }
+    for row in plan_fijo.iter().chain(&plans) {
+        assign_brand(&mut root, row, "ITEM_CODE", &mut assigned, &mut primaries);
+    }
 
     for route in &out_of_tree {
         findings.findings.push(ValidationFinding {
@@ -589,6 +633,48 @@ fn sorted_by_depth(hierarchy: &HashMap<String, String>) -> Vec<String> {
     let mut names: Vec<String> = hierarchy.keys().cloned().collect();
     names.sort_by(|left, right| depth(left).cmp(&depth(right)).then_with(|| left.cmp(right)));
     names
+}
+
+/// The normalized FILT_MARCA brand of a row, or `None` when the cell holds
+/// no brand (empty or `vacio` after normalization).
+fn brand_slug(row: &ProductRow) -> Option<String> {
+    if !row.has("FILT_MARCA") {
+        return None;
+    }
+    let raw = row.get("FILT_MARCA").trim();
+    if raw.is_empty() || raw.eq_ignore_ascii_case("vacio") {
+        return None;
+    }
+    let slug = normalizar_marca(raw);
+    if slug.is_empty() { None } else { Some(slug) }
+}
+
+/// Links one product to its brand category under `column`'s id space,
+/// sharing the `assigned`/`primaries` bookkeeping with `assign`.
+fn assign_brand(
+    root: &mut XmlNode,
+    row: &ProductRow,
+    column: &str,
+    assigned: &mut HashSet<(String, String)>,
+    primaries: &mut HashSet<String>,
+) {
+    let Some(slug) = brand_slug(row) else {
+        return;
+    };
+    let product_id = row.get(column).to_string();
+    if product_id.is_empty() {
+        return;
+    }
+    if !assigned.insert((slug.clone(), product_id.clone())) {
+        return;
+    }
+    let mut assignment = XmlNode::new("category-assignment");
+    assignment.attr("category-id", &slug);
+    assignment.attr("product-id", &product_id);
+    if primaries.insert(product_id.clone()) {
+        assignment.child(XmlNode::text_node("primary-flag", "true"));
+    }
+    root.child(assignment);
 }
 
 #[allow(clippy::too_many_arguments)]

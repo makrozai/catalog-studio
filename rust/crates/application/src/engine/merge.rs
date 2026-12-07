@@ -9,7 +9,7 @@
 
 use crate::merge_review::{Decision, DecisionJournal, EntityId, MergeSource, ProposedChange};
 use catalog_countries::ni_order::{ORDEN_CATEGORIA, ORDEN_PRODUCTO};
-use catalog_domain::normalize::strip_to_ascii;
+use catalog_domain::normalize::normalizar_marca;
 use catalog_domain::xml_tree::{by_id, has_children, insert_in_order, replace};
 use catalog_domain::{MasterReport, SalesReport, XmlDocument, XmlNode, to_xml_string};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -776,14 +776,6 @@ fn marcas_de_productos(master: &XmlNode) -> BTreeMap<String, String> {
         }
     }
     marcas
-}
-
-/// `normalizar_marca` (`legacy/NI/ni_staging_merge.py:104-106`): NFKD-fold to
-/// ASCII, trim, lowercase, whitespace runs become `-`.
-fn normalizar_marca(texto: &str) -> String {
-    let folded = strip_to_ascii(texto);
-    let trimmed = folded.trim().to_lowercase();
-    trimmed.split_whitespace().collect::<Vec<_>>().join("-")
 }
 
 /// Copies the baseline's custom attributes the generated product does not
