@@ -32,7 +32,9 @@ use catalog_application::{
 };
 use catalog_infrastructure::{
     CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache,
-    update::{UpdateError, check_for_update, cleanup_stale_update, run_update},
+    update::{
+        UpdateError, check_for_update, cleanup_stale_update, run_update, take_update_failure,
+    },
     write_bundle,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -1688,6 +1690,13 @@ pub fn run() -> Result<(), slint::PlatformError> {
     // its replacement is the one running.
     cleanup_stale_update();
     let ui = ui()?;
+    // A silent install that failed wrote a marker before the previous
+    // process exited: report it once, on the surface the user reads.
+    if let Some(failure) = take_update_failure() {
+        let state = ui.global::<UpdateState>();
+        state.set_status(format!("La última actualización falló: {failure}").into());
+        state.set_status_error(true);
+    }
     let weak = ui.as_weak();
     slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
         let Some(ui) = weak.upgrade() else {

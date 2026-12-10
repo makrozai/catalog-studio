@@ -20,6 +20,10 @@ const USER_AGENT: &str = "catalog-studio-update-check";
 const API_ROOT: &str = "https://api.github.com";
 const BROWSER_ROOT: &str = "https://github.com";
 
+/// Marker a failed silent install leaves in the temp dir so the relaunched
+/// app can surface the failure instead of swallowing it.
+const UPDATE_FAILURE_MARKER: &str = "catalog-studio-update-failure.txt";
+
 /// Every way the update pipeline can fail. The UI renders `Display`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UpdateError {
@@ -346,12 +350,21 @@ fn download_file(url: &str, dest: &Path) -> Result<(), UpdateError> {
 /// installed exe. The caller must quit the event loop right after `Ok`.
 fn apply_installer(setup: &Path) -> Result<String, UpdateError> {
     let exe = std::env::current_exe().map_err(io_error)?;
+    let marker = std::env::temp_dir().join(UPDATE_FAILURE_MARKER);
+    // A marker from an older attempt must not masquerade as this run's.
+    let _ = std::fs::remove_file(&marker);
+    // The relaunch is unconditional: a failed install (UAC denied, file
+    // locked, disk error) must not leave the user without the app. On a
+    // non-zero exit the script records the code in `marker`, which the next
+    // startup surfaces through [`take_update_failure`].
     let script = format!(
         "Wait-Process -Id {pid}; \
          $p = Start-Process -FilePath '{setup}' -ArgumentList '/S' -Wait -PassThru; \
-         if ($p.ExitCode -eq 0) {{ Start-Process -FilePath '{exe}' }}",
+         if ($p.ExitCode -ne 0) {{ Set-Content -Path '{marker}' -Value ('instalador terminó con código ' + $p.ExitCode) }}; \
+         Start-Process -FilePath '{exe}'",
         pid = std::process::id(),
         setup = ps_quote(setup),
+        marker = ps_quote(&marker),
         exe = ps_quote(&exe),
     );
     std::process::Command::new("powershell.exe")
@@ -361,6 +374,21 @@ fn apply_installer(setup: &Path) -> Result<String, UpdateError> {
     // The setup stays in the temp dir on purpose: PowerShell reads it after
     // this process exits, so deleting it here would race the installer.
     Ok("Actualización aplicada: la app se cierra y vuelve a abrir actualizada.".into())
+}
+
+/// Consumes the marker a failed silent install left behind, returning its
+/// message; `None` when the last update ran clean. Read once, so the failure
+/// is reported on the next startup and never repeats.
+pub fn take_update_failure() -> Option<String> {
+    let marker = std::env::temp_dir().join(UPDATE_FAILURE_MARKER);
+    let text = std::fs::read_to_string(&marker).ok()?;
+    let _ = std::fs::remove_file(&marker);
+    let text = text.trim();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text.to_string())
+    }
 }
 
 /// Quotes a path for embedding in a PowerShell single-quoted literal.
@@ -615,6 +643,27 @@ mod tests {
         // The comparison is the whole gate: same version must not offer an
         // update even when the feed answers.
         assert!(!is_newer("v0.2.2", "0.2.2"));
+    }
+
+    #[test]
+    fn a_failed_install_marker_is_surfaced_once_and_then_consumed() {
+        let marker = std::env::temp_dir().join(UPDATE_FAILURE_MARKER);
+        let _ = std::fs::remove_file(&marker);
+        assert!(
+            take_update_failure().is_none(),
+            "without a marker there is no failure to report"
+        );
+
+        std::fs::write(&marker, "instalador terminó con código 1\n").expect("marker");
+        let reported = take_update_failure().expect("marker is read");
+        assert!(
+            reported.contains("código 1"),
+            "the exit code must reach the user, got: {reported}"
+        );
+        assert!(
+            take_update_failure().is_none(),
+            "the marker is consumed so the failure is never reported twice"
+        );
     }
 
     #[test]
