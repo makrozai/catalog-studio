@@ -1,0 +1,638 @@
+//! Update check and application against the GitHub Releases published for
+//! [`RELEASE_REPO`] (specs S1-S5 of `odd/tasks/app-auto-update.md`).
+//!
+//! Pure I/O and parsing: no Slint types. The composition root passes the
+//! running app's version in and delivers the outcome to the event loop.
+
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::fmt;
+use std::path::Path;
+use std::time::Duration;
+
+/// Repository whose Releases feed the in-app updater.
+pub const RELEASE_REPO: &str = "makrozai/catalog-studio";
+
+/// GitHub rejects requests that carry no User-Agent.
+const USER_AGENT: &str = "catalog-studio-update-check";
+
+const API_ROOT: &str = "https://api.github.com";
+const BROWSER_ROOT: &str = "https://github.com";
+
+/// Every way the update pipeline can fail. The UI renders `Display`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateError {
+    /// Transport-level failure (DNS, TLS, timeout, connection refused).
+    Network(String),
+    /// The GitHub API answered with a non-2xx status.
+    Http(u16),
+    /// The API answered with a body that is not the expected JSON.
+    Parse(String),
+    /// The downloaded package does not match its published SHA-256.
+    ChecksumMismatch {
+        name: String,
+        expected: String,
+        actual: String,
+    },
+    /// The release ships no `SHA256SUMS.txt` entry for the package: abort
+    /// instead of installing an unverifiable binary (spec S5).
+    MissingChecksum(String),
+    /// Local filesystem or process failure.
+    Io(String),
+    /// The release has no asset matching this platform/target.
+    AssetMissing(String),
+}
+
+impl fmt::Display for UpdateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            UpdateError::Network(message) => {
+                write!(f, "no se pudo contactar con GitHub ({message})")
+            }
+            UpdateError::Http(code) => write!(f, "GitHub respondió con HTTP {code}"),
+            UpdateError::Parse(message) => {
+                write!(f, "respuesta ilegible de GitHub ({message})")
+            }
+            UpdateError::ChecksumMismatch {
+                name,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "el hash SHA-256 de {name} no coincide (esperado {expected}, obtenido {actual})"
+            ),
+            UpdateError::MissingChecksum(name) => {
+                write!(f, "no hay hash publicado para {name}")
+            }
+            UpdateError::Io(message) => write!(f, "{message}"),
+            UpdateError::AssetMissing(tag) => {
+                write!(
+                    f,
+                    "el release {tag} no incluye el paquete de esta plataforma"
+                )
+            }
+        }
+    }
+}
+
+/// One downloadable asset of a release.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ReleaseAsset {
+    pub name: String,
+    pub browser_download_url: String,
+}
+
+/// The subset of `GET /repos/{repo}/releases/latest` the updater consumes.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct LatestRelease {
+    pub tag_name: String,
+    pub assets: Vec<ReleaseAsset>,
+}
+
+/// How this running copy was installed: decides which asset to download and
+/// how to apply it (spec S3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateTarget {
+    /// NSIS install under Program Files: silent installer run.
+    Installed,
+    /// Standalone exe anywhere else: in-place binary swap.
+    Portable,
+    /// Non-Windows builds: download the archive and reveal it, never
+    /// replace a running binary.
+    Archive,
+}
+
+/// Blocking HTTPS agent: native-tls (system certificate store, no extra
+/// build toolchain) with connect and total budgets so a hung network never
+/// pins the update thread.
+fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .provider(ureq::tls::TlsProvider::NativeTls)
+                .build(),
+        )
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_global(Some(Duration::from_secs(600)))
+        .build()
+        .new_agent()
+}
+
+fn map_ureq_error(error: ureq::Error) -> UpdateError {
+    match error {
+        ureq::Error::StatusCode(code) => UpdateError::Http(code),
+        other => UpdateError::Network(other.to_string()),
+    }
+}
+
+fn io_error(error: std::io::Error) -> UpdateError {
+    UpdateError::Io(error.to_string())
+}
+
+/// Reads the newest non-prerelease release from the GitHub API.
+pub fn fetch_latest_release() -> Result<LatestRelease, UpdateError> {
+    let url = format!("{API_ROOT}/repos/{RELEASE_REPO}/releases/latest");
+    let mut response = agent()
+        .get(&url)
+        .header("User-Agent", USER_AGENT)
+        .header("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(map_ureq_error)?;
+    response
+        .body_mut()
+        .read_json::<LatestRelease>()
+        .map_err(|error| UpdateError::Parse(error.to_string()))
+}
+
+/// Parses the API payload; split out of [`fetch_latest_release`] so tests
+/// never touch the network.
+pub fn parse_latest_release(json: &str) -> Result<LatestRelease, UpdateError> {
+    serde_json::from_str(json).map_err(|error| UpdateError::Parse(error.to_string()))
+}
+
+/// True when `latest_tag` (e.g. `v0.2.2`) is a strictly newer version than
+/// `current` (e.g. `0.2.1`). Leading `v` is ignored, missing components are
+/// zero, and equal versions are not "newer".
+/// Numeric `[major, minor, patch]` view of a version string: ignores a
+/// leading `v`, stops at the first non-digit of a component (so a
+/// prerelease suffix counts as its numeric prefix) and treats missing
+/// components as zero.
+fn version_components(version: &str) -> [u64; 3] {
+    let mut components = [0u64; 3];
+    let trimmed = version.trim().trim_start_matches(['v', 'V']);
+    for (index, part) in trimmed.split('.').take(3).enumerate() {
+        let digits: String = part.chars().take_while(|c| c.is_ascii_digit()).collect();
+        components[index] = digits.parse().unwrap_or(0);
+    }
+    components
+}
+
+pub fn is_newer(latest_tag: &str, current: &str) -> bool {
+    version_components(latest_tag) > version_components(current)
+}
+
+/// Returns the newer tag when the release feed has one, `Ok(None)` when the
+/// running `current_version` is already the latest.
+pub fn check_for_update(current_version: &str) -> Result<Option<String>, UpdateError> {
+    let release = fetch_latest_release()?;
+    if is_newer(&release.tag_name, current_version) {
+        Ok(Some(release.tag_name))
+    } else {
+        Ok(None)
+    }
+}
+
+/// Parses a `SHA256SUMS.txt` (`<hash>  <filename>` per line) into a map
+/// keyed by asset name.
+pub fn parse_checksums(text: &str) -> HashMap<String, String> {
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let hash = fields.next()?;
+            let name = fields.next()?;
+            Some((name.to_string(), hash.to_string()))
+        })
+        .collect()
+}
+
+/// SHA-256 of a file as lowercase hex.
+pub fn sha256_hex(path: &Path) -> Result<String, UpdateError> {
+    use std::io::Read;
+
+    let mut file = std::fs::File::open(path).map_err(io_error)?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer).map_err(io_error)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect())
+}
+
+/// Picks the asset this target must download.
+pub fn select_asset(
+    release: &LatestRelease,
+    target: UpdateTarget,
+) -> Result<&ReleaseAsset, UpdateError> {
+    let candidates: Vec<&ReleaseAsset> = release
+        .assets
+        .iter()
+        .filter(|asset| match target {
+            UpdateTarget::Installed => asset.name.contains("Setup") && asset.name.ends_with(".exe"),
+            UpdateTarget::Portable => {
+                asset.name.ends_with("-windows-x64.exe") && !asset.name.contains("Setup")
+            }
+            UpdateTarget::Archive => asset.name.ends_with("-linux-x64.tar.gz"),
+        })
+        .collect();
+    candidates
+        .first()
+        .copied()
+        .ok_or_else(|| UpdateError::AssetMissing(release.tag_name.clone()))
+}
+
+/// Direct URL of the release's `SHA256SUMS.txt`.
+pub fn checksums_url(tag: &str) -> String {
+    format!("{BROWSER_ROOT}/{RELEASE_REPO}/releases/download/{tag}/SHA256SUMS.txt")
+}
+
+/// Human-facing release page for `tag`.
+pub fn release_page_url(tag: &str) -> String {
+    format!("{BROWSER_ROOT}/{RELEASE_REPO}/releases/tag/{tag}")
+}
+
+/// How the running copy was installed (see [`UpdateTarget`]): under
+/// `Program Files` it is an NSIS install, anywhere else on Windows it is a
+/// standalone exe, and off Windows it is always the archive flow.
+pub fn install_target() -> UpdateTarget {
+    #[cfg(windows)]
+    {
+        if let Ok(exe) = std::env::current_exe() {
+            for key in ["ProgramFiles", "ProgramFiles(x86)"] {
+                if let Ok(dir) = std::env::var(key)
+                    && !dir.is_empty()
+                    && exe.starts_with(Path::new(&dir))
+                {
+                    return UpdateTarget::Installed;
+                }
+            }
+        }
+        UpdateTarget::Portable
+    }
+    #[cfg(not(windows))]
+    {
+        UpdateTarget::Archive
+    }
+}
+
+/// Downloads the package for `tag`, verifies it against the published
+/// SHA-256 and applies it. Returns the user-facing status message; on
+/// `Ok` the caller must quit the event loop so the installer or the
+/// replacement binary can take over.
+pub fn run_update(tag: &str) -> Result<String, UpdateError> {
+    let release = fetch_latest_release()?;
+    if release.tag_name != tag {
+        // The dialog was built from an older feed: never apply a package
+        // the user was not shown.
+        return Err(UpdateError::Parse(format!(
+            "el release cambió a {} durante la actualización",
+            release.tag_name
+        )));
+    }
+    let target = install_target();
+    let asset = select_asset(&release, target)?.clone();
+
+    let sums = parse_checksums(&download_text(&checksums_url(tag))?);
+    let expected = sums
+        .get(&asset.name)
+        .cloned()
+        .ok_or_else(|| UpdateError::MissingChecksum(asset.name.clone()))?;
+
+    let staging = std::env::temp_dir().join(format!("catalog-studio-update-{}", asset.name));
+    download_file(&asset.browser_download_url, &staging)?;
+    let actual = sha256_hex(&staging)?;
+    if !actual.eq_ignore_ascii_case(&expected) {
+        let _ = std::fs::remove_file(&staging);
+        return Err(UpdateError::ChecksumMismatch {
+            name: asset.name.clone(),
+            expected,
+            actual,
+        });
+    }
+
+    match target {
+        UpdateTarget::Installed => apply_installer(&staging),
+        UpdateTarget::Portable => apply_portable(&staging),
+        UpdateTarget::Archive => apply_archive(&staging, &asset.name),
+    }
+}
+
+/// Fetches a small text asset (the checksum file).
+fn download_text(url: &str) -> Result<String, UpdateError> {
+    let mut response = agent()
+        .get(url)
+        .header("User-Agent", USER_AGENT)
+        .call()
+        .map_err(map_ureq_error)?;
+    response
+        .body_mut()
+        .read_to_string()
+        .map_err(|error| UpdateError::Network(error.to_string()))
+}
+
+/// Streams an asset to `dest`.
+fn download_file(url: &str, dest: &Path) -> Result<(), UpdateError> {
+    let mut response = agent()
+        .get(url)
+        .header("User-Agent", USER_AGENT)
+        .call()
+        .map_err(map_ureq_error)?;
+    let mut reader = response.body_mut().as_reader();
+    let mut file = std::fs::File::create(dest).map_err(io_error)?;
+    std::io::copy(&mut reader, &mut file).map_err(io_error)?;
+    Ok(())
+}
+
+/// Installed copy (NSIS): hand the verified setup to PowerShell, which waits
+/// for this process to exit, runs the installer silently and relaunches the
+/// installed exe. The caller must quit the event loop right after `Ok`.
+fn apply_installer(setup: &Path) -> Result<String, UpdateError> {
+    let exe = std::env::current_exe().map_err(io_error)?;
+    let script = format!(
+        "Wait-Process -Id {pid}; \
+         $p = Start-Process -FilePath '{setup}' -ArgumentList '/S' -Wait -PassThru; \
+         if ($p.ExitCode -eq 0) {{ Start-Process -FilePath '{exe}' }}",
+        pid = std::process::id(),
+        setup = ps_quote(setup),
+        exe = ps_quote(&exe),
+    );
+    std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .spawn()
+        .map_err(io_error)?;
+    // The setup stays in the temp dir on purpose: PowerShell reads it after
+    // this process exits, so deleting it here would race the installer.
+    Ok("Actualización aplicada: la app se cierra y vuelve a abrir actualizada.".into())
+}
+
+/// Quotes a path for embedding in a PowerShell single-quoted literal.
+fn ps_quote(path: &Path) -> String {
+    path.display().to_string().replace('\'', "''")
+}
+
+/// Standalone exe: move the running binary aside, drop the verified one in
+/// its place and start it. The `.old.exe` is removed by the new process on
+/// its next startup (see [`cleanup_stale_update`]).
+fn apply_portable(new_exe: &Path) -> Result<String, UpdateError> {
+    let current = std::env::current_exe().map_err(io_error)?;
+    let dir = current
+        .parent()
+        .ok_or_else(|| UpdateError::Io("no se pudo determinar la carpeta de la app".into()))?;
+    let stale = dir.join(format!(
+        "{}.old.exe",
+        current.file_stem().unwrap_or_default().to_string_lossy()
+    ));
+    if stale.exists() {
+        let _ = std::fs::remove_file(&stale);
+    }
+    // Renaming a running image is allowed on Windows; the copy then lands on
+    // the now-free original path.
+    std::fs::rename(&current, &stale).map_err(io_error)?;
+    if let Err(error) = std::fs::copy(new_exe, &current) {
+        let _ = std::fs::rename(&stale, &current);
+        return Err(UpdateError::Io(format!(
+            "no se pudo reemplazar el binario: {error}"
+        )));
+    }
+    let _ = std::fs::remove_file(new_exe);
+    match std::process::Command::new(&current)
+        .current_dir(dir)
+        .spawn()
+    {
+        Ok(_) => Ok("Actualización aplicada: la app se reinicia.".into()),
+        Err(error) => Err(UpdateError::Io(format!(
+            "el binario se reemplazó pero no se pudo reiniciar la app ({error}); abrila de nuevo"
+        ))),
+    }
+}
+
+/// Off Windows: drop the verified archive in the user's Downloads and
+/// reveal it; replacing a running binary is deliberately never attempted
+/// (spec S3).
+fn apply_archive(package: &Path, name: &str) -> Result<String, UpdateError> {
+    let home = std::env::var("HOME")
+        .map_err(|_| UpdateError::Io("no se encontró la carpeta de usuario".into()))?;
+    let downloads = Path::new(&home).join("Downloads");
+    std::fs::create_dir_all(&downloads).map_err(io_error)?;
+    let destination = downloads.join(name);
+    std::fs::copy(package, &destination).map_err(io_error)?;
+    let _ = std::fs::remove_file(package);
+    open_path(&downloads)?;
+    Ok(format!(
+        "Paquete descargado en {}; actualizá el binario manualmente.",
+        destination.display()
+    ))
+}
+
+/// Reveals a folder with the OS file manager.
+fn open_path(target: &Path) -> Result<(), UpdateError> {
+    #[cfg(windows)]
+    let mut command = {
+        let mut command = std::process::Command::new("cmd");
+        command.args(["/c", "start", "", &target.display().to_string()]);
+        command
+    };
+    #[cfg(target_os = "linux")]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(target);
+        command
+    };
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg(target);
+        command
+    };
+    command.spawn().map_err(io_error)?;
+    Ok(())
+}
+
+/// Removes the `.old.exe` a previous portable swap left behind. Best
+/// effort: the previous process may still hold it, in which case the next
+/// startup retries.
+pub fn cleanup_stale_update() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let (Some(dir), Some(stem)) = (exe.parent(), exe.file_stem()) else {
+        return;
+    };
+    let stale = dir.join(format!("{}.old.exe", stem.to_string_lossy()));
+    if !stale.exists() {
+        return;
+    }
+    for _ in 0..3 {
+        if std::fs::remove_file(&stale).is_ok() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn a_strictly_newer_release_is_detected() {
+        assert!(is_newer("v0.2.2", "0.2.1"));
+        assert!(is_newer("0.2.2", "0.2.1"));
+        assert!(is_newer("v1.0.0", "0.9.9"));
+    }
+
+    #[test]
+    fn equal_or_older_releases_are_not_newer() {
+        assert!(!is_newer("v0.2.1", "0.2.1"));
+        assert!(!is_newer("0.2.1", "0.2.1"));
+        assert!(!is_newer("v0.1.0", "0.2.1"));
+        assert!(!is_newer("v0.2.1", "0.10.0"));
+    }
+
+    #[test]
+    fn version_components_compare_numerically_not_lexically() {
+        assert!(is_newer("v0.2.10", "0.2.9"));
+        assert!(is_newer("v0.10.0", "0.9.9"));
+    }
+
+    #[test]
+    fn parses_a_latest_release_payload() {
+        let json = r#"{
+            "tag_name": "v0.2.2",
+            "assets": [
+                {
+                    "name": "Catalog-Studio-Setup-v0.2.2.x64.exe",
+                    "browser_download_url": "https://github.com/makrozai/catalog-studio/releases/download/v0.2.2/Catalog-Studio-Setup-v0.2.2.x64.exe"
+                },
+                {
+                    "name": "Catalog-Studio-v0.2.2-windows-x64.exe",
+                    "browser_download_url": "https://github.com/makrozai/catalog-studio/releases/download/v0.2.2/Catalog-Studio-v0.2.2-windows-x64.exe"
+                }
+            ]
+        }"#;
+        let release = parse_latest_release(json).expect("payload parses");
+        assert_eq!(release.tag_name, "v0.2.2");
+        assert_eq!(release.assets.len(), 2);
+        assert_eq!(
+            release.assets[0].name,
+            "Catalog-Studio-Setup-v0.2.2.x64.exe"
+        );
+    }
+
+    #[test]
+    fn a_body_that_is_not_the_expected_json_is_a_parse_error() {
+        let error = parse_latest_release("<html>rate limited</html>").unwrap_err();
+        assert!(matches!(error, UpdateError::Parse(_)), "got {error:?}");
+    }
+
+    #[test]
+    fn checksums_are_keyed_by_asset_name() {
+        let text = "aaaa  Catalog-Studio-v0.2.2-windows-x64.exe\n\
+                    bbbb  Catalog-Studio-Setup-v0.2.2.x64.exe\n";
+        let sums = parse_checksums(text);
+        assert_eq!(sums.len(), 2);
+        assert_eq!(
+            sums.get("Catalog-Studio-v0.2.2-windows-x64.exe")
+                .map(String::as_str),
+            Some("aaaa")
+        );
+    }
+
+    #[test]
+    fn sha256_of_a_file_matches_the_known_digest() {
+        let dir =
+            std::env::temp_dir().join(format!("catalog-studio-update-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("abc.txt");
+        let mut file = std::fs::File::create(&path).expect("temp file");
+        file.write_all(b"abc").expect("write");
+        drop(file);
+
+        let digest = sha256_hex(&path).expect("hash");
+        assert_eq!(
+            digest,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn release_with_all_assets() -> LatestRelease {
+        let asset = |name: &str| ReleaseAsset {
+            name: name.to_string(),
+            browser_download_url: format!("https://example.invalid/{name}"),
+        };
+        LatestRelease {
+            tag_name: "v0.2.2".to_string(),
+            assets: vec![
+                asset("Catalog-Studio-v0.2.2-windows-x64.zip"),
+                asset("Catalog-Studio-v0.2.2-windows-x64.exe"),
+                asset("Catalog-Studio-Setup-v0.2.2.x64.exe"),
+                asset("Catalog-Studio-v0.2.2-linux-x64.tar.gz"),
+            ],
+        }
+    }
+
+    #[test]
+    fn each_target_selects_its_own_package() {
+        let release = release_with_all_assets();
+        let installed = select_asset(&release, UpdateTarget::Installed).expect("setup");
+        assert_eq!(installed.name, "Catalog-Studio-Setup-v0.2.2.x64.exe");
+
+        let portable = select_asset(&release, UpdateTarget::Portable).expect("exe");
+        assert_eq!(portable.name, "Catalog-Studio-v0.2.2-windows-x64.exe");
+
+        let archive = select_asset(&release, UpdateTarget::Archive).expect("tarball");
+        assert_eq!(archive.name, "Catalog-Studio-v0.2.2-linux-x64.tar.gz");
+    }
+
+    #[test]
+    fn a_release_without_the_expected_asset_is_an_error() {
+        let mut release = release_with_all_assets();
+        release
+            .assets
+            .retain(|asset| !asset.name.ends_with("-windows-x64.exe"));
+        let error = select_asset(&release, UpdateTarget::Portable).unwrap_err();
+        assert!(
+            matches!(error, UpdateError::AssetMissing(_)),
+            "got {error:?}"
+        );
+    }
+
+    #[test]
+    fn checksum_and_release_urls_point_at_the_tag() {
+        assert_eq!(
+            checksums_url("v0.2.2"),
+            "https://github.com/makrozai/catalog-studio/releases/download/v0.2.2/SHA256SUMS.txt"
+        );
+        assert_eq!(
+            release_page_url("v0.2.2"),
+            "https://github.com/makrozai/catalog-studio/releases/tag/v0.2.2"
+        );
+    }
+
+    #[test]
+    fn an_untouched_install_reports_no_update() {
+        // The comparison is the whole gate: same version must not offer an
+        // update even when the feed answers.
+        assert!(!is_newer("v0.2.2", "0.2.2"));
+    }
+
+    #[test]
+    #[ignore = "hits the network; run with --ignored to smoke-test the live feed"]
+    fn fetches_the_real_release_feed() {
+        let release = fetch_latest_release().expect("the public feed answers");
+        assert!(
+            release.tag_name.starts_with('v'),
+            "tag: {}",
+            release.tag_name
+        );
+        assert!(!release.assets.is_empty(), "release ships assets");
+
+        // The whole gate end to end: an old version is offered the update,
+        // a hypothetical newer one is not.
+        let offered = check_for_update("0.1.0").expect("check runs");
+        assert_eq!(offered.as_deref(), Some(release.tag_name.as_str()));
+        let up_to_date = check_for_update("99.0.0").expect("check runs");
+        assert!(up_to_date.is_none(), "a newer local version never updates");
+    }
+}

@@ -4,7 +4,10 @@ members = [".", "crates/domain", "crates/countries", "crates/application", "crat
 
 [package]
 name = "catalog-studio"
-version = "0.1.0"
+# Bump this to the version you are about to tag (e.g. tag v0.2.2 -> 0.2.2)
+# right before pushing the release tag; the update check compares it with the
+# latest GitHub Release, so a stale value makes the app lie about its version.
+version = "0.2.2"
 edition = "2024"
 
 [dependencies]
