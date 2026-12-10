@@ -355,12 +355,13 @@ fn apply_installer(setup: &Path) -> Result<String, UpdateError> {
     let _ = std::fs::remove_file(&marker);
     // The relaunch is unconditional: a failed install (UAC denied, file
     // locked, disk error) must not leave the user without the app. On a
-    // non-zero exit the script records the code in `marker`, which the next
-    // startup surfaces through [`take_update_failure`].
+    // non-zero exit the script records `install-failed:<code>` — ASCII on
+    // purpose, so the system code page can never make it unreadable — and
+    // the next startup surfaces it through [`take_update_failure`].
     let script = format!(
         "Wait-Process -Id {pid}; \
          $p = Start-Process -FilePath '{setup}' -ArgumentList '/S' -Wait -PassThru; \
-         if ($p.ExitCode -ne 0) {{ Set-Content -Path '{marker}' -Value ('instalador terminó con código ' + $p.ExitCode) }}; \
+         if ($p.ExitCode -ne 0) {{ Set-Content -Path '{marker}' -Value ('install-failed:' + $p.ExitCode) }}; \
          Start-Process -FilePath '{exe}'",
         pid = std::process::id(),
         setup = ps_quote(setup),
@@ -379,15 +380,23 @@ fn apply_installer(setup: &Path) -> Result<String, UpdateError> {
 /// Consumes the marker a failed silent install left behind, returning its
 /// message; `None` when the last update ran clean. Read once, so the failure
 /// is reported on the next startup and never repeats.
+///
+/// The script writes the ASCII record `install-failed:<code>`; the
+/// user-facing Spanish text is built here, where the encoding is known to be
+/// UTF-8. Reading is lossy and always removes the file: a marker this build
+/// cannot parse must not survive to block every later startup.
 pub fn take_update_failure() -> Option<String> {
     let marker = std::env::temp_dir().join(UPDATE_FAILURE_MARKER);
-    let text = std::fs::read_to_string(&marker).ok()?;
+    let bytes = std::fs::read(&marker).ok()?;
     let _ = std::fs::remove_file(&marker);
+    let text = String::from_utf8_lossy(&bytes);
     let text = text.trim();
     if text.is_empty() {
-        None
-    } else {
-        Some(text.to_string())
+        return None;
+    }
+    match text.strip_prefix("install-failed:") {
+        Some(code) => Some(format!("el instalador terminó con código {code}")),
+        None => Some(text.to_string()),
     }
 }
 
@@ -645,6 +654,9 @@ mod tests {
         assert!(!is_newer("v0.2.2", "0.2.2"));
     }
 
+    /// The marker contract end to end. All marker scenarios live in ONE
+    /// sequential test: they share the fixed production path that
+    /// [`take_update_failure`] reads, so parallel test threads would race.
     #[test]
     fn a_failed_install_marker_is_surfaced_once_and_then_consumed() {
         let marker = std::env::temp_dir().join(UPDATE_FAILURE_MARKER);
@@ -654,16 +666,56 @@ mod tests {
             "without a marker there is no failure to report"
         );
 
-        std::fs::write(&marker, "instalador terminó con código 1\n").expect("marker");
+        std::fs::write(&marker, "install-failed:1\n").expect("marker");
         let reported = take_update_failure().expect("marker is read");
-        assert!(
-            reported.contains("código 1"),
-            "the exit code must reach the user, got: {reported}"
+        assert_eq!(
+            reported, "el instalador terminó con código 1",
+            "the exit code must reach the user in Spanish"
         );
         assert!(
             take_update_failure().is_none(),
             "the marker is consumed so the failure is never reported twice"
         );
+
+        // Bytes from another code page: lossy read, but the file must go,
+        // otherwise an unreadable marker would block every later startup.
+        std::fs::write(&marker, [0xF3u8, 0xED, b'x']).expect("marker");
+        assert!(
+            take_update_failure().is_some(),
+            "an unparsable marker still reports something"
+        );
+        assert!(
+            !marker.exists(),
+            "a marker that cannot be parsed must not survive to the next startup"
+        );
+
+        // Windows: run the very `Set-Content` write the detached installer
+        // script performs and read it back through the production parser, so
+        // a non-ASCII payload (which PowerShell 5.1 stores in the ANSI code
+        // page and a strict UTF-8 read then rejects) cannot slip in.
+        #[cfg(windows)]
+        {
+            let script = format!(
+                "Set-Content -Path '{}' -Value ('install-failed:' + 7)",
+                ps_quote(&marker)
+            );
+            let status = std::process::Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+                .status()
+                .expect("powershell runs");
+            assert!(status.success(), "the marker write must succeed");
+
+            let bytes = std::fs::read(&marker).expect("marker exists");
+            assert!(
+                bytes.is_ascii(),
+                "the marker must stay ASCII whatever the system code page is: {bytes:?}"
+            );
+            assert_eq!(
+                take_update_failure().as_deref(),
+                Some("el instalador terminó con código 7"),
+                "the production write path must decode through the production read path"
+            );
+        }
     }
 
     #[test]
