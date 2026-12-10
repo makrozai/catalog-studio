@@ -31,7 +31,9 @@ use catalog_application::{
     merge_preview, transition,
 };
 use catalog_infrastructure::{
-    CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache, write_bundle,
+    CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache,
+    update::{UpdateError, check_for_update, cleanup_stale_update, run_update},
+    write_bundle,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
@@ -1513,6 +1515,136 @@ fn push_image_defaults(ui: &MainWindow, country: &str) {
     );
 }
 
+/// Update view wiring (specs S1/S2/S7 of odd/tasks/app-auto-update.md):
+/// exposes the running version, runs the release check and applies a
+/// confirmed update. Every network step runs on its own thread and hops
+/// back to the UI through `invoke_from_event_loop`, so the Slint thread
+/// never blocks (spec S6).
+pub fn register_update_callbacks(ui: &MainWindow) {
+    let update = ui.global::<UpdateState>();
+    update.set_current_version(env!("CARGO_PKG_VERSION").into());
+
+    // Manual re-check from the Settings card.
+    {
+        let weak = ui.as_weak();
+        update.on_check(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            spawn_update_check(&ui, true);
+        });
+    }
+
+    // "Actualizar ahora": download, verify and apply, then quit so the
+    // installer or the replacement binary takes over.
+    {
+        let weak = ui.as_weak();
+        update.on_apply(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let state = ui.global::<UpdateState>();
+            if state.get_busy() {
+                return;
+            }
+            state.set_busy(true);
+            state.set_status_error(false);
+            state.set_status("Descargando y verificando la actualización…".into());
+            let tag = state.get_latest_version().to_string();
+            let weak = ui.as_weak();
+            std::thread::spawn(move || {
+                let outcome = run_update(&tag);
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(ui) = weak.upgrade() else {
+                        return;
+                    };
+                    let state = ui.global::<UpdateState>();
+                    state.set_busy(false);
+                    match outcome {
+                        Ok(message) => {
+                            state.set_status(message.into());
+                            state.set_status_error(false);
+                            // The installed flow waits for this process to
+                            // exit before running the silent installer.
+                            let _ = slint::quit_event_loop();
+                        }
+                        Err(error) => {
+                            state.set_status(format!("Error: {error}").into());
+                            state.set_status_error(true);
+                        }
+                    }
+                });
+            });
+        });
+    }
+}
+
+/// Spawns the release check. `announce` is false for the automatic startup
+/// check: a network failure there stays silent (spec S1) instead of
+/// alarming the user at every launch, while a manual check always reports.
+fn spawn_update_check(ui: &MainWindow, announce: bool) {
+    let state = ui.global::<UpdateState>();
+    if state.get_busy() {
+        return;
+    }
+    state.set_busy(true);
+    if announce {
+        state.set_status_error(false);
+        state.set_status("Buscando actualizaciones…".into());
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let outcome = check_for_update(env!("CARGO_PKG_VERSION"));
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let state = ui.global::<UpdateState>();
+            state.set_busy(false);
+            apply_check_outcome(&state, outcome, announce);
+        });
+    });
+}
+
+/// Writes a check outcome into the update state; on a finding the dialog
+/// is re-armed even if the user had dismissed it before.
+fn apply_check_outcome(
+    state: &UpdateState,
+    outcome: Result<Option<String>, UpdateError>,
+    announce: bool,
+) {
+    match outcome {
+        Ok(Some(tag)) => {
+            state.set_latest_version(tag.as_str().into());
+            state.set_available(true);
+            state.set_dismissed(false);
+            if announce {
+                state.set_status(format!("Nueva versión disponible: {tag}.").into());
+                state.set_status_error(false);
+            }
+        }
+        Ok(None) => {
+            state.set_available(false);
+            if announce {
+                state.set_status(
+                    format!(
+                        "Estás en la última versión ({}).",
+                        state.get_current_version()
+                    )
+                    .into(),
+                );
+                state.set_status_error(false);
+            }
+        }
+        Err(error) => {
+            if announce {
+                state.set_status(format!("Error: {error}").into());
+                state.set_status_error(true);
+            }
+        }
+    }
+}
+
 pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     ui.global::<Motion>()
@@ -1537,6 +1669,7 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     register_catalog_callbacks(&ui, &flow);
     register_result_callbacks(&ui, &flow);
     register_settings_callbacks(&ui);
+    register_update_callbacks(&ui);
     // Registration clears the status; re-apply a rejected config signal last
     // so the form shows it on first paint.
     if !config_error.is_empty() {
@@ -1548,7 +1681,19 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     Ok(ui)
 }
 
-/// Builds and runs the event loop. Tasks 4-5 add the result screen wiring.
+/// Builds and runs the event loop, arming the automatic update check for
+/// shortly after the first paint (specs S1 and S6).
 pub fn run() -> Result<(), slint::PlatformError> {
-    ui()?.run()
+    // A portable swap leaves the previous binary behind; drop it now that
+    // its replacement is the one running.
+    cleanup_stale_update();
+    let ui = ui()?;
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
+        let Some(ui) = weak.upgrade() else {
+            return;
+        };
+        spawn_update_check(&ui, false);
+    });
+    ui.run()
 }

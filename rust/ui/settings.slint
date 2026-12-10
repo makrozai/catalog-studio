@@ -1,6 +1,7 @@
 import { FilledButton, TextButton } from "@material";
 import { HorizontalBox, LineEdit, VerticalBox } from "std-widgets.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
+import { UpdateState } from "update.slint";
 import { SegmentItem, Toggle } from "widgets.slint";
 
 /// State of the country-configuration editor (S3 of
@@ -338,6 +339,64 @@ export component SettingsFlow inherits VerticalBox {
                 label: "phone_pricing";
                 placeholder: "vacío = el país no emite PhonePricingMatrix";
                 value <=> SettingsState.phone_pricing;
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Actualización";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            Text {
+                text: "Versión instalada: " + UpdateState.current_version;
+                color: BrandColors.text_muted;
+                font-family: BrandFonts.mono;
+                font-size: 13px;
+            }
+
+            Text {
+                text: "Al abrir la app se consulta el último release de GitHub. También se puede revisar a mano desde acá.";
+                color: BrandColors.text_muted;
+                font-family: BrandFonts.body;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+
+            HorizontalBox {
+                spacing: 10px;
+
+                FilledButton {
+                    text: UpdateState.busy
+                        ? "Buscando…"
+                        : "Buscar actualizaciones";
+                    enabled: !UpdateState.busy;
+                    clicked => { UpdateState.check(); }
+                }
+
+                Text {
+                    text: UpdateState.status;
+                    color: UpdateState.status == ""
+                        ? BrandColors.text_muted
+                        : UpdateState.status_error
+                            ? BrandColors.error
+                            : BrandColors.success;
+                    font-family: BrandFonts.mono;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
             }
         }
     }

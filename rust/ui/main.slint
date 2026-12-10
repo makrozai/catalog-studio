@@ -1,5 +1,5 @@
-import { MaterialPalette, MaterialWindow, TextButton } from "@material";
-import { Palette, ScrollView, VerticalBox } from "std-widgets.slint";
+import { MaterialPalette, MaterialWindow, FilledButton, TextButton } from "@material";
+import { Palette, HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
 import { AboutPanel } from "about.slint";
 import { BrandColors, BrandFonts, Motion } from "brand.slint";
 import { CatalogFlow } from "catalog.slint";
@@ -9,6 +9,7 @@ import { MergeReviewFlow } from "merge.slint";
 export { MergeState, MergeRow } from "merge.slint";
 import { ResultFlow } from "result.slint";
 import { SettingsFlow } from "settings.slint";
+import { UpdatePanel, UpdateState } from "update.slint";
 
 export { MaterialWindowAdapter } from "@material";
 export { CatalogState, CatalogRow } from "catalog.slint";
@@ -16,6 +17,7 @@ export { DeletionState } from "deletion.slint";
 export { GenerateState } from "generate.slint";
 export { ResultState } from "result.slint";
 export { SettingsState } from "settings.slint";
+export { UpdateState } from "update.slint";
 export { Motion } from "brand.slint";
 
 export global Navigation {
@@ -335,6 +337,80 @@ export component MainWindow inherits MaterialWindow {
                 TextButton {
                     text: "Cerrar";
                     clicked => { root.show_about = false; }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Update: same centered-dialog pattern as About. Shown only when the
+    // background check found a newer release and the user has not chosen
+    // "Más tarde" yet (specs S1/S2 of odd/tasks/app-auto-update.md).
+    // ------------------------------------------------------------------
+    if UpdateState.available && !UpdateState.dismissed : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        background: #00000099;
+
+        TouchArea {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            clicked => { UpdateState.dismissed = true; }
+        }
+
+        Rectangle {
+            width: 520px;
+            height: 320px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: BrandColors.surface_high;
+            border-color: BrandColors.border;
+            border-width: 1px;
+            border-radius: 16px;
+
+            // Absorbs clicks so the backdrop handler does not close the
+            // dialog when the user clicks inside it.
+            TouchArea {
+                x: 0px;
+                y: 0px;
+                width: 100%;
+                height: 100%;
+            }
+
+            VerticalBox {
+                x: 24px;
+                y: 24px;
+                width: parent.width - 48px;
+                height: parent.height - 48px;
+                spacing: 12px;
+                alignment: start;
+
+                UpdatePanel {}
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                }
+
+                HorizontalBox {
+                    spacing: 10px;
+
+                    FilledButton {
+                        text: UpdateState.busy
+                            ? "Actualizando…"
+                            : "Actualizar ahora";
+                        enabled: !UpdateState.busy;
+                        clicked => { UpdateState.apply(); }
+                    }
+                    TextButton {
+                        text: "Más tarde";
+                        enabled: !UpdateState.busy;
+                        clicked => { UpdateState.dismissed = true; }
+                    }
                 }
             }
         }

@@ -1,0 +1,62 @@
+import { VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+
+/// State of the in-app update flow (specs S1, S2 and S7 of
+/// odd/tasks/app-auto-update.md). The composition root runs the network
+/// work on a background thread and writes the outcome back here; nothing in
+/// this file touches the network.
+export global UpdateState {
+    // Running copy, from CARGO_PKG_VERSION of the root package.
+    in-out property <string> current_version: "";
+    // Tag of the newest release when `available` (e.g. "v0.2.2").
+    in-out property <string> latest_version: "";
+    // A newer release exists and the dialog may show it.
+    in-out property <bool> available: false;
+    // User chose "Más tarde": hides the dialog until the next finding.
+    in-out property <bool> dismissed: false;
+    // A check or an update is running; the buttons show their busy label.
+    in-out property <bool> busy: false;
+    // Last check/update outcome, shown in the dialog and in Settings.
+    in-out property <string> status: "";
+    in-out property <bool> status_error: false;
+
+    // Ask GitHub for the newest release (background thread).
+    callback check();
+    // Download, verify and apply the update shown in the dialog.
+    callback apply();
+}
+
+/// Body of the update dialog: what is installed, what is new, and the
+/// status line of the last operation.
+export component UpdatePanel inherits VerticalBox {
+    alignment: start;
+    spacing: 10px;
+
+    Text {
+        text: "Nueva versión disponible";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    Text {
+        text: "Instalada: " + UpdateState.current_version
+            + " · Nueva: " + UpdateState.latest_version
+            + ". La actualización se descarga y se verifica sola; solo hay que confirmarla y la app se reinicia.";
+        color: BrandColors.text_muted;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+
+    if UpdateState.status != "" : Text {
+        text: UpdateState.status;
+        color: UpdateState.status_error
+            ? BrandColors.error
+            : BrandColors.success;
+        font-family: BrandFonts.mono;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+}
