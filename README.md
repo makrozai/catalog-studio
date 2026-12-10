@@ -59,13 +59,22 @@ El workflow **Release** (`.github/workflows/release.yml`) compila en GitHub y pu
 
 - **Tag `v*`** → crea un **Release** en el repo con los assets:
   - `Catalog-Studio-<ver>-windows-x64.zip` — **portable** (el `.exe` solo, sin instalar)
+  - `Catalog-Studio-<ver>-windows-x64.exe` — el mismo `.exe` suelto; es el que descarga el **updater in-app** para las copias portables
   - `Catalog-Studio-Setup-<ver>.x64.exe` — **instalador NSIS** (Inicio de escritorio + desinstalador)
   - `Catalog-Studio-<ver>-linux-x64.tar.gz` — binario portable de Linux (usa las libs del sistema)
+  - `SHA256SUMS.txt` — hashes SHA-256 de todos los assets (los usa el updater in-app para verificar la descarga)
 - **`workflow_dispatch`** → compila y sube los mismos paquetes como *artifacts* de la corrida, sin crear Release (para validar).
 
 ```bash
+# 1. Bump the version in rust/Cargo.toml to the version you are about to tag
+# 2. Commit it, then publish the release tag:
 git tag v0.1.0 && git push origin v0.1.0   # crea el release con el instalador
 ```
+
+> El **check de actualización dentro de la app** compara `CARGO_PKG_VERSION`
+> (la versión de `rust/Cargo.toml`) contra el Release más reciente de GitHub:
+> si no la bumpeás antes de taggear, el binario publicado reporta una versión
+> vieja y el aviso de update no aparece (o aparece mal).
 
 ### ¿Portable sin instalar?
 

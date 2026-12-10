@@ -47,6 +47,10 @@ jobs:
           Copy-Item README.md staging/
           Compress-Archive -Path staging/* `
             -DestinationPath "dist/Catalog-Studio-$env:VERSION-windows-x64.zip" -Force
+          # Raw exe next to the zip: the in-app updater downloads this one
+          # directly for portable installs (no archive extraction needed).
+          Copy-Item rust/target/release/catalog-studio.exe `
+            "dist/Catalog-Studio-$env:VERSION-windows-x64.exe"
           # Standalone brand icon next to the packages (the exe embeds it too).
           Copy-Item rust/assets/brand/catalog-studio.ico dist/
 
@@ -142,6 +146,14 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        # Published alongside the packages so the in-app updater can verify a
+        # downloaded asset before applying it (spec S5).
+        run: |
+          cd dist
+          ls | grep -v '^SHA256SUMS.txt$' | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Create or update the GitHub Release
         env:
