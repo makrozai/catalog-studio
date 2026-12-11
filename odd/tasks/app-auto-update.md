@@ -42,18 +42,24 @@ actualización automática sin confirmación del usuario, actualización del rep
 ## Tasks
 
 - T1 — S4: sincronizar versión de `rust/Cargo.toml` con el tag vigente y documentar el
-  bump de versión en el flujo de release (README + workflow). route: inline. status: pendiente.
+  bump de versión en el flujo de release (README + workflow). route: inline.
+  status: **hecho** — commits `00d6d01` (versión 0.2.2) y `6240f5e` (docs de release).
 - T2 — S1/S5: módulo de update en el workspace (chequeo de release + comparación semver +
-  descarga + verificación SHA-256) con tests unitarios. route: inline. status: pendiente.
+  descarga + verificación SHA-256) con tests unitarios. route: inline.
+  status: **hecho** — commit `00d6d01`; 12 tests unitarios + smoke del feed real con `--ignored`.
 - T3 — S1/S2/S6/S7: integración en la UI Slint (aviso al arrancar, diálogo de confirmación,
   estado en Configuraciones con versión actual, hilo de fondo + entrega a la UI). route: inline.
-  status: pendiente.
+  status: **hecho** — commit `899761e`.
 - T4 — S2/S3: aplicación del update (instalador NSIS silencioso / reemplazo portable en
-  Windows, ruta Linux) con manejo de errores. route: inline. status: pendiente.
+  Windows, ruta Linux) con manejo de errores. route: inline.
+  status: **hecho** — commit `00d6d01`; correcciones `23be075` (relanzado + marker ante un
+  instalador fallido) y `6262814` (marker ASCII, defecto hallado por el validador nativo).
 - T5 — S5: publicar SHA-256 de los assets en `.github/workflows/release.yml`. route: inline.
-  status: pendiente.
+  status: **hecho** — commit `6240f5e` (SHA256SUMS.txt + exe portable crudo).
 - T6 — Cierre: fmt + clippy + suite completa, docs (README + operations), commit por unidad
-  de trabajo. route: inline. status: pendiente.
+  de trabajo. route: inline.
+  status: **gates en verde** (`fmt=0`, `clippy=0`, suite completa `test=0`); cierre de review
+  pendiente (ver L5).
 
 ## Log
 
@@ -63,3 +69,24 @@ actualización automática sin confirmación del usuario, actualización del rep
   al app al usuario para que actualice y se actualice el app automaticamente?"
 - L2 (decisión): el usuario eligió la opción "2" — notificación + actualización automática
   (por sobre "1: solo notificación").
+- L3 (review ronda 1, 2026-12-10): consentimiento concedido; 4 lentes (risk, resilience,
+  readability, reliability) → el refuter corroboró `R4-installer-failure-no-relaunch`
+  (CRITICAL) → una corrección acotada (`23be075`) → el validador la **rechazó**: PowerShell
+  5.1 escribía el marker en ANSI (cp1252) y Rust lo leía como UTF-8, así que en Windows en
+  español el fallo nunca se mostraba. Linaje `review-30a2d51489e41d58` escalado; el usuario
+  autorizó liberar el terminal (`review repair`, `disposition_execution: committed`).
+- L4 (fix de encoding, 2026-12-10): marker ASCII `install-failed:<code>`, lectura lossy que
+  siempre borra el archivo, traducción a español en Rust y test que ejercita el `Set-Content`
+  real de PowerShell y assert de bytes ASCII — commit `6262814`.
+- L5 (review ronda 2, 2026-12-10): consentimiento concedido para el candidato corregido
+  (linaje `review-601229d886373d01`); los 4 lentes entregaron (risk 1×WARNING; resilience
+  1×CRITICAL `R4-archive-quit` + 4; readability 12; reliability 1×BLOCKER `R3-1` del gate
+  S5 sin test + 2×CRITICAL). El `STATUS` de admisión expiró con `operation_timeout`
+  (`next_action: stop`, `retry_safe: false`) → cierre de review pendiente de decisión del
+  mantenedor.
+- L6 (deuda futura señalada en la ronda 2, no bloqueante): gate S5 sin transporte
+  inyectable para testearlo (R3-1), el flujo Archive de Linux cierra la app sin reiniciar
+  (R4-archive-quit/R3-2), el check automático traga todo error sin señal (R4-silent-check-
+  failure), staging en `%TEMP%` predecible (R1-TEMP-STAGING-PATH), `.old.exe` borrado antes
+  de validar la versión nueva (R4-rollback-deleted), OpenSSL requerido en builds no-Windows
+  sin documentar (R3-6), docs/contracts duplicados y `release_page_url` sin usar.
