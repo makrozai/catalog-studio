@@ -33,7 +33,8 @@ use catalog_application::{
 use catalog_infrastructure::{
     CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache,
     update::{
-        UpdateError, check_for_update, cleanup_stale_update, run_update, take_update_failure,
+        UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update, install_target,
+        run_update, take_update_failure,
     },
     write_bundle,
 };
@@ -1566,9 +1567,15 @@ pub fn register_update_callbacks(ui: &MainWindow) {
                         Ok(message) => {
                             state.set_status(message.into());
                             state.set_status_error(false);
-                            // The installed flow waits for this process to
-                            // exit before running the silent installer.
-                            let _ = slint::quit_event_loop();
+                            // Only a flow that really takes over may close
+                            // the app: the installed one waits for this
+                            // process to exit before running the silent
+                            // installer, while the archive target (spec S3)
+                            // reveals the package and has to leave this
+                            // status line readable.
+                            if apply_restarts_app(install_target()) {
+                                let _ = slint::quit_event_loop();
+                            }
                         }
                         Err(error) => {
                             state.set_status(format!("Error: {error}").into());

@@ -277,10 +277,19 @@ pub fn install_target() -> UpdateTarget {
     }
 }
 
+/// Whether a successful apply hands the machine over to a restarted
+/// process. The Windows flows do (silent installer or swapped exe); the
+/// Archive flow only reveals the downloaded package, so the app must stay
+/// alive for the user to read where it went (spec S3).
+pub fn apply_restarts_app(target: UpdateTarget) -> bool {
+    target != UpdateTarget::Archive
+}
+
 /// Downloads the package for `tag`, verifies it against the published
-/// SHA-256 and applies it. Returns the user-facing status message; on
-/// `Ok` the caller must quit the event loop so the installer or the
-/// replacement binary can take over.
+/// SHA-256 and applies it. Returns the user-facing status message; on `Ok`
+/// the caller quits the event loop only when [`apply_restarts_app`] says
+/// this target really takes over (the installer or the replacement binary),
+/// otherwise it keeps running so the status line stays readable.
 pub fn run_update(tag: &str) -> Result<String, UpdateError> {
     let release = fetch_latest_release()?;
     if release.tag_name != tag {
@@ -716,6 +725,16 @@ mod tests {
                 "the production write path must decode through the production read path"
             );
         }
+    }
+
+    #[test]
+    fn only_the_flows_that_relaunch_may_quit_the_app() {
+        assert!(apply_restarts_app(UpdateTarget::Installed));
+        assert!(apply_restarts_app(UpdateTarget::Portable));
+        assert!(
+            !apply_restarts_app(UpdateTarget::Archive),
+            "the archive flow reveals the package and must keep the app running (S3)"
+        );
     }
 
     #[test]
