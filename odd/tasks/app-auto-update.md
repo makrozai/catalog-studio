@@ -58,8 +58,8 @@ actualización automática sin confirmación del usuario, actualización del rep
   status: **hecho** — commit `6240f5e` (SHA256SUMS.txt + exe portable crudo).
 - T6 — Cierre: fmt + clippy + suite completa, docs (README + operations), commit por unidad
   de trabajo. route: inline.
-  status: **gates en verde** (`fmt=0`, `clippy=0`, suite completa `test=0`); cierre de review
-  pendiente (ver L5).
+  status: **hecho** — `fmt=0`, `clippy=0`, suite completa `test=0`; review nativo
+  **aprobado** y ack `authority: burned` (L7).
 
 ## Log
 
@@ -85,8 +85,19 @@ actualización automática sin confirmación del usuario, actualización del rep
   (`next_action: stop`, `retry_safe: false`) → cierre de review pendiente de decisión del
   mantenedor.
 - L6 (deuda futura señalada en la ronda 2, no bloqueante): gate S5 sin transporte
-  inyectable para testearlo (R3-1), el flujo Archive de Linux cierra la app sin reiniciar
-  (R4-archive-quit/R3-2), el check automático traga todo error sin señal (R4-silent-check-
-  failure), staging en `%TEMP%` predecible (R1-TEMP-STAGING-PATH), `.old.exe` borrado antes
-  de validar la versión nueva (R4-rollback-deleted), OpenSSL requerido en builds no-Windows
-  sin documentar (R3-6), docs/contracts duplicados y `release_page_url` sin usar.
+  inyectable para testearlo (R3-1, luego **refutado** por el refuter: el gate existe y
+  funciona en producción, solo falta cobertura), el check automático traga todo error sin
+  señal (R4-silent-check-failure), staging en `%TEMP%` predecible (R1-TEMP-STAGING-PATH),
+  `.old.exe` borrado antes de validar la versión nueva (R4-rollback-deleted), OpenSSL
+  requerido en builds no-Windows sin documentar (R3-6), docs/contracts duplicados y
+  `release_page_url` sin usar. El ítem "el flujo Archive de Linux cierra la app sin
+  reiniciar" **quedó resuelto** en `95856d7` (ver L7).
+- L7 (cierre de review, 2026-12-10): la corrección `95856d7` (guardar el quit del event
+  loop con `apply_restarts_app`) fue **aprobada** por el validador nativo
+  (`original_criteria: true`, `correction_regression: true`) y el ack se ejecutó →
+  `authority: burned` sobre `sha256:138cd9ac…`, linaje `review-601229d886373d01`.
+  Follow-ups no bloqueantes que dejó el validador: (a) el diálogo todavía promete "la app
+  se reinicia" y en Linux ya no lo hace (`rust/ui/update.slint:46`); (b) el comentario de
+  `rust/src/lib.rs:1541` sigue describiendo el quit incondicional; (c) cobertura
+  inyectable para el gate S5 y para `apply_check_outcome` (R3-1/R3-3, refutados pero sin
+  test que los pinne).
