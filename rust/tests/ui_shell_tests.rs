@@ -747,3 +747,48 @@ fn the_generate_view_offers_the_image_location_override() {
         "the country default must reach the view"
     );
 }
+
+// ---- output-path regression probes (odd/tasks/output-path.md) ----
+
+#[test]
+fn the_settings_view_offers_the_output_root_picker() {
+    // T2 / S1: the global output root is chosen from Configuraciones and
+    // persisted the moment it is picked — never through the per-country
+    // "Guardar" button, because Generate/Merge read it directly.
+    let source = ui_file("settings.slint");
+    for needle in [
+        "output_root",
+        "pick-output-root",
+        "clear-output-root",
+        "Carpeta de salida",
+        "Elegir carpeta",
+        "Quitar",
+        "Sin carpeta configurada",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+
+    let lib =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    for needle in ["on_pick_output_root", "on_clear_output_root"] {
+        assert!(lib.contains(needle), "missing {needle}");
+    }
+    // The folder dialog is opened by the pick callback itself.
+    let pick = lib
+        .find("on_pick_output_root")
+        .expect("on_pick_output_root must be registered");
+    let clear = lib
+        .find("on_clear_output_root")
+        .expect("on_clear_output_root must be registered");
+    assert!(
+        lib[pick..clear].contains("rfd::FileDialog::new().pick_folder()"),
+        "the pick callback must open the folder dialog"
+    );
+    // Both callbacks persist immediately through the config module.
+    assert_eq!(
+        lib.matches("catalog_countries::config::set_output_root(")
+            .count(),
+        2,
+        "pick and clear must each persist the output root immediately"
+    );
+}

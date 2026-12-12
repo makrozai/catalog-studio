@@ -44,9 +44,15 @@ export global SettingsState {
     in-out property <string> status: "";
     in-out property <bool> status_error: false;
 
+    // Global output root (S1 of odd/tasks/output-path.md): not per country,
+    // so it is persisted the moment it is picked, outside "Guardar".
+    in-out property <string> output_root: "";
+
     callback select-country(string);
     callback reload();
     callback save();
+    callback pick-output-root();
+    callback clear-output-root();
 }
 
 // One editable row: fixed label column + full-width input. The `value`
@@ -396,6 +402,51 @@ export component SettingsFlow inherits VerticalBox {
                     font-size: 13px;
                     wrap: word-wrap;
                     vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    SettingsCard {
+        VerticalBox {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: "Carpeta de salida";
+                color: BrandColors.text;
+                font-family: BrandFonts.heading;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            Text {
+                text: SettingsState.output_root == ""
+                    ? "Sin carpeta configurada"
+                    : SettingsState.output_root;
+                color: SettingsState.output_root == ""
+                    ? BrandColors.text_muted
+                    : BrandColors.text;
+                font-family: BrandFonts.mono;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+
+            HorizontalBox {
+                spacing: 10px;
+
+                FilledButton {
+                    text: "Elegir carpeta";
+                    clicked => { SettingsState.pick-output-root(); }
+                }
+
+                TextButton {
+                    text: "Quitar";
+                    enabled: SettingsState.output_root != "";
+                    clicked => { SettingsState.clear-output-root(); }
                 }
             }
         }

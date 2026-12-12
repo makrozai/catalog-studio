@@ -1371,6 +1371,13 @@ fn load_settings_country(ui: &MainWindow, country: &str) {
     settings.set_image_base_path(rules.image_base_path.into());
     settings.set_image_external_url(rules.image_external_url.unwrap_or("").into());
     settings.set_image_check_url(rules.image_check_url.unwrap_or("").into());
+    // The output root is global, not per country: refresh it on every load
+    // so the card always shows what the config file holds.
+    settings.set_output_root(
+        catalog_countries::config::output_root()
+            .unwrap_or_default()
+            .into(),
+    );
     settings.set_status("".into());
     settings.set_status_error(false);
 }
@@ -1485,6 +1492,57 @@ pub fn register_settings_callbacks(ui: &MainWindow) {
                         .to_string();
                     push_image_defaults(&ui, &generate_country);
                     settings.set_status(format!("Guardado en {}", path.display()).into());
+                    settings.set_status_error(false);
+                }
+                Err(error) => {
+                    settings.set_status(format!("Error: {error}").into());
+                    settings.set_status_error(true);
+                }
+            }
+        });
+    }
+
+    // The output root is global and live for the next run, so it is saved
+    // the moment it is chosen (or cleared) — it never rides the per-country
+    // "Guardar" button.
+    {
+        let weak = ui.as_weak();
+        let settings = ui.global::<SettingsState>();
+        settings.on_pick_output_root(move || {
+            let Some(dir) = rfd::FileDialog::new().pick_folder() else {
+                return;
+            };
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let settings = ui.global::<SettingsState>();
+            let path = dir.to_string_lossy().to_string();
+            match catalog_countries::config::set_output_root(Some(path.clone())) {
+                Ok(()) => {
+                    settings.set_output_root(path.clone().into());
+                    settings.set_status(format!("Carpeta de salida guardada: {path}").into());
+                    settings.set_status_error(false);
+                }
+                Err(error) => {
+                    settings.set_status(format!("Error: {error}").into());
+                    settings.set_status_error(true);
+                }
+            }
+        });
+    }
+
+    {
+        let weak = ui.as_weak();
+        let settings = ui.global::<SettingsState>();
+        settings.on_clear_output_root(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let settings = ui.global::<SettingsState>();
+            match catalog_countries::config::set_output_root(None) {
+                Ok(()) => {
+                    settings.set_output_root("".into());
+                    settings.set_status("Carpeta de salida quitada".into());
                     settings.set_status_error(false);
                 }
                 Err(error) => {
