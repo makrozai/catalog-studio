@@ -82,6 +82,7 @@ fn s3_tri_state_absent_keeps_null_clears_value_replaces_and_roundtrips() {
             inventory_allocation: Some(None),
             ..RuleOverrides::default()
         },
+        ..CountryConfig::default()
     };
     save_to_path(&original, &path).unwrap();
     let raw = std::fs::read_to_string(&path).unwrap();
@@ -170,6 +171,7 @@ fn s4_image_override_is_per_run_and_respects_the_country_default() {
             image_external_url: Some(Some("https://cdn.test/x/".into())),
             ..RuleOverrides::default()
         },
+        ..CountryConfig::default()
     });
     set_image_override(Some(ImageMode::Internal));
     assert_eq!(effective_rules(Country::Hn).image_external_url, None);

@@ -80,10 +80,16 @@ fn deserialize_tri_state<'de, D: serde::Deserializer<'de>>(
     Ok(Some(inner))
 }
 
-/// The on-disk document: one override block per generating country.
+/// The on-disk document: the global output root plus one override block
+/// per generating country.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CountryConfig {
+    /// Global output root (S1): absent in files written before this field
+    /// existed and skipped when `None`, so old documents stay valid and
+    /// resaving one never injects the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_root: Option<String>,
     pub ni: RuleOverrides,
     pub hn: RuleOverrides,
 }
@@ -91,6 +97,9 @@ pub struct CountryConfig {
 struct Installed {
     ni: &'static Rules,
     hn: &'static Rules,
+    /// The document's global output root, kept with the overlay so
+    /// [`output_root`] reads the same live state the rules came from.
+    output_root: Option<String>,
 }
 
 static INSTALLED: RwLock<Option<Installed>> = RwLock::new(None);
@@ -208,11 +217,13 @@ fn merge(defaults: &'static Rules, overrides: &RuleOverrides) -> &'static Rules 
 
 /// Install an overlay: both countries are merged once and every later
 /// [`crate::rules::effective_rules`] call reads the result until the next
-/// install (or [`uninstall`]).
+/// install (or [`uninstall`]). The document's global `output_root` rides
+/// along so [`output_root`] reads the same live state.
 pub fn install(config: CountryConfig) {
     let installed = Installed {
         ni: merge(&NI_RULES, &config.ni),
         hn: merge(&HN_RULES, &config.hn),
+        output_root: config.output_root,
     };
     *INSTALLED.write().expect("config overlay lock poisoned") = Some(installed);
 }
@@ -314,6 +325,41 @@ pub fn save_to_path(config: &CountryConfig, path: &Path) -> Result<(), String> {
     })
 }
 
+/// The configured global output root (S1).
+///
+/// Reads the installed overlay first — the live document the app loaded —
+/// and falls back to the on-disk file when no overlay is active. A file
+/// that exists but cannot be parsed yields `None` (spec §1): never a
+/// claimed root, never a silent fallback to defaults.
+pub fn output_root() -> Option<String> {
+    let installed = INSTALLED
+        .read()
+        .expect("config overlay lock poisoned")
+        .as_ref()
+        .map(|overlay| overlay.output_root.clone());
+    match installed {
+        Some(value) => value,
+        None => load_from_disk()
+            .ok()
+            .flatten()
+            .and_then(|config| config.output_root),
+    }
+}
+
+/// Persist the global output root (S1): read the current document, replace
+/// only `output_root`, save it (tmp + rename through [`save_to_path`]),
+/// and re-install so the overlay [`output_root`] reads matches the file.
+///
+/// R4: a document that exists but cannot be parsed surfaces here as `Err`
+/// before any write — an unreadable file is never rewritten.
+pub fn set_output_root(value: Option<String>) -> Result<(), String> {
+    let mut config = load_from_disk()?.unwrap_or_default();
+    config.output_root = value;
+    save_to_disk(&config)?;
+    install(config);
+    Ok(())
+}
+
 /// Per-run image location override pushed by the Generate view (S4): the
 /// country default stays in the rules; this flips one generation run only
 /// and is cleared right after the run returns.
@@ -397,6 +443,7 @@ mod tests {
                 ..RuleOverrides::default()
             },
             hn: RuleOverrides::default(),
+            ..CountryConfig::default()
         });
         let ni = crate::rules::effective_rules(catalog_domain::Country::Ni);
         assert_eq!(ni.output_prefix, "NI-custom");
@@ -420,6 +467,7 @@ mod tests {
                 image_external_url: Some(None),
                 ..RuleOverrides::default()
             },
+            ..CountryConfig::default()
         });
         let hn = crate::rules::effective_rules(catalog_domain::Country::Hn);
         assert_eq!(hn.image_external_url, None);
@@ -441,6 +489,7 @@ mod tests {
                 ..RuleOverrides::default()
             },
             hn: RuleOverrides::default(),
+            ..CountryConfig::default()
         };
         save_to_path(&config, &path).unwrap();
         let loaded = load_from_path(&path).unwrap();
@@ -462,6 +511,7 @@ mod tests {
                 ..RuleOverrides::default()
             },
             hn: RuleOverrides::default(),
+            ..CountryConfig::default()
         };
         save_to_path(&config, &path).unwrap();
         install(load_from_path(&path).unwrap());
@@ -503,5 +553,158 @@ mod tests {
             None
         );
         set_image_override(None);
+    }
+
+    /// Points the config-file search (`APPDATA` / `XDG_CONFIG_HOME`) at a
+    /// temp directory for one scope and restores the previous values on
+    /// drop: the only way to drive the public `load_from_disk` /
+    /// `save_to_disk` at an isolated path. Test-only code, kept out of the
+    /// production module.
+    struct RedirectedConfigDir {
+        previous: Vec<(&'static str, Option<std::ffi::OsString>)>,
+    }
+
+    impl RedirectedConfigDir {
+        fn new(base: &Path) -> Self {
+            let keys = ["APPDATA", "XDG_CONFIG_HOME"];
+            let previous = keys
+                .iter()
+                .map(|&key| (key, std::env::var_os(key)))
+                .collect();
+            // SAFETY: inside this test binary the redirected keys are only
+            // read through config_file_candidates(), which every caller
+            // (load_from_disk, save_to_disk, output_root) reaches while
+            // holding the LOCK these tests share; the guard is created
+            // after the lock and dropped before it, so the environment is
+            // only ever mutated inside that critical section. Other test
+            // binaries are separate processes with their own environments.
+            for &key in &keys {
+                unsafe { std::env::set_var(key, base) };
+            }
+            Self { previous }
+        }
+    }
+
+    impl Drop for RedirectedConfigDir {
+        fn drop(&mut self) {
+            for (key, value) in self.previous.drain(..) {
+                // SAFETY: same critical-section reasoning as new(): the
+                // restore runs before the owning test releases LOCK.
+                unsafe {
+                    match value {
+                        Some(value) => std::env::set_var(key, value),
+                        None => std::env::remove_var(key),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn output_root_round_trips_and_old_files_stay_valid() {
+        let _guard = lock();
+        uninstall();
+        let dir = std::env::temp_dir().join(format!(
+            "catalog-studio-output-root-roundtrip-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("country-config.json");
+
+        // Save with Some("C:/cargas"), reload, compare.
+        let config = CountryConfig {
+            output_root: Some("C:/cargas".into()),
+            ..CountryConfig::default()
+        };
+        save_to_path(&config, &path).unwrap();
+        let reloaded = load_from_path(&path).unwrap();
+        assert_eq!(reloaded, config);
+
+        // output_root() reads the installed overlay (spec §1).
+        install(reloaded);
+        assert_eq!(output_root(), Some("C:/cargas".to_string()));
+        uninstall();
+
+        // A document written before this field existed stays valid: the
+        // absent field deserializes to None.
+        std::fs::write(&path, "{\"ni\":{},\"hn\":{}}\n").unwrap();
+        let old = load_from_path(&path).unwrap();
+        assert_eq!(old.output_root, None);
+        install(old);
+        assert_eq!(output_root(), None);
+        uninstall();
+
+        // And a None root serializes away, so resaving never injects the
+        // field into an old document.
+        let raw = serde_json::to_string_pretty(&CountryConfig::default()).unwrap();
+        assert!(!raw.contains("output_root"), "None must be skipped: {raw}");
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn set_output_root_refuses_to_overwrite_an_unreadable_file() {
+        let _guard = lock();
+        uninstall();
+        let base = std::env::temp_dir().join(format!(
+            "catalog-studio-output-root-unreadable-{}",
+            std::process::id()
+        ));
+        let dir = base.join("Catalog Studio");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("country-config.json");
+        std::fs::write(&path, "{ not json").unwrap();
+        let before = std::fs::read(&path).unwrap();
+        let _redirect = RedirectedConfigDir::new(&base);
+
+        // R4: an unreadable document must refuse the save, untouched.
+        let error = set_output_root(Some("C:/cargas".into()))
+            .expect_err("an unreadable config must refuse the write");
+        assert!(!error.is_empty(), "the refusal must carry the read error");
+        let after = std::fs::read(&path).unwrap();
+        assert_eq!(before, after, "a refused save must not touch the bytes");
+        // And it never claims a root either (spec §1: unreadable → None).
+        assert_eq!(output_root(), None);
+
+        drop(_redirect);
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn set_output_root_saves_and_syncs_the_installed_overlay() {
+        let _guard = lock();
+        uninstall();
+        let base = std::env::temp_dir().join(format!(
+            "catalog-studio-output-root-save-{}",
+            std::process::id()
+        ));
+        let dir = base.join("Catalog Studio");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("country-config.json");
+        // Pre-existing document: save_to_disk must update it in place (and
+        // never fall through to the test executable's directory).
+        std::fs::write(&path, "{\"ni\":{},\"hn\":{}}\n").unwrap();
+        let _redirect = RedirectedConfigDir::new(&base);
+
+        set_output_root(Some("C:/cargas".into())).unwrap();
+        // The overlay is re-installed with the document, so output_root()
+        // sees the new value immediately (T1 controller ruling).
+        assert_eq!(output_root(), Some("C:/cargas".to_string()));
+        let saved = load_from_path(&path).unwrap();
+        assert_eq!(saved.output_root, Some("C:/cargas".into()));
+        assert_eq!(saved.ni, RuleOverrides::default(), "ni overrides preserved");
+        assert_eq!(saved.hn, RuleOverrides::default(), "hn overrides preserved");
+
+        set_output_root(None).unwrap();
+        assert_eq!(output_root(), None);
+        let raw = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            !raw.contains("output_root"),
+            "clearing must drop the field: {raw}"
+        );
+
+        drop(_redirect);
+        std::fs::remove_dir_all(&base).unwrap();
+        uninstall();
     }
 }
