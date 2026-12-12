@@ -88,6 +88,43 @@ fn generation_can_only_end_in_completed_or_failed() {
     );
 }
 
+#[test]
+fn completed_and_failed_can_restart_the_flow() {
+    assert_eq!(
+        transition(InspectionState::Completed, InspectionEvent::SelectWorkbook),
+        Ok(InspectionState::WorkbookSelected)
+    );
+    assert_eq!(
+        transition(InspectionState::Failed, InspectionEvent::SelectWorkbook),
+        Ok(InspectionState::WorkbookSelected)
+    );
+}
+
+#[test]
+fn the_machine_handles_two_runs_in_one_session() {
+    // ValidationReady --ValidGenerate--> Generating --GenerationSucceeded--> Completed
+    let mut state = go(
+        InspectionState::ValidationReady,
+        InspectionEvent::ValidGenerate,
+    );
+    assert_eq!(state, InspectionState::Generating);
+    state = go(state, InspectionEvent::GenerationSucceeded);
+    assert_eq!(state, InspectionState::Completed);
+    // --SelectWorkbook--> WorkbookSelected --StartInspection--> Inspecting
+    state = go(state, InspectionEvent::SelectWorkbook);
+    assert_eq!(state, InspectionState::WorkbookSelected);
+    state = go(state, InspectionEvent::StartInspection);
+    assert_eq!(state, InspectionState::Inspecting);
+    // --InspectionFinished--> ValidationReady --ValidGenerate--> Generating
+    // --GenerationFailed--> Failed
+    state = go(state, InspectionEvent::InspectionFinished);
+    assert_eq!(state, InspectionState::ValidationReady);
+    state = go(state, InspectionEvent::ValidGenerate);
+    assert_eq!(state, InspectionState::Generating);
+    state = go(state, InspectionEvent::GenerationFailed);
+    assert_eq!(state, InspectionState::Failed);
+}
+
 /// Records every event so the order can be asserted.
 struct RecordingSink(Vec<ProgressEvent>);
 

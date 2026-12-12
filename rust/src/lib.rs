@@ -737,6 +737,15 @@ fn register_generate_callbacks(
                         (bundle.findings.findings.len() - errors - warnings) as i32,
                     );
                     generate.set_run_state("Completed".into());
+                    // D7: close the machine so the next run can start again;
+                    // an invalid pair is swallowed, never a panic in a callback.
+                    let next = transition(
+                        flow.borrow().inspection,
+                        InspectionEvent::GenerationSucceeded,
+                    );
+                    let _ = next.map(|next| {
+                        flow.borrow_mut().inspection = next;
+                    });
                     push_result(&ui, &bundle, &extra_notes);
                     {
                         let mut flow = flow.borrow_mut();
@@ -752,6 +761,13 @@ fn register_generate_callbacks(
                 Err(error) => {
                     generate.set_run_state("Failed".into());
                     generate.set_error_code(error.code().into());
+                    // D7: the failed run also ends in a terminal state the
+                    // flow can restart from; same swallow-no-panic rule.
+                    let next =
+                        transition(flow.borrow().inspection, InspectionEvent::GenerationFailed);
+                    let _ = next.map(|next| {
+                        flow.borrow_mut().inspection = next;
+                    });
                 }
             }
         });

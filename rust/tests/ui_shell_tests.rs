@@ -792,3 +792,23 @@ fn the_settings_view_offers_the_output_root_picker() {
         "pick and clear must each persist the output root immediately"
     );
 }
+
+#[test]
+fn the_generate_flow_closes_its_state_machine() {
+    // D7: the generate callback owns the only firing site of the closing
+    // events (pre-flight ruling); Task 6 re-enters these same arms.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(
+        source
+            .matches("InspectionEvent::GenerationSucceeded")
+            .count(),
+        1,
+        "expected GenerationSucceeded exactly once"
+    );
+    assert_eq!(
+        source.matches("InspectionEvent::GenerationFailed").count(),
+        1,
+        "expected GenerationFailed exactly once"
+    );
+}

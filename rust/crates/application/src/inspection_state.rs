@@ -65,6 +65,8 @@ pub fn transition(
         (ValidationReady, ValidGenerate | GenerateAnyway) => Ok(Generating),
         (Generating, GenerationSucceeded) => Ok(Completed),
         (Generating, GenerationFailed) => Ok(Failed),
+        (Completed, SelectWorkbook) => Ok(WorkbookSelected),
+        (Failed, SelectWorkbook) => Ok(WorkbookSelected),
         _ => Err(TransitionError::invalid()),
     }
 }
