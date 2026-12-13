@@ -31,7 +31,8 @@ use catalog_application::{
     merge_preview, transition,
 };
 use catalog_infrastructure::{
-    CalamineReader, XmlFileReader, emit_merge_bundle, read_image_cache,
+    CalamineReader, OutputError, OutputPlan, OutputStrategy, XmlFileReader, emit_merge_bundle,
+    read_image_cache,
     update::{
         UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update, install_target,
         run_update, take_update_failure,
@@ -527,6 +528,40 @@ fn json_escape(value: &str) -> String {
     out
 }
 
+/// The configured output root and today's local date (`YYYY-MM-DD`), the
+/// two inputs every `*_today` helper shares; `None` when no root is
+/// configured.
+fn output_root_today() -> Option<(PathBuf, String)> {
+    let root = catalog_countries::config::output_root()?;
+    Some((
+        PathBuf::from(root),
+        chrono::Local::now().format("%Y-%m-%d").to_string(),
+    ))
+}
+
+/// Plans today's `<fecha>\<país>\<modo>` folder under the configured root
+/// (S2/S3): `RootMissing` when no root is configured, the configured root
+/// is empty, or it no longer exists on disk.
+pub fn plan_today(
+    country: &str,
+    mode: &str,
+    strategy: OutputStrategy,
+) -> Result<OutputPlan, OutputError> {
+    let Some((root, today)) = output_root_today() else {
+        return Err(OutputError::RootMissing);
+    };
+    catalog_infrastructure::plan(&root, &today, country, mode, strategy)
+}
+
+/// `true` when today's `<fecha>\<país>\<modo>` folder already exists —
+/// `false` when no root is configured. The conflict check T6 consumes.
+pub fn exists_today(country: &str, mode: &str) -> bool {
+    let Some((root, today)) = output_root_today() else {
+        return false;
+    };
+    catalog_infrastructure::exists(&root, &today, country, mode)
+}
+
 fn register_generate_callbacks(
     ui: &MainWindow,
     flow: &Rc<RefCell<FlowState>>,
@@ -653,6 +688,25 @@ fn register_generate_callbacks(
         let weak = ui.as_weak();
         let result = Rc::clone(result);
         ui.global::<GenerateState>().on_confirm_generate(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let generate = ui.global::<GenerateState>();
+
+            // S3: without a configured output root the run refuses before
+            // the state machine moves and before the engine runs — visible
+            // error, nothing written (T6 owns the write). Replace is only
+            // the interim strategy; T6 re-plans after the conflict dialog.
+            if let Err(OutputError::RootMissing) = plan_today(
+                generate.get_selected_country().as_str(),
+                "limpia",
+                OutputStrategy::Replace,
+            ) {
+                generate.set_run_state("Failed".into());
+                generate.set_error_code("OUTPUT_ROOT_MISSING".into());
+                return;
+            }
+
             let (path, run_id) = {
                 let mut state = flow.borrow_mut();
                 let next = match transition(state.inspection, InspectionEvent::ValidGenerate) {
@@ -671,10 +725,6 @@ fn register_generate_callbacks(
                 (path, format!("{stem}-{}", state.run_counter))
             };
 
-            let Some(ui) = weak.upgrade() else {
-                return;
-            };
-            let generate = ui.global::<GenerateState>();
             generate.set_run_state("Generating".into());
 
             let country = match generate.get_selected_country().as_str() {

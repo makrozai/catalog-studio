@@ -741,6 +741,7 @@ dependencies = [
  "catalog-countries",
  "catalog-domain",
  "catalog-infrastructure",
+ "chrono",
  "rfd",
  "serde_json",
  "slint",

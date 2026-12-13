@@ -812,3 +812,25 @@ fn the_generate_flow_closes_its_state_machine() {
         "expected GenerationFailed exactly once"
     );
 }
+
+#[test]
+fn the_generate_flow_reports_a_missing_output_root() {
+    // S3 (T5): without a configured root the Generate flow refuses with
+    // the OUTPUT_ROOT_MISSING signal in lib.rs and renders the fixed copy
+    // in the Failed block of generate.slint, conditional on that code.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        source.contains("OUTPUT_ROOT_MISSING"),
+        "missing OUTPUT_ROOT_MISSING"
+    );
+    let generate = ui_file("generate.slint");
+    assert!(
+        generate.contains("Configurá la carpeta de salida en Configuraciones"),
+        "missing the fixed copy"
+    );
+    assert!(
+        generate.contains("GenerateState.error_code == \"OUTPUT_ROOT_MISSING\""),
+        "the copy must be conditional on the error code"
+    );
+}

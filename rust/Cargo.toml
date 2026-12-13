@@ -15,6 +15,7 @@ catalog-application = { path = "crates/application" }
 catalog-countries = { path = "crates/countries" }
 catalog-domain = { path = "crates/domain" }
 catalog-infrastructure = { path = "crates/infrastructure" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 rfd = "0.18.0"
 slint = "1.19.1"
 
