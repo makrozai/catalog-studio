@@ -274,7 +274,8 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
         "in-out property <bool> can_apply: false;",
         "in-out property <string> filter: \"all\";",
         "in-out property <string> fecha: \"\";",
-        "in-out property <string> output_dir: \"\";",
+        "in-out property <string> output_root: \"\";",
+        "in-out property <bool> output_root_ready: false;",
     ] {
         assert!(source.contains(needle), "missing {needle}");
     }
@@ -1015,5 +1016,152 @@ fn the_generate_flow_asks_before_overwriting() {
         register.matches("get_busy()").count(),
         3,
         "the three conflict answers must guard on busy"
+    );
+}
+
+// ---- T7: merge writes into the configured route (S1/S2/S3/S4/S6) ----
+
+#[test]
+fn the_merge_view_drops_the_output_picker() {
+    // T7: the merge run writes into the configured route, so the view no
+    // longer owns a "Salida" folder picker and Rust no longer pushes one.
+    let view = ui_file("merge.slint");
+    assert!(
+        !view.contains("output_dir"),
+        "merge.slint must not declare output_dir"
+    );
+    assert!(
+        !view.contains("input_id: \"output-dir\""),
+        "the output folder picker must be gone"
+    );
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("set_output_dir"),
+        "lib.rs must not push output_dir"
+    );
+}
+
+#[test]
+fn the_merge_apply_gate_reads_the_configured_route() {
+    // S3: the Apply gate adds the route that Configuraciones pushes, the
+    // Resumen line shows that route instead of the removed picker, the S3
+    // copy says where to configure it, and the Completed card no longer
+    // offers "Ver resultado" — the centered modal replaces it.
+    let view = ui_file("merge.slint");
+    let flat: String = view.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "in-out property <string> output_root: \"\";",
+        "in-out property <bool> output_root_ready: false;",
+        "enabled: MergeState.can_apply && MergeState.fecha != \"\" && MergeState.output_root_ready;",
+        "→ \\{MergeState.output_root}",
+        "Configurá la carpeta de salida en Configuraciones",
+    ] {
+        assert!(flat.contains(needle), "missing {needle}");
+    }
+    assert!(
+        !view.contains("Ver resultado"),
+        "the Completed card must not offer Ver resultado"
+    );
+}
+
+#[test]
+fn the_merge_apply_writes_the_configured_dated_route() {
+    // S2/S4: the apply runs the engine first (the country comes from the
+    // bundle, never guessed), then checks today's `<fecha>\<país>\merge`
+    // folder and parks in ConflictState on a hit; the write goes through
+    // the emitter into the plan's country folder under the fixed "merge"
+    // run id — Replace clearing the target first, because `commit` refuses
+    // an existing one — and the finished run fills the centered modal.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let start = source
+        .find("fn register_merge_callbacks")
+        .expect("register_merge_callbacks must exist");
+    let end = source
+        .find("fn register_deletion_callbacks")
+        .expect("register_deletion_callbacks must exist");
+    let merge: String = source[start..end]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    let engine = merge
+        .find("merge_manual(")
+        .expect("the apply must run the engine");
+    let conflict = merge
+        .find("exists_today(")
+        .expect("the apply must consult exists_today");
+    assert!(
+        engine < conflict,
+        "the conflict check must come after the engine (the country is in the bundle)"
+    );
+    for needle in [
+        "set_pending(true)",
+        "plan_today(country, \"merge\", strategy)",
+        "remove_dir_all(&plan.dir)",
+        "emit_merge_bundle(&bundle, &plan.date_dir.join(&plan.country), \"merge\")",
+        "bundle.manifest.country",
+        "push_run_result(",
+    ] {
+        assert!(merge.contains(needle), "missing {needle}");
+    }
+    assert!(
+        !merge.contains("get_output_dir"),
+        "the apply must not read the removed picker"
+    );
+}
+
+#[test]
+fn the_configured_route_is_pushed_into_the_merge_view() {
+    // S3: the merge gate and the Resumen read the live config — pushed
+    // when the view loads and from both Configuraciones callbacks (pick
+    // and clear), so the route chosen there enables the merge apply.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(
+        source.matches("push_output_root(&ui)").count(),
+        3,
+        "the view load, the pick and the clear must each push the route"
+    );
+    assert_eq!(
+        source.matches("fn push_output_root(").count(),
+        1,
+        "exactly one push helper"
+    );
+}
+
+#[test]
+fn the_shared_conflict_answers_route_back_to_the_pending_flow() {
+    // T6+T7: one dialog, two flows. The answers record the strategy and
+    // resume whichever run parked it — Generate through its confirm,
+    // Merge through its apply — and a parked merge must park the dialog
+    // itself from its own apply callback.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let start = source
+        .find("fn register_generate_callbacks")
+        .expect("register_generate_callbacks must exist");
+    let end = source
+        .find("fn register_merge_callbacks")
+        .expect("register_merge_callbacks must exist");
+    let register = &source[start..end];
+    for needle in [
+        "invoke_confirm_generate()",
+        "invoke_apply()",
+        "get_run_state()",
+    ] {
+        assert!(register.contains(needle), "missing {needle}");
+    }
+
+    let merge_start = source
+        .find("fn register_merge_callbacks")
+        .expect("register_merge_callbacks must exist");
+    let merge_end = source
+        .find("fn register_deletion_callbacks")
+        .expect("register_deletion_callbacks must exist");
+    assert!(
+        source[merge_start..merge_end].contains("set_pending(true)"),
+        "merge must park the run in ConflictState"
     );
 }

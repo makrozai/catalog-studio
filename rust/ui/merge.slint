@@ -30,8 +30,12 @@ export global MergeState {
     in-out property <string> staging_list: "";
     in-out property <string> staging_sale: "";
     in-out property <string> staging_inventory: "";
-    in-out property <string> output_dir: "";
     in-out property <string> fecha: "";
+    // S1/S3: the configured output root, pushed from Rust when the view
+    // loads and whenever Configuraciones changes it. The Apply gate reads
+    // `output_root_ready`; the Resumen line shows the route itself.
+    in-out property <string> output_root: "";
+    in-out property <bool> output_root_ready: false;
     // Flow: the stage name, or "Failed".
     in-out property <string> run_state: "InputsSelected";
     in-out property <string> error_code: "";
@@ -330,12 +334,12 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
             }
 
-            PathRow {
-                label: "Carpeta de salida";
-                path: MergeState.output_dir;
-                empty: "Ninguna";
-                input_id: "output-dir";
-                pick(id) => { MergeState.select-input(id); }
+            if !MergeState.output_root_ready : Text {
+                text: "Configurá la carpeta de salida en Configuraciones";
+                color: BrandColors.error;
+                font-family: BrandFonts.body;
+                font-size: 13px;
+                wrap: word-wrap;
             }
 
             Text {
@@ -652,7 +656,7 @@ export component MergeReviewFlow inherits VerticalBox {
             }
 
             Text {
-                text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_dir}";
+                text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_root}";
                 color: BrandColors.text_muted;
                 font-family: BrandFonts.mono;
                 font-size: 12px;
@@ -670,7 +674,7 @@ export component MergeReviewFlow inherits VerticalBox {
                     text: "Aplicar decisiones";
                     enabled: MergeState.can_apply
                         && MergeState.fecha != ""
-                        && MergeState.output_dir != "";
+                        && MergeState.output_root_ready;
                     clicked => { MergeState.apply(); }
                 }
             }
@@ -719,10 +723,8 @@ export component MergeReviewFlow inherits VerticalBox {
             HorizontalBox {
                 spacing: 8px;
 
-                TextButton {
-                    text: "Ver resultado";
-                    clicked => { MergeState.show-result(); }
-                }
+                // T7: no result-view button — the centered run modal
+                // shows the written folder; "Nueva fusión" starts over.
                 TextButton {
                     text: "Nueva fusión";
                     clicked => { MergeState.restart(); }

@@ -297,7 +297,8 @@ fn push_result(ui: &MainWindow, bundle: &CleanBundle, extra_notes: &[String]) {
     state.set_export_status("".into());
 }
 
-/// The ten file keys the merge view offers; `output-dir` is the folder key.
+/// The ten file keys the merge view offers. The output folder is not one:
+/// the run writes into the route configured in Configuraciones (T7).
 const MERGE_FILE_KEYS: [&str; 10] = [
     "clean-master",
     "clean-sales",
@@ -324,7 +325,6 @@ fn set_merge_input(merge: &MergeState, key: &str, value: &str) -> bool {
         "staging-list" => merge.set_staging_list(value.into()),
         "staging-sale" => merge.set_staging_sale(value.into()),
         "staging-inventory" => merge.set_staging_inventory(value.into()),
-        "output-dir" => merge.set_output_dir(value.into()),
         _ => return false,
     }
     true
@@ -430,6 +430,47 @@ fn push_merge_result(ui: &MainWindow, bundle: &MergeBundle, run_dir: &Path) {
     state.set_finding_codes(string_list(Vec::<String>::new().into_iter()));
     // A new run invalidates the previous export outcome.
     state.set_export_status("".into());
+}
+
+/// The files the emitter writes into a merge run folder, in the order the
+/// result modal lists them: catalog files, merged artifacts, then the
+/// decision report and the manifest `emit_merge_bundle` adds.
+fn merge_result_files(bundle: &MergeBundle) -> Vec<String> {
+    let mut names: Vec<String> = bundle.files.iter().map(|(name, _)| name.clone()).collect();
+    names.extend(bundle.artifacts.iter().map(|(name, _)| name.clone()));
+    names.push(DECISION_REPORT_FILE.to_string());
+    names.push("manifest.json".to_string());
+    names
+}
+
+/// The result modal's short summary (S6): the file count plus the
+/// approved/rejected resolutions read from the bundle's decision report —
+/// the report is the source, never a recount of the preview.
+fn merge_result_summary(bundle: &MergeBundle, file_count: usize) -> String {
+    let (mut approved, mut rejected) = (0_usize, 0_usize);
+    if let Some(decisions) = bundle.report.decisions.as_ref() {
+        for change in &decisions.resolved {
+            match change.decision.as_str() {
+                "approved" => approved += 1,
+                "rejected" => rejected += 1,
+                _ => {}
+            }
+        }
+    }
+    format!("{file_count} archivos · {approved} decisiones aprobadas · {rejected} rechazadas")
+}
+
+/// Pushes the configured output root into the merge view (S1/S3): the
+/// Apply gate and the Resumen line read the live value, so the route
+/// chosen in Configuraciones enables the merge apply — and clearing it
+/// disables it again. Called when the view loads and from both
+/// Configuraciones output-root callbacks.
+fn push_output_root(ui: &MainWindow) {
+    let root = catalog_countries::config::output_root().unwrap_or_default();
+    let ready = !root.is_empty();
+    let merge = ui.global::<MergeState>();
+    merge.set_output_root(root.into());
+    merge.set_output_root_ready(ready);
 }
 
 /// The `manifest.json` content of an export: the same `ArtifactManifest`
@@ -605,16 +646,16 @@ fn push_run_result(
     state.set_visible(true);
 }
 
+/// Registers the Generate view's callbacks. `chosen` is the shared cell
+/// the conflict dialog's answers record their strategy into: whichever
+/// flow parked the dialog (Generate or Merge) consumes it on re-entry.
 fn register_generate_callbacks(
     ui: &MainWindow,
     flow: &Rc<RefCell<FlowState>>,
     result: &Rc<RefCell<Option<CleanBundle>>>,
+    chosen: &Rc<RefCell<Option<OutputStrategy>>>,
 ) {
-    // T6/S4: the strategy the conflict dialog chose for the confirm that
-    // is waiting on it. The answers record it here and re-enter the
-    // confirm callback, so the run resumes through the single place that
-    // fires GenerationSucceeded/GenerationFailed.
-    let chosen: Rc<RefCell<Option<OutputStrategy>>> = Rc::new(RefCell::new(None));
+    let chosen = Rc::clone(chosen);
 
     {
         let flow = Rc::clone(flow);
@@ -929,8 +970,17 @@ fn register_generate_callbacks(
     // T6/S4: the conflict dialog's three answers. Each is inert while an
     // operation is in flight or when no dialog is pending (the spec's
     // double-click risk); replace/keep-new record the strategy and
-    // re-enter the confirm callback above, so everything flows through
-    // its single path.
+    // re-enter the waiting callback, so everything flows through its
+    // single path. T7: one dialog serves both flows — the merge view
+    // reports "Applying" only while its apply is parked in this dialog
+    // (its machine has not moved yet), so the two can never be confused.
+    fn resume(ui: &MainWindow) {
+        if ui.global::<MergeState>().get_run_state() == "Applying" {
+            ui.global::<MergeState>().invoke_apply();
+        } else {
+            ui.global::<GenerateState>().invoke_confirm_generate();
+        }
+    }
     {
         let weak = ui.as_weak();
         let chosen = Rc::clone(&chosen);
@@ -945,7 +995,7 @@ fn register_generate_callbacks(
             conflict.set_busy(true);
             conflict.set_pending(false);
             *chosen.borrow_mut() = Some(OutputStrategy::Replace);
-            ui.global::<GenerateState>().invoke_confirm_generate();
+            resume(&ui);
             conflict.set_busy(false);
         });
     }
@@ -964,13 +1014,14 @@ fn register_generate_callbacks(
             conflict.set_busy(true);
             conflict.set_pending(false);
             *chosen.borrow_mut() = Some(OutputStrategy::New);
-            ui.global::<GenerateState>().invoke_confirm_generate();
+            resume(&ui);
             conflict.set_busy(false);
         });
     }
 
     {
         let weak = ui.as_weak();
+        let flow = Rc::clone(flow);
         ui.global::<ConflictState>().on_cancel(move || {
             let Some(ui) = weak.upgrade() else {
                 return;
@@ -982,6 +1033,17 @@ fn register_generate_callbacks(
             conflict.set_busy(true);
             conflict.set_pending(false);
             conflict.set_path("".into());
+            // T7: a parked merge returns to the card its machine stage
+            // shows — the review it left (or the Failed card it retried
+            // from) — and nothing is written: its machine never moved
+            // while the dialog was open.
+            if ui.global::<MergeState>().get_run_state() == "Applying" {
+                let run_state = match flow.borrow().merge_stage {
+                    MergeStage::Failed => "Failed",
+                    _ => "PreviewReady",
+                };
+                ui.global::<MergeState>().set_run_state(run_state.into());
+            }
             conflict.set_busy(false);
         });
     }
@@ -1030,14 +1092,30 @@ fn register_generate_callbacks(
     }
 }
 
-fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
+/// Lands the merge machine in `Failed` and surfaces `code` on the view —
+/// every failure arm of the apply shares it. `Applying` is where each arm
+/// starts: the engine arm completes the enter+fail pair in one step
+/// (its entry validated the move without assigning it yet), the later
+/// arms already moved the stage past the conflict check.
+fn fail_merge_apply(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>, code: &str) {
+    flow.borrow_mut().merge_stage =
+        merge_transition(MergeStage::Applying, MergeEvent::ApplyFailed).expect("legal");
+    let merge = ui.global::<MergeState>();
+    merge.set_run_state("Failed".into());
+    merge.set_error_code(code.into());
+}
+
+fn register_merge_callbacks(
+    ui: &MainWindow,
+    flow: &Rc<RefCell<FlowState>>,
+    chosen: &Rc<RefCell<Option<OutputStrategy>>>,
+) {
     // Pick one explicit input path; inert while inspecting or applying.
     {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
         ui.global::<MergeState>().on_select_input(move |key| {
-            let is_folder = key.as_str() == "output-dir";
-            if !is_folder && !MERGE_FILE_KEYS.contains(&key.as_str()) {
+            if !MERGE_FILE_KEYS.contains(&key.as_str()) {
                 return;
             }
             let current = flow.borrow().merge_stage;
@@ -1045,15 +1123,11 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
                 Ok(next) => next,
                 Err(_) => return,
             };
-            let picked = if is_folder {
-                rfd::FileDialog::new().pick_folder()
-            } else {
-                rfd::FileDialog::new()
-                    .add_filter("XML", &["xml"])
-                    .pick_file()
-            };
             // Cancelling the dialog must not advance the state.
-            let Some(path) = picked else {
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("XML", &["xml"])
+                .pick_file()
+            else {
                 return;
             };
             let Some(ui) = weak.upgrade() else {
@@ -1200,26 +1274,41 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
         });
     }
 
-    // Apply: complete decisions, both output fields, then one atomic write.
+    // Apply: complete decisions and a configured route, then the engine,
+    // the same-day conflict check, and one atomic write (T7/S2/S4).
     {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
+        let chosen = Rc::clone(chosen);
         ui.global::<MergeState>().on_apply(move || {
             let Some(ui) = weak.upgrade() else {
                 return;
             };
             let merge = ui.global::<MergeState>();
-            let next = match merge_transition(flow.borrow().merge_stage, MergeEvent::Apply) {
+            // The conflict dialog's answer rides in here. Consume it
+            // before any guard so a refusal can never replay a stale
+            // choice on the next press (same rule as Generate's confirm).
+            let strategy_override = chosen.borrow_mut().take();
+
+            // A parked conflict re-enters from the same stage it left:
+            // the machine only steps into `Applying` once the run really
+            // starts writing, so cancel can return to the review.
+            let current = flow.borrow().merge_stage;
+            let next = match merge_transition(current, MergeEvent::Apply) {
                 Ok(next) => next,
                 Err(_) => return,
             };
-            // Both output fields are required before anything is read.
+            // The date is the only output field left in the view; the
+            // folder comes from the configured route (T7).
             let fecha = merge.get_fecha().to_string();
             let fecha = fecha.trim();
-            let output_dir = merge.get_output_dir().to_string();
-            let output_dir = output_dir.trim();
-            if fecha.is_empty() || output_dir.is_empty() {
+            if fecha.is_empty() {
                 merge.set_error_code("MISSING_INPUT".into());
+                return;
+            }
+            // S3: without a configured output root nothing is written.
+            if !merge.get_output_root_ready() {
+                merge.set_error_code("OUTPUT_ROOT_MISSING".into());
                 return;
             }
             // Unresolved decisions never reach the emitter (exit-gate line 5).
@@ -1233,29 +1322,80 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
             }
             let run_id = {
                 let mut flow = flow.borrow_mut();
-                flow.merge_stage = next;
                 flow.merge_counter += 1;
                 format!("merge-{fecha}-{}", flow.merge_counter)
             };
             merge.set_run_state("Applying".into());
             merge.set_error_code("".into());
 
+            // The engine runs before any output math: the country is only
+            // known from the bundle, never guessed here (T7 ruling).
             let outcome = {
                 let flow = flow.borrow();
                 let review = flow.merge_review.as_ref().expect("checked above");
                 let inputs = merge_inputs_from(&merge);
-                merge_manual(&XmlFileReader, &inputs, fecha, &run_id, review).and_then(|bundle| {
-                    let run_dir = emit_merge_bundle(&bundle, Path::new(output_dir), &run_id)?;
-                    Ok((bundle, run_dir))
-                })
+                merge_manual(&XmlFileReader, &inputs, fecha, &run_id, review)
             };
-            match outcome {
-                Ok((bundle, run_dir)) => {
+            let bundle = match outcome {
+                Ok(bundle) => bundle,
+                Err(error) => {
+                    fail_merge_apply(&ui, &flow, error.code());
+                    return;
+                }
+            };
+
+            let country = bundle.manifest.country.code();
+
+            // S4: ask before overwriting today's `<fecha>\<país>\merge`.
+            // The check parks in ConflictState while the view stays in
+            // "Applying"; the answers re-enter this callback with the
+            // recorded strategy, and cancel returns to the review with
+            // nothing written (the machine never moved).
+            let strategy = match strategy_override {
+                Some(strategy) => strategy,
+                None => {
+                    if exists_today(country, "merge") {
+                        let conflict = ui.global::<ConflictState>();
+                        if let Ok(plan) = plan_today(country, "merge", OutputStrategy::Replace) {
+                            conflict.set_path(plan.dir.to_string_lossy().to_string().into());
+                        }
+                        conflict.set_pending(true);
+                        return;
+                    }
+                    OutputStrategy::Replace
+                }
+            };
+
+            // Past the conflict check the run commits to the write.
+            flow.borrow_mut().merge_stage = next;
+
+            let plan = match plan_today(country, "merge", strategy) {
+                Ok(plan) => plan,
+                Err(error) => {
+                    fail_merge_apply(&ui, &flow, &error.to_string());
+                    return;
+                }
+            };
+            // T3 ruling: `commit` refuses an existing target, so Replace
+            // clears `<fecha>\<país>\merge` first; the emitter then
+            // stages `.merge.tmp` beside it (pre-existing behavior).
+            if strategy == OutputStrategy::Replace
+                && plan.dir.exists()
+                && let Err(error) = std::fs::remove_dir_all(&plan.dir)
+            {
+                fail_merge_apply(&ui, &flow, &error.to_string());
+                return;
+            }
+            match emit_merge_bundle(&bundle, &plan.date_dir.join(&plan.country), "merge") {
+                Ok(run_dir) => {
                     flow.borrow_mut().merge_stage =
                         merge_transition(MergeStage::Applying, MergeEvent::ApplySucceeded)
                             .expect("legal");
                     merge.set_run_state("Completed".into());
                     push_merge_result(&ui, &bundle, &run_dir);
+                    let files = merge_result_files(&bundle);
+                    let summary = merge_result_summary(&bundle, files.len());
+                    push_run_result(&ui, true, &run_dir, files, &summary, "");
                     {
                         let mut flow = flow.borrow_mut();
                         flow.export = Some(ExportPayload {
@@ -1266,13 +1406,7 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
                         flow.last_export = None;
                     }
                 }
-                Err(error) => {
-                    flow.borrow_mut().merge_stage =
-                        merge_transition(MergeStage::Applying, MergeEvent::ApplyFailed)
-                            .expect("legal");
-                    merge.set_run_state("Failed".into());
-                    merge.set_error_code(error.code().into());
-                }
+                Err(error) => fail_merge_apply(&ui, &flow, error.code()),
             }
         });
     }
@@ -1317,8 +1451,10 @@ fn register_merge_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
         });
     }
 
-    // The completed screen's "Ver resultado" (Slint cannot import the
-    // Navigation global without a circular import, so Rust switches it).
+    // T7 removed the Completed card's "Ver resultado" button; the callback
+    // stays registered (pinned) until T8 deletes the Result view — Slint
+    // cannot import the Navigation global here without a circular import,
+    // so Rust switches it.
     {
         let weak = ui.as_weak();
         ui.global::<MergeState>().on_show_result(move || {
@@ -1781,6 +1917,8 @@ pub fn register_settings_callbacks(ui: &MainWindow) {
                     settings.set_output_root(path.clone().into());
                     settings.set_status(format!("Carpeta de salida guardada: {path}").into());
                     settings.set_status_error(false);
+                    // T7: the merge Apply gate reads the live route.
+                    push_output_root(&ui);
                 }
                 Err(error) => {
                     settings.set_status(format!("Error: {error}").into());
@@ -1803,6 +1941,8 @@ pub fn register_settings_callbacks(ui: &MainWindow) {
                     settings.set_output_root("".into());
                     settings.set_status("Carpeta de salida quitada".into());
                     settings.set_status_error(false);
+                    // T7: the merge Apply gate reads the live route.
+                    push_output_root(&ui);
                 }
                 Err(error) => {
                     settings.set_status(format!("Error: {error}").into());
@@ -1989,8 +2129,12 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     };
     let flow = Rc::new(RefCell::new(FlowState::new()));
     let result = Rc::new(RefCell::new(None));
-    register_generate_callbacks(&ui, &flow, &result);
-    register_merge_callbacks(&ui, &flow);
+    // T6/T7: the strategy the conflict dialog chose. Both flows consume
+    // it on re-entry through their single waiting callback, so a refusal
+    // can never replay a stale choice.
+    let chosen: Rc<RefCell<Option<OutputStrategy>>> = Rc::new(RefCell::new(None));
+    register_generate_callbacks(&ui, &flow, &result, &chosen);
+    register_merge_callbacks(&ui, &flow, &chosen);
     register_deletion_callbacks(&ui);
     register_catalog_callbacks(&ui, &flow);
     register_result_callbacks(&ui, &flow);
@@ -2004,6 +2148,9 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
         settings.set_status_error(true);
     }
     push_image_defaults(&ui, "NI");
+    // T7/S3: the merge view's Apply gate and Resumen read the configured
+    // route from the first paint.
+    push_output_root(&ui);
     Ok(ui)
 }
 
