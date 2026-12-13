@@ -865,3 +865,155 @@ fn the_generate_flow_reports_a_missing_output_root() {
         "the Failed block must not strand the copy"
     );
 }
+
+#[test]
+fn the_run_and_conflict_dialogs_are_centered_overlays() {
+    // T6 / S4+S6: two overlays on the About pattern — the same-day
+    // conflict dialog (replace / keep-new / cancel) and the compact run
+    // result modal (status, path, files, summary, error).
+    let run_result = ui_file("run_result.slint");
+    for needle in [
+        "export global RunResultState",
+        "export component RunResultDialog",
+        "in-out property <bool> ok",
+        "in-out property <string> path",
+        "in-out property <[string]> files",
+        "in-out property <string> summary",
+        "in-out property <string> error",
+        "callback open-folder();",
+        "callback close();",
+        "Abrir carpeta de salida",
+    ] {
+        assert!(
+            run_result.contains(needle),
+            "run_result.slint missing {needle}"
+        );
+    }
+
+    let conflict = ui_file("conflict.slint");
+    for needle in [
+        "export global ConflictState",
+        "export component ConflictDialog",
+        "in-out property <bool> pending",
+        "in-out property <string> path",
+        "callback replace();",
+        "callback keep-new();",
+        "callback cancel();",
+        "ConflictState.replace()",
+        "ConflictState.keep-new()",
+        "ConflictState.cancel()",
+    ] {
+        assert!(conflict.contains(needle), "conflict.slint missing {needle}");
+    }
+
+    let main = ui_file("main.slint");
+    for needle in [
+        "import { ConflictDialog, ConflictState } from \"conflict.slint\"",
+        "import { RunResultDialog, RunResultState } from \"run_result.slint\"",
+        "export { ConflictState } from \"conflict.slint\"",
+        "export { RunResultState } from \"run_result.slint\"",
+    ] {
+        assert!(main.contains(needle), "main.slint missing {needle}");
+    }
+
+    // Each overlay is a gated rectangle with the dimmed About backdrop, a
+    // fixed-width centered card (no free width) and the dialog inside.
+    let conflict_start = main
+        .find("if ConflictState.pending")
+        .expect("the conflict dialog must be gated on pending");
+    let result_start = main
+        .find("if RunResultState.visible")
+        .expect("the run modal must be gated on visible");
+    assert!(
+        conflict_start < result_start,
+        "the conflict overlay must render before the result modal"
+    );
+    let conflict_overlay = &main[conflict_start..result_start];
+    for needle in ["#00000099", "width: 520px", "ConflictDialog {}"] {
+        assert!(
+            conflict_overlay.contains(needle),
+            "conflict overlay missing {needle}"
+        );
+    }
+    let result_overlay = &main[result_start..];
+    for needle in ["#00000099", "width: 520px", "RunResultDialog {}"] {
+        assert!(
+            result_overlay.contains(needle),
+            "result overlay missing {needle}"
+        );
+    }
+}
+
+#[test]
+fn the_generate_flow_asks_before_overwriting() {
+    // T6 / S4: the confirm callback consults `exists_today` before the
+    // engine and parks the run in ConflictState; the dialog's answers
+    // record a strategy and re-enter this same callback, and the run is
+    // written through `write_run` into the result modal.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+
+    let start = source
+        .find("on_confirm_generate(move")
+        .expect("the confirm callback must exist");
+    let end = source[start..]
+        .find("on_country_changed")
+        .map(|offset| start + offset)
+        .unwrap_or(source.len());
+    let confirm = &source[start..end];
+
+    let exists = confirm
+        .find("exists_today(")
+        .expect("confirm must consult exists_today");
+    let engine = confirm
+        .find("GenerateCleanCatalog::run")
+        .expect("confirm must reach the engine");
+    assert!(
+        exists < engine,
+        "the conflict check must come before the engine runs"
+    );
+    let asked = &confirm[exists..engine];
+    assert!(
+        asked.contains("set_pending(true)"),
+        "a same-day folder must park the run in ConflictState"
+    );
+    assert!(
+        asked.contains("return;"),
+        "the parked run must not continue to the engine"
+    );
+
+    // The dialog's answers resume through the very same callback, and the
+    // run is written and surfaced in the centered modal.
+    for needle in [
+        "invoke_confirm_generate()",
+        "Some(OutputStrategy::Replace)",
+        "Some(OutputStrategy::New)",
+        "write_run(",
+        "RunResultState",
+        "on_open_folder",
+        "on_close",
+    ] {
+        assert!(source.contains(needle), "missing {needle}");
+    }
+
+    // The three conflict answers ignore calls while an operation is in
+    // flight (the spec's double-click risk).
+    let register_start = source
+        .find("fn register_generate_callbacks")
+        .expect("register_generate_callbacks must exist");
+    let register_end = source
+        .find("fn register_merge_callbacks")
+        .expect("register_merge_callbacks must exist");
+    let register = &source[register_start..register_end];
+    for needle in ["on_replace", "on_keep_new", "on_cancel"] {
+        assert!(
+            register.contains(needle),
+            "missing conflict answer {needle}"
+        );
+    }
+    assert_eq!(
+        register.matches("get_busy()").count(),
+        3,
+        "the three conflict answers must guard on busy"
+    );
+}

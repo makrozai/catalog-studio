@@ -1,0 +1,74 @@
+import { FilledButton, TextButton } from "@material";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { BrandColors, BrandFonts } from "brand.slint";
+
+// Same-day conflict (S4): `pending` parks the Generate run before the
+// engine runs, `path` is the folder that would be overwritten, and the
+// three answers are inert while `busy` (the spec's double-click risk).
+export global ConflictState {
+    in-out property <bool> pending: false;
+    in-out property <bool> busy: false;
+    in-out property <string> path: "";
+
+    callback replace();
+    callback keep-new();
+    callback cancel();
+}
+
+export component ConflictDialog inherits VerticalBox {
+    alignment: start;
+    spacing: 10px;
+
+    Text {
+        text: "Ya existe una generación de hoy";
+        color: BrandColors.text;
+        font-family: BrandFonts.heading;
+        font-size: 18px;
+        font-weight: 600;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: "Hoy ya existe una carpeta para este país y modo en la ruta de salida:";
+        color: BrandColors.text;
+        font-family: BrandFonts.body;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: ConflictState.path;
+        color: BrandColors.action;
+        font-family: BrandFonts.mono;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: "Reemplazar reescribe esa carpeta; generar uno nuevo guarda en una carpeta de fecha nueva (_1). Cancelar no escribe nada.";
+        color: BrandColors.text_muted;
+        font-family: BrandFonts.body;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    HorizontalBox {
+        spacing: 10px;
+
+        FilledButton {
+            text: "Reemplazar";
+            enabled: !ConflictState.busy;
+            clicked => { ConflictState.replace(); }
+        }
+        TextButton {
+            text: "Generar nuevo";
+            enabled: !ConflictState.busy;
+            clicked => { ConflictState.keep-new(); }
+        }
+        TextButton {
+            text: "Cancelar";
+            enabled: !ConflictState.busy;
+            clicked => { ConflictState.cancel(); }
+        }
+    }
+}

@@ -37,7 +37,7 @@ use catalog_infrastructure::{
         UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update, install_target,
         run_update, take_update_failure,
     },
-    write_bundle,
+    write_bundle, write_run,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
@@ -562,11 +562,60 @@ pub fn exists_today(country: &str, mode: &str) -> bool {
     catalog_infrastructure::exists(&root, &today, country, mode)
 }
 
+/// Plans today's folder with `strategy` and writes the run's files into
+/// it: the same assembly the Result view's export uses (files +
+/// artifacts + manifest.json). On failure the error keeps the folder
+/// that was attempted when the plan existed, so the result modal can
+/// still show the full path (S6).
+fn write_run_today(
+    country: &str,
+    strategy: OutputStrategy,
+    bundle: &CleanBundle,
+) -> Result<(PathBuf, Vec<String>), (OutputError, PathBuf)> {
+    let plan = match plan_today(country, "limpia", strategy) {
+        Ok(plan) => plan,
+        Err(error) => return Err((error, PathBuf::new())),
+    };
+    let mut files: Vec<(String, String)> = bundle.files.clone();
+    files.extend(bundle.artifacts.iter().cloned());
+    files.push(("manifest.json".to_string(), manifest_json(&bundle.manifest)));
+    let names: Vec<String> = files.iter().map(|(name, _)| name.clone()).collect();
+    match write_run(&plan, &files) {
+        Ok(dir) => Ok((dir, names)),
+        Err(error) => Err((error, plan.dir)),
+    }
+}
+
+/// Fills the centered result modal (S6) with either the folder that was
+/// written and its file names, or the write failure, and shows it.
+fn push_run_result(
+    ui: &MainWindow,
+    ok: bool,
+    path: &Path,
+    files: Vec<String>,
+    summary: &str,
+    error: &str,
+) {
+    let state = ui.global::<RunResultState>();
+    state.set_ok(ok);
+    state.set_path(path.to_string_lossy().to_string().into());
+    state.set_files(string_list(files.into_iter()));
+    state.set_summary(summary.into());
+    state.set_error(error.into());
+    state.set_visible(true);
+}
+
 fn register_generate_callbacks(
     ui: &MainWindow,
     flow: &Rc<RefCell<FlowState>>,
     result: &Rc<RefCell<Option<CleanBundle>>>,
 ) {
+    // T6/S4: the strategy the conflict dialog chose for the confirm that
+    // is waiting on it. The answers record it here and re-enter the
+    // confirm callback, so the run resumes through the single place that
+    // fires GenerationSucceeded/GenerationFailed.
+    let chosen: Rc<RefCell<Option<OutputStrategy>>> = Rc::new(RefCell::new(None));
+
     {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
@@ -687,6 +736,7 @@ fn register_generate_callbacks(
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
         let result = Rc::clone(result);
+        let chosen = Rc::clone(&chosen);
         ui.global::<GenerateState>().on_confirm_generate(move || {
             let Some(ui) = weak.upgrade() else {
                 return;
@@ -695,6 +745,11 @@ fn register_generate_callbacks(
             // A successful retry must not keep showing a previous
             // refusal's message.
             generate.set_error_code("".into());
+
+            // T6: the conflict dialog's answer rides in here. Consume it
+            // before any guard so a refusal can never replay a stale
+            // choice on the next press.
+            let strategy_override = chosen.borrow_mut().take();
 
             // S3: without a configured output root the run refuses before
             // the state machine moves and before the engine runs — the
@@ -710,6 +765,30 @@ fn register_generate_callbacks(
                 generate.set_error_code("OUTPUT_ROOT_MISSING".into());
                 return;
             }
+
+            let country_code = generate.get_selected_country().to_string();
+
+            // T6/S4: ask before overwriting a same-day folder. The check
+            // parks the run in ConflictState and returns without moving
+            // the state machine or running the engine; the dialog's
+            // answers re-enter this same callback with the recorded
+            // strategy, and without a conflict the run uses Replace.
+            let strategy = match strategy_override {
+                Some(strategy) => strategy,
+                None => {
+                    if exists_today(country_code.as_str(), "limpia") {
+                        let conflict = ui.global::<ConflictState>();
+                        if let Ok(plan) =
+                            plan_today(country_code.as_str(), "limpia", OutputStrategy::Replace)
+                        {
+                            conflict.set_path(plan.dir.to_string_lossy().to_string().into());
+                        }
+                        conflict.set_pending(true);
+                        return;
+                    }
+                    OutputStrategy::Replace
+                }
+            };
 
             let (path, run_id) = {
                 let mut state = flow.borrow_mut();
@@ -778,52 +857,162 @@ fn register_generate_callbacks(
                 existence.as_ref(),
             );
             catalog_countries::config::set_image_override(None);
-            match run_result {
+            let succeeded = match run_result {
                 Ok(bundle) => {
                     generate.set_master_bytes(bundle.files[0].1.len() as i32);
                     generate.set_sales_bytes(bundle.files[1].1.len() as i32);
                     generate.set_artifact_count(bundle.artifacts.len() as i32);
                     let errors = bundle.findings.error_count();
                     let warnings = bundle.findings.warning_count();
+                    let info = bundle.findings.findings.len() - errors - warnings;
                     generate.set_finding_error_count(errors as i32);
                     generate.set_finding_warning_count(warnings as i32);
-                    generate.set_finding_info_count(
-                        (bundle.findings.findings.len() - errors - warnings) as i32,
-                    );
-                    generate.set_run_state("Completed".into());
-                    // D7: close the machine so the next run can start again;
-                    // an invalid pair is swallowed, never a panic in a callback.
-                    let next = transition(
-                        flow.borrow().inspection,
-                        InspectionEvent::GenerationSucceeded,
-                    );
-                    let _ = next.map(|next| {
-                        flow.borrow_mut().inspection = next;
-                    });
-                    push_result(&ui, &bundle, &extra_notes);
-                    {
-                        let mut flow = flow.borrow_mut();
-                        flow.export = Some(ExportPayload {
-                            files: bundle.files.clone(),
-                            artifacts: bundle.artifacts.clone(),
-                            manifest: bundle.manifest.clone(),
-                        });
-                        flow.last_export = None;
+                    generate.set_finding_info_count(info as i32);
+
+                    // S2/S4: the run lands in today's planned folder; a
+                    // write failure closes the machine like any other
+                    // failure and surfaces in the result modal (S6).
+                    match write_run_today(country_code.as_str(), strategy, &bundle) {
+                        Ok((dir, names)) => {
+                            let summary = format!(
+                                "{} archivos · {} errores · {} advertencias · {} avisos",
+                                names.len(),
+                                errors,
+                                warnings,
+                                info
+                            );
+                            generate.set_run_state("Completed".into());
+                            push_result(&ui, &bundle, &extra_notes);
+                            {
+                                let mut flow = flow.borrow_mut();
+                                flow.export = Some(ExportPayload {
+                                    files: bundle.files.clone(),
+                                    artifacts: bundle.artifacts.clone(),
+                                    manifest: bundle.manifest.clone(),
+                                });
+                                flow.last_export = None;
+                            }
+                            *result.borrow_mut() = Some(bundle);
+                            push_run_result(&ui, true, &dir, names, &summary, "");
+                            true
+                        }
+                        Err((error, dir)) => {
+                            generate.set_run_state("Failed".into());
+                            generate.set_error_code(error.to_string().into());
+                            push_run_result(&ui, false, &dir, Vec::new(), "", &error.to_string());
+                            false
+                        }
                     }
-                    *result.borrow_mut() = Some(bundle);
                 }
                 Err(error) => {
                     generate.set_run_state("Failed".into());
                     generate.set_error_code(error.code().into());
-                    // D7: the failed run also ends in a terminal state the
-                    // flow can restart from; same swallow-no-panic rule.
-                    let next =
-                        transition(flow.borrow().inspection, InspectionEvent::GenerationFailed);
-                    let _ = next.map(|next| {
-                        flow.borrow_mut().inspection = next;
-                    });
+                    false
                 }
+            };
+            // D7: close the machine so the next run can start again; an
+            // invalid pair is swallowed, never a panic in a callback.
+            let next = transition(
+                flow.borrow().inspection,
+                if succeeded {
+                    InspectionEvent::GenerationSucceeded
+                } else {
+                    InspectionEvent::GenerationFailed
+                },
+            );
+            let _ = next.map(|next| {
+                flow.borrow_mut().inspection = next;
+            });
+        });
+    }
+
+    // T6/S4: the conflict dialog's three answers. Each is inert while an
+    // operation is in flight or when no dialog is pending (the spec's
+    // double-click risk); replace/keep-new record the strategy and
+    // re-enter the confirm callback above, so everything flows through
+    // its single path.
+    {
+        let weak = ui.as_weak();
+        let chosen = Rc::clone(&chosen);
+        ui.global::<ConflictState>().on_replace(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let conflict = ui.global::<ConflictState>();
+            if conflict.get_busy() || !conflict.get_pending() {
+                return;
             }
+            conflict.set_busy(true);
+            conflict.set_pending(false);
+            *chosen.borrow_mut() = Some(OutputStrategy::Replace);
+            ui.global::<GenerateState>().invoke_confirm_generate();
+            conflict.set_busy(false);
+        });
+    }
+
+    {
+        let weak = ui.as_weak();
+        let chosen = Rc::clone(&chosen);
+        ui.global::<ConflictState>().on_keep_new(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let conflict = ui.global::<ConflictState>();
+            if conflict.get_busy() || !conflict.get_pending() {
+                return;
+            }
+            conflict.set_busy(true);
+            conflict.set_pending(false);
+            *chosen.borrow_mut() = Some(OutputStrategy::New);
+            ui.global::<GenerateState>().invoke_confirm_generate();
+            conflict.set_busy(false);
+        });
+    }
+
+    {
+        let weak = ui.as_weak();
+        ui.global::<ConflictState>().on_cancel(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let conflict = ui.global::<ConflictState>();
+            if conflict.get_busy() || !conflict.get_pending() {
+                return;
+            }
+            conflict.set_busy(true);
+            conflict.set_pending(false);
+            conflict.set_path("".into());
+            conflict.set_busy(false);
+        });
+    }
+
+    // T6/S6: the result modal reveals the folder the run wrote with the
+    // OS file manager — the same opener as the Result view — or closes;
+    // opening without a successful write is a no-op.
+    {
+        let weak = ui.as_weak();
+        ui.global::<RunResultState>().on_open_folder(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            let state = ui.global::<RunResultState>();
+            let path = state.get_path().to_string();
+            if !state.get_ok() || path.is_empty() {
+                return;
+            }
+            let _ = std::process::Command::new(open_folder_command())
+                .arg(&path)
+                .spawn();
+        });
+    }
+
+    {
+        let weak = ui.as_weak();
+        ui.global::<RunResultState>().on_close(move || {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            ui.global::<RunResultState>().set_visible(false);
         });
     }
 
