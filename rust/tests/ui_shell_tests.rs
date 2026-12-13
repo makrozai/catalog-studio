@@ -833,4 +833,35 @@ fn the_generate_flow_reports_a_missing_output_root() {
         generate.contains("GenerateState.error_code == \"OUTPUT_ROOT_MISSING\""),
         "the copy must be conditional on the error code"
     );
+
+    // The refusal must keep the run retryable: no `set_run_state` in the
+    // RootMissing arm, and the copy renders in the ValidationReady block
+    // next to the confirm button — never in the Failed block, which has
+    // no way back to a retry.
+    let refusal = source
+        .find("if let Err(OutputError::RootMissing)")
+        .expect("the refusal must call plan_today");
+    let engine = source[refusal..]
+        .find("let (path, run_id)")
+        .map(|offset| refusal + offset)
+        .expect("the refusal must precede the run");
+    assert!(
+        !source[refusal..engine].contains("set_run_state"),
+        "the refusal must leave run_state at ValidationReady"
+    );
+    let validation_ready = generate
+        .find("if GenerateState.run_state == \"ValidationReady\"")
+        .expect("ValidationReady block");
+    let failed = generate
+        .find("if GenerateState.run_state == \"Failed\"")
+        .expect("Failed block");
+    assert!(
+        generate[validation_ready..failed]
+            .contains("Configurá la carpeta de salida en Configuraciones"),
+        "the copy must render in ValidationReady, next to the confirm button"
+    );
+    assert!(
+        !generate[failed..].contains("Configurá la carpeta de salida en Configuraciones"),
+        "the Failed block must not strand the copy"
+    );
 }

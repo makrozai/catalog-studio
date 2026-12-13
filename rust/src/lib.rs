@@ -692,17 +692,21 @@ fn register_generate_callbacks(
                 return;
             };
             let generate = ui.global::<GenerateState>();
+            // A successful retry must not keep showing a previous
+            // refusal's message.
+            generate.set_error_code("".into());
 
             // S3: without a configured output root the run refuses before
-            // the state machine moves and before the engine runs — visible
-            // error, nothing written (T6 owns the write). Replace is only
-            // the interim strategy; T6 re-plans after the conflict dialog.
+            // the state machine moves and before the engine runs — the
+            // ValidationReady view shows the message next to the confirm
+            // button, so configuring the root and retrying stays possible;
+            // nothing is written (T6 owns the write). Replace is only the
+            // interim strategy; T6 re-plans after the conflict dialog.
             if let Err(OutputError::RootMissing) = plan_today(
                 generate.get_selected_country().as_str(),
                 "limpia",
                 OutputStrategy::Replace,
             ) {
-                generate.set_run_state("Failed".into());
                 generate.set_error_code("OUTPUT_ROOT_MISSING".into());
                 return;
             }

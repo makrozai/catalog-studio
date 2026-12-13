@@ -189,6 +189,14 @@ export component GenerateFlow inherits VerticalBox {
                 clicked => { GenerateState.confirm-generate(); }
             }
         }
+
+        if GenerateState.error_code == "OUTPUT_ROOT_MISSING" : Text {
+            text: "Configurá la carpeta de salida en Configuraciones";
+            color: BrandColors.error;
+            font-family: BrandFonts.body;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
     }
 
     if GenerateState.run_state == "Generating" : VerticalBox {
@@ -248,12 +256,6 @@ export component GenerateFlow inherits VerticalBox {
             color: BrandColors.error;
             font-family: BrandFonts.body;
             font-size: 14px;
-        }
-        if GenerateState.error_code == "OUTPUT_ROOT_MISSING" : Text {
-            text: "Configurá la carpeta de salida en Configuraciones";
-            color: BrandColors.error;
-            font-family: BrandFonts.body;
-            font-size: 13px;
         }
         Text {
             text: GenerateState.error_code;
