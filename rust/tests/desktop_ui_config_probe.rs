@@ -196,8 +196,8 @@ fn s2_gt_is_out_of_the_picker_but_stays_gated_in_the_domain() {
     let main = ui("main.slint");
     assert_eq!(
         main.matches("NavItem {").count(),
-        6,
-        "rail must have 6 items"
+        5,
+        "rail must have 5 items"
     );
     assert!(main.contains("icons/settings.svg"));
 }

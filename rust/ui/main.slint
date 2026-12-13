@@ -8,7 +8,6 @@ import { DeletionFlow } from "deletion.slint";
 import { GenerateFlow } from "generate.slint";
 import { MergeReviewFlow } from "merge.slint";
 export { MergeState, MergeRow } from "merge.slint";
-import { ResultFlow } from "result.slint";
 import { RunResultDialog, RunResultState } from "run_result.slint";
 import { SettingsFlow } from "settings.slint";
 import { UpdatePanel, UpdateState } from "update.slint";
@@ -18,7 +17,6 @@ export { CatalogState, CatalogRow } from "catalog.slint";
 export { ConflictState } from "conflict.slint";
 export { DeletionState } from "deletion.slint";
 export { GenerateState } from "generate.slint";
-export { ResultState } from "result.slint";
 export { RunResultState } from "run_result.slint";
 export { SettingsState } from "settings.slint";
 export { UpdateState } from "update.slint";
@@ -204,12 +202,6 @@ export component MainWindow inherits MaterialWindow {
                     activated => { Navigation.current_view = "Generate"; }
                 }
                 NavItem {
-                    label: "Result";
-                    icon: @image-url("../assets/brand/icons/result.svg");
-                    active: Navigation.current_view == "Result";
-                    activated => { Navigation.current_view = "Result"; }
-                }
-                NavItem {
                     label: "Merge";
                     icon: @image-url("../assets/brand/icons/merge.svg");
                     active: Navigation.current_view == "Merge";
@@ -276,7 +268,6 @@ export component MainWindow inherits MaterialWindow {
 
                     if Navigation.current_view == "Generate" : GenerateFlow {}
                     if Navigation.current_view == "Merge" : MergeReviewFlow {}
-                    if Navigation.current_view == "Result" : ResultFlow {}
                     if Navigation.current_view == "Catalog" : CatalogFlow {}
                     if Navigation.current_view == "Deletion" : DeletionFlow {}
                     if Navigation.current_view == "Configuraciones" : SettingsFlow {}
@@ -474,7 +465,9 @@ export component MainWindow inherits MaterialWindow {
 
     // ------------------------------------------------------------------
     // Run result (S6): compact centered summary of what was written —
-    // status, full path, file names and counts — or the write failure.
+    // status, full path, file names, counts, finding codes and notes —
+    // or the write failure. Taller than the conflict card because it
+    // carries the Result view's migrated details (T8).
     // ------------------------------------------------------------------
     if RunResultState.visible : Rectangle {
         x: 0px;
@@ -493,7 +486,7 @@ export component MainWindow inherits MaterialWindow {
 
         Rectangle {
             width: 520px;
-            height: 440px;
+            height: 560px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: BrandColors.surface_high;

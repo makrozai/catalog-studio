@@ -37,7 +37,7 @@ use catalog_infrastructure::{
         UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update, install_target,
         run_update, take_update_failure,
     },
-    write_bundle, write_run,
+    write_run,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
@@ -48,7 +48,7 @@ use std::{
 
 /// UI-side flow state: the state machine position plus the chosen workbook
 /// for generation, the stage, review, and filter for the merge tab, and the
-/// Rust-side state the Result, Deletion, and Catalog views read.
+/// Rust-side state the Deletion and Catalog views read.
 struct FlowState {
     inspection: InspectionState,
     workbook: Option<PathBuf>,
@@ -57,10 +57,6 @@ struct FlowState {
     merge_review: Option<MergeReview>,
     merge_filter: ReviewFilter,
     merge_counter: u32,
-    /// The last run's exportable payload, filled when a result is pushed.
-    export: Option<ExportPayload>,
-    /// The folder the last export wrote to, revealed by "Abrir carpeta".
-    last_export: Option<PathBuf>,
     /// Every product of the last parsed master document, for the catalog.
     catalog: Vec<CatalogProduct>,
 }
@@ -75,21 +71,9 @@ impl FlowState {
             merge_review: None,
             merge_filter: ReviewFilter::All,
             merge_counter: 0,
-            export: None,
-            last_export: None,
             catalog: Vec::new(),
         }
     }
-}
-
-/// The exportable half of a finished bundle: the importable files, the
-/// optional artifacts, and the manifest written next to them. Kept in Rust
-/// state when a result is pushed so the Result view can export it later.
-#[derive(Clone)]
-struct ExportPayload {
-    files: Vec<(String, String)>,
-    artifacts: Vec<(String, String)>,
-    manifest: ArtifactManifest,
 }
 
 /// One `<product>` of a parsed master document, flattened for the catalog
@@ -263,40 +247,6 @@ fn open_folder_command() -> &'static str {
     }
 }
 
-/// Copies a finished bundle into the result screen. Every value shown there
-/// comes from the bundle; nothing is derived or invented here.
-fn push_result(ui: &MainWindow, bundle: &CleanBundle, extra_notes: &[String]) {
-    let state = ui.global::<ResultState>();
-    state.set_run_id(bundle.manifest.run_id.clone().into());
-    state.set_country(bundle.manifest.country.code().into());
-    state.set_flow(bundle.manifest.flow.clone().into());
-    state.set_created_at(bundle.manifest.created_at.clone().into());
-    state.set_catalog_files(string_list(
-        bundle.files.iter().map(|(name, _)| name.clone()),
-    ));
-    state.set_artifact_files(string_list(
-        bundle.artifacts.iter().map(|(name, _)| name.clone()),
-    ));
-    let mut notes: Vec<String> = bundle.manifest.notes.to_vec();
-    notes.extend_from_slice(extra_notes);
-    state.set_notes(string_list(notes.into_iter()));
-
-    let errors = bundle.findings.error_count();
-    let warnings = bundle.findings.warning_count();
-    state.set_error_count(errors as i32);
-    state.set_warning_count(warnings as i32);
-    state.set_info_count((bundle.findings.findings.len() - errors - warnings) as i32);
-    state.set_finding_codes(string_list(
-        bundle
-            .findings
-            .codes()
-            .into_iter()
-            .map(|code| code.to_string()),
-    ));
-    // A new run invalidates the previous export outcome.
-    state.set_export_status("".into());
-}
-
 /// The ten file keys the merge view offers. The output folder is not one:
 /// the run writes into the route configured in Configuraciones (T7).
 const MERGE_FILE_KEYS: [&str; 10] = [
@@ -400,36 +350,6 @@ fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
     merge.set_can_apply(false);
     merge.set_filter("all".into());
     merge.set_error_code("".into());
-}
-
-/// Copies a finished merge bundle into the result screen. Every value comes
-/// from the bundle; nothing is derived or invented here.
-fn push_merge_result(ui: &MainWindow, bundle: &MergeBundle, run_dir: &Path) {
-    let state = ui.global::<ResultState>();
-    state.set_run_id(bundle.manifest.run_id.clone().into());
-    state.set_country(bundle.manifest.country.code().into());
-    state.set_flow(bundle.manifest.flow.clone().into());
-    state.set_created_at(bundle.manifest.created_at.clone().into());
-    state.set_catalog_files(string_list(
-        bundle.files.iter().map(|(name, _)| name.clone()),
-    ));
-    let mut artifacts: Vec<String> = bundle
-        .artifacts
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect();
-    artifacts.push(DECISION_REPORT_FILE.to_string());
-    artifacts.push("manifest.json".to_string());
-    state.set_artifact_files(string_list(artifacts.into_iter()));
-    state.set_notes(string_list(
-        [format!("Salida: {}", run_dir.display())].into_iter(),
-    ));
-    state.set_error_count(0);
-    state.set_warning_count(0);
-    state.set_info_count(0);
-    state.set_finding_codes(string_list(Vec::<String>::new().into_iter()));
-    // A new run invalidates the previous export outcome.
-    state.set_export_status("".into());
 }
 
 /// The files the emitter writes into a merge run folder, in the order the
@@ -604,10 +524,9 @@ pub fn exists_today(country: &str, mode: &str) -> bool {
 }
 
 /// Plans today's folder with `strategy` and writes the run's files into
-/// it: the same assembly the Result view's export uses (files +
-/// artifacts + manifest.json). On failure the error keeps the folder
-/// that was attempted when the plan existed, so the result modal can
-/// still show the full path (S6).
+/// it: files + artifacts + manifest.json. On failure the error keeps the
+/// folder that was attempted when the plan existed, so the result modal
+/// can still show the full path (S6).
 fn write_run_today(
     country: &str,
     strategy: OutputStrategy,
@@ -627,8 +546,22 @@ fn write_run_today(
     }
 }
 
+/// The Result view's details the run modal now shows beside the folder
+/// (T8): the run's notes, its finding codes, and the severity counts.
+#[derive(Default)]
+struct RunDetails {
+    notes: Vec<String>,
+    finding_codes: Vec<String>,
+    errors: usize,
+    warnings: usize,
+    info: usize,
+}
+
 /// Fills the centered result modal (S6) with either the folder that was
-/// written and its file names, or the write failure, and shows it.
+/// written and its file names, the summary, and the Result view's
+/// migrated details (T8), or the write failure, and shows it. Every
+/// field is overwritten on each push, so a failed run can never carry
+/// the previous run's details.
 fn push_run_result(
     ui: &MainWindow,
     ok: bool,
@@ -636,6 +569,7 @@ fn push_run_result(
     files: Vec<String>,
     summary: &str,
     error: &str,
+    details: RunDetails,
 ) {
     let state = ui.global::<RunResultState>();
     state.set_ok(ok);
@@ -643,6 +577,11 @@ fn push_run_result(
     state.set_files(string_list(files.into_iter()));
     state.set_summary(summary.into());
     state.set_error(error.into());
+    state.set_notes(string_list(details.notes.into_iter()));
+    state.set_finding_codes(string_list(details.finding_codes.into_iter()));
+    state.set_error_count(details.errors as i32);
+    state.set_warning_count(details.warnings as i32);
+    state.set_info_count(details.info as i32);
     state.set_visible(true);
 }
 
@@ -923,24 +862,39 @@ fn register_generate_callbacks(
                                 info
                             );
                             generate.set_run_state("Completed".into());
-                            push_result(&ui, &bundle, &extra_notes);
-                            {
-                                let mut flow = flow.borrow_mut();
-                                flow.export = Some(ExportPayload {
-                                    files: bundle.files.clone(),
-                                    artifacts: bundle.artifacts.clone(),
-                                    manifest: bundle.manifest.clone(),
-                                });
-                                flow.last_export = None;
-                            }
+                            // T8: the Result view's details — notes, finding
+                            // codes and counts — reach the modal with the
+                            // bundle; the Result view's populator is gone.
+                            let mut notes: Vec<String> = bundle.manifest.notes.to_vec();
+                            notes.extend_from_slice(&extra_notes);
+                            let details = RunDetails {
+                                notes,
+                                finding_codes: bundle
+                                    .findings
+                                    .codes()
+                                    .into_iter()
+                                    .map(|code| code.to_string())
+                                    .collect(),
+                                errors,
+                                warnings,
+                                info,
+                            };
                             *result.borrow_mut() = Some(bundle);
-                            push_run_result(&ui, true, &dir, names, &summary, "");
+                            push_run_result(&ui, true, &dir, names, &summary, "", details);
                             true
                         }
                         Err((error, dir)) => {
                             generate.set_run_state("Failed".into());
                             generate.set_error_code(error.to_string().into());
-                            push_run_result(&ui, false, &dir, Vec::new(), "", &error.to_string());
+                            push_run_result(
+                                &ui,
+                                false,
+                                &dir,
+                                Vec::new(),
+                                "",
+                                &error.to_string(),
+                                RunDetails::default(),
+                            );
                             false
                         }
                     }
@@ -1049,8 +1003,8 @@ fn register_generate_callbacks(
     }
 
     // T6/S6: the result modal reveals the folder the run wrote with the
-    // OS file manager — the same opener as the Result view — or closes;
-    // opening without a successful write is a no-op.
+    // OS file manager — or closes; opening without a successful write
+    // is a no-op.
     {
         let weak = ui.as_weak();
         ui.global::<RunResultState>().on_open_folder(move || {
@@ -1392,19 +1346,15 @@ fn register_merge_callbacks(
                         merge_transition(MergeStage::Applying, MergeEvent::ApplySucceeded)
                             .expect("legal");
                     merge.set_run_state("Completed".into());
-                    push_merge_result(&ui, &bundle, &run_dir);
                     let files = merge_result_files(&bundle);
                     let summary = merge_result_summary(&bundle, files.len());
-                    push_run_result(&ui, true, &run_dir, files, &summary, "");
-                    {
-                        let mut flow = flow.borrow_mut();
-                        flow.export = Some(ExportPayload {
-                            files: bundle.files,
-                            artifacts: bundle.artifacts,
-                            manifest: bundle.manifest,
-                        });
-                        flow.last_export = None;
-                    }
+                    // T8: the Result view's merge details (its note and the
+                    // zero counts it pushed) now reach the modal directly.
+                    let details = RunDetails {
+                        notes: vec![format!("Salida: {}", run_dir.display())],
+                        ..RunDetails::default()
+                    };
+                    push_run_result(&ui, true, &run_dir, files, &summary, "", details);
                 }
                 Err(error) => fail_merge_apply(&ui, &flow, error.code()),
             }
@@ -1448,20 +1398,6 @@ fn register_merge_callbacks(
             clear_merge_review(&ui, &mut flow);
             ui.global::<MergeState>()
                 .set_run_state("InputsSelected".into());
-        });
-    }
-
-    // T7 removed the Completed card's "Ver resultado" button; the callback
-    // stays registered (pinned) until T8 deletes the Result view — Slint
-    // cannot import the Navigation global here without a circular import,
-    // so Rust switches it.
-    {
-        let weak = ui.as_weak();
-        ui.global::<MergeState>().on_show_result(move || {
-            let Some(ui) = weak.upgrade() else {
-                return;
-            };
-            ui.global::<Navigation>().set_current_view("Result".into());
         });
     }
 }
@@ -1673,63 +1609,6 @@ fn register_catalog_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
             catalog.set_detail_raw_xml(product.raw_xml.clone().into());
             catalog.set_show_raw(false);
             catalog.set_error_code("".into());
-        });
-    }
-}
-
-/// Wires the Result view's export and open-folder actions over the last
-/// run's payload held in [`FlowState`].
-fn register_result_callbacks(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>) {
-    // Export: pick a folder, then write the files, the artifacts, and the
-    // manifest through the bundle writer; cancelling changes nothing.
-    {
-        let flow = Rc::clone(flow);
-        let weak = ui.as_weak();
-        let state = ui.global::<ResultState>();
-        state.on_export_bundle(move || {
-            let Some(dir) = rfd::FileDialog::new().pick_folder() else {
-                return;
-            };
-            let Some(ui) = weak.upgrade() else {
-                return;
-            };
-            let state = ui.global::<ResultState>();
-            let payload = flow.borrow().export.clone();
-            let Some(payload) = payload else {
-                state.set_export_status("Error: NO_RESULT".into());
-                return;
-            };
-            let ExportPayload {
-                mut files,
-                artifacts,
-                manifest,
-            } = payload;
-            files.extend(artifacts);
-            files.push(("manifest.json".to_string(), manifest_json(&manifest)));
-            match write_bundle(&dir, &files) {
-                Ok(_) => {
-                    flow.borrow_mut().last_export = Some(dir.clone());
-                    state.set_export_status(format!("Exportado: {}", dir.display()).into());
-                }
-                Err(error) => {
-                    state.set_export_status(format!("Error: {}", error.code()).into());
-                }
-            }
-        });
-    }
-
-    // Reveal the last exported folder with the OS file manager; a failed
-    // command (or no export yet) is a graceful no-op.
-    {
-        let flow = Rc::clone(flow);
-        let state = ui.global::<ResultState>();
-        state.on_open_folder(move || {
-            let Some(dir) = flow.borrow().last_export.clone() else {
-                return;
-            };
-            let _ = std::process::Command::new(open_folder_command())
-                .arg(&dir)
-                .spawn();
         });
     }
 }
@@ -2137,7 +2016,6 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     register_merge_callbacks(&ui, &flow, &chosen);
     register_deletion_callbacks(&ui);
     register_catalog_callbacks(&ui, &flow);
-    register_result_callbacks(&ui, &flow);
     register_settings_callbacks(&ui);
     register_update_callbacks(&ui);
     // Registration clears the status; re-apply a rejected config signal last

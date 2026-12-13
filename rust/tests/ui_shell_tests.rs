@@ -183,7 +183,9 @@ fn the_main_window_hosts_the_generate_view() {
 }
 
 #[test]
-fn the_generate_state_exposes_the_fields_the_result_screen_needs() {
+fn the_generate_state_exposes_the_fields_the_run_summary_needs() {
+    // The Generate summary renders these straight from the state; the
+    // Result screen that once shared the name is gone (T8).
     let source = ui_file("generate.slint");
     for field in [
         "include_artifacts",
@@ -212,17 +214,20 @@ fn the_generator_is_invoked_from_exactly_one_callback() {
 }
 
 #[test]
-fn the_result_view_renders_every_bundle_section() {
-    let source = ui_file("result.slint");
+fn the_run_modal_renders_the_migrated_result_details() {
+    // T8 / S5+S6: the Result view's details — notes, finding codes and
+    // the severity counts — moved onto the shared run modal, which paints
+    // them next to the folder it wrote.
+    let source = ui_file("run_result.slint");
     for item in [
-        "export global ResultState",
-        "catalog_files",
-        "artifact_files",
-        "notes",
-        "error_count",
-        "warning_count",
-        "info_count",
-        "finding_codes",
+        "in-out property <[string]> notes: [];",
+        "in-out property <[string]> finding_codes: [];",
+        "in-out property <int> error_count: 0;",
+        "in-out property <int> warning_count: 0;",
+        "in-out property <int> info_count: 0;",
+        "Notas de la corrida",
+        "Códigos de hallazgo",
+        "errores ·",
     ] {
         assert!(source.contains(item), "missing {item}");
     }
@@ -233,14 +238,39 @@ fn the_result_view_renders_every_bundle_section() {
     ))
     .unwrap();
     assert!(use_case.contains("inventory-allocation=absent-when-sheet-empty"));
-}
 
-#[test]
-fn the_main_window_hosts_the_result_view_and_the_tab() {
-    let source = ui_file("main.slint");
-    assert!(source.contains("if Navigation.current_view == \"Result\" : ResultFlow {}"));
-    assert!(source.contains("ResultFlow"));
-    assert!(source.contains("\"Result\""));
+    // Rust fills every detail through the modal's single push, and the
+    // Result view's two populators died with it.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let start = source
+        .find("fn push_run_result(")
+        .expect("the modal must have its push");
+    let end = source[start..]
+        .find("\n}")
+        .map(|offset| start + offset)
+        .unwrap_or(source.len());
+    let push = &source[start..end];
+    for setter in [
+        "set_notes(",
+        "set_finding_codes(",
+        "set_error_count(",
+        "set_warning_count(",
+        "set_info_count(",
+    ] {
+        assert!(
+            push.contains(setter),
+            "push_run_result never fills {setter}"
+        );
+    }
+    assert!(
+        !source.contains("fn push_result("),
+        "the Result view's populator must be gone"
+    );
+    assert!(
+        !source.contains("fn push_merge_result("),
+        "the merge Result populator must be gone"
+    );
 }
 
 #[test]
@@ -411,17 +441,22 @@ fn the_catalog_view_declares_its_state_rows_and_callbacks() {
 }
 
 #[test]
-fn the_result_view_offers_the_export_and_open_folder_actions() {
-    let source = ui_file("result.slint");
+fn the_run_modal_offers_the_open_folder_and_close_actions() {
+    // T8: the modal keeps the folder opener and the close action; the
+    // Result view's export action died with the view.
+    let source = ui_file("run_result.slint");
     for needle in [
-        "callback export-bundle();",
         "callback open-folder();",
-        "in-out property <string> export_status",
-        "Exportar",
-        "Abrir carpeta",
+        "callback close();",
+        "Abrir carpeta de salida",
+        "Cerrar",
     ] {
         assert!(source.contains(needle), "missing {needle}");
     }
+    assert!(
+        !source.contains("export-bundle"),
+        "the modal must not offer an export"
+    );
 }
 
 #[test]
@@ -474,14 +509,17 @@ fn the_catalog_parsing_and_selection_are_wired() {
 }
 
 #[test]
-fn the_export_and_open_folder_are_wired_through_the_result_state() {
-    // Export writes through the bundle writer exactly once, and the opener
-    // shells out per OS with no new dependency.
+fn the_open_folder_is_wired_through_the_run_result_state() {
+    // T8: the modal reveals the folder it wrote with the OS file manager
+    // through RunResultState, and the opener shells out per OS with no
+    // new dependency. The Result view's export wiring died with it.
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        source.contains("ui.global::<RunResultState>().on_open_folder"),
+        "the modal's opener must be registered on RunResultState"
+    );
     for needle in [
-        "on_export_bundle",
-        "on_open_folder",
         "Command::new",
         "explorer",
         "xdg-open",
@@ -489,11 +527,6 @@ fn the_export_and_open_folder_are_wired_through_the_result_state() {
     ] {
         assert!(source.contains(needle), "missing {needle}");
     }
-    assert_eq!(
-        source.matches("write_bundle(").count(),
-        1,
-        "expected the bundle writer exactly once"
-    );
 }
 
 #[test]
@@ -531,18 +564,17 @@ fn the_exported_manifest_is_the_serde_json_contract() {
 // ---- ui-redesign regression probes (odd/tasks/ui-redesign.md) ----
 
 #[test]
-fn the_shell_is_a_fixed_rail_with_six_icon_nav_items_and_no_templates_tab() {
-    // S1 (ui-redesign) + S3 (desktop-ui-config): the five view items plus
-    // the Configuraciones entry.
+fn the_shell_is_a_fixed_rail_with_five_icon_nav_items_and_no_templates_tab() {
+    // S1 (ui-redesign) + S3 (desktop-ui-config) + S5 (output-path): the
+    // four view items plus the Configuraciones entry — the Result entry
+    // left with its view in T8.
     let source = ui_file("main.slint");
     assert_eq!(
         source.matches("NavItem {").count(),
-        6,
-        "expected exactly 6 rail nav items"
+        5,
+        "expected exactly 5 rail nav items"
     );
-    for icon in [
-        "generate", "result", "merge", "catalog", "deletion", "settings",
-    ] {
+    for icon in ["generate", "merge", "catalog", "deletion", "settings"] {
         assert!(
             source.contains(&format!("icons/{icon}.svg")),
             "missing icon {icon}"
@@ -675,7 +707,7 @@ fn the_controls_use_segmented_pickers_switches_and_status_tokens() {
         "merge.slint",
         "catalog.slint",
         "deletion.slint",
-        "result.slint",
+        "run_result.slint",
     ] {
         assert!(
             ui_file(view).contains("BrandColors.error"),
@@ -1163,5 +1195,46 @@ fn the_shared_conflict_answers_route_back_to_the_pending_flow() {
     assert!(
         source[merge_start..merge_end].contains("set_pending(true)"),
         "merge must park the run in ConflictState"
+    );
+}
+
+// ---- T8: the Result view is gone in favour of the run modal (S5) ----
+
+#[test]
+fn the_result_view_is_gone() {
+    // S5: no view file, no shell wiring, no export callbacks — and the
+    // bundle writer no longer has a call site in lib.rs (the runs write
+    // through `output_path`); `write_bundle` itself stays exported for
+    // the parity tests.
+    assert!(
+        !PathBuf::from(format!("{}/ui/result.slint", env!("CARGO_MANIFEST_DIR"))).exists(),
+        "result.slint must be deleted"
+    );
+
+    let main = ui_file("main.slint");
+    assert!(
+        !main.contains("ResultFlow"),
+        "main.slint must not dispatch ResultFlow"
+    );
+    let without_modal = main.replace("RunResultState", "");
+    assert!(
+        !without_modal.contains("ResultState"),
+        "main.slint must not export ResultState"
+    );
+
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("on_export_bundle"),
+        "the export callback must be gone"
+    );
+    assert!(
+        !source.contains("register_result_callbacks"),
+        "the Result wiring must be gone"
+    );
+    assert_eq!(
+        source.matches("write_bundle(").count(),
+        0,
+        "expected no write_bundle call site in lib.rs"
     );
 }

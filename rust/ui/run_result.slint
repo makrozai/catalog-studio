@@ -4,8 +4,9 @@ import { BrandColors, BrandFonts } from "brand.slint";
 
 // Run result modal (S6): `visible` turns the centered overlay on; `ok`
 // selects the status, `path` is the full output folder, `files` lists
-// what was written, `summary` carries the counts and `error` the write
-// failure.
+// what was written, `summary` carries the short file count, `error` the
+// write failure, and `notes`, `finding_codes` and the severity counts
+// carry the Result view's details migrated in T8.
 export global RunResultState {
     in-out property <bool> visible: false;
     in-out property <bool> ok: false;
@@ -13,6 +14,11 @@ export global RunResultState {
     in-out property <[string]> files: [];
     in-out property <string> summary: "";
     in-out property <string> error: "";
+    in-out property <[string]> notes: [];
+    in-out property <[string]> finding_codes: [];
+    in-out property <int> error_count: 0;
+    in-out property <int> warning_count: 0;
+    in-out property <int> info_count: 0;
 
     callback open-folder();
     callback close();
@@ -65,6 +71,18 @@ export component RunResultDialog inherits VerticalBox {
         wrap: word-wrap;
     }
 
+    if RunResultState.ok : Text {
+        text: "\{RunResultState.error_count} errores · \{RunResultState.warning_count} advertencias · \{RunResultState.info_count} avisos";
+        color: RunResultState.error_count > 0
+            ? BrandColors.error
+            : RunResultState.warning_count > 0
+                ? BrandColors.warning
+                : BrandColors.success;
+        font-family: BrandFonts.body;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+
     if RunResultState.ok && RunResultState.files.length > 0 : Text {
         text: "Archivos generados";
         color: BrandColors.text;
@@ -79,6 +97,46 @@ export component RunResultDialog inherits VerticalBox {
         font-family: BrandFonts.mono;
         font-size: 12px;
         wrap: word-wrap;
+    }
+
+    if RunResultState.ok && RunResultState.finding_codes.length > 0 : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "Códigos de hallazgo";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        for code in RunResultState.finding_codes : Text {
+            text: code;
+            color: BrandColors.action;
+            font-family: BrandFonts.mono;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+
+    if RunResultState.ok && RunResultState.notes.length > 0 : VerticalBox {
+        alignment: start;
+        spacing: 4px;
+
+        Text {
+            text: "Notas de la corrida";
+            color: BrandColors.text;
+            font-family: BrandFonts.heading;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        for note in RunResultState.notes : Text {
+            text: note;
+            color: BrandColors.text;
+            font-family: BrandFonts.mono;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
     }
 
     Rectangle {
