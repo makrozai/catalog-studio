@@ -62,8 +62,9 @@ pub fn exists(root: &Path, date: &str, country: &str, mode: &str) -> bool {
 }
 
 /// Resolves the destination folder for (date, country, mode) applying
-/// `strategy`, and creates `<root>\<fecha>\<país>` so the run can write into
-/// it. `New` walks `fecha`, `fecha_1`, `fecha_2`… and stops at the first
+/// `strategy`. Pure path math: nothing is created here — `write_run`
+/// creates `<root>\<fecha>\<país>` when the run is actually written.
+/// `New` walks `fecha`, `fecha_1`, `fecha_2`… and stops at the first
 /// folder whose `<país>\<modo>` is free for this key.
 pub fn plan(
     root: &Path,
@@ -96,8 +97,6 @@ pub fn plan(
     };
 
     let dir = date_dir.join(country).join(mode);
-    std::fs::create_dir_all(date_dir.join(country))
-        .map_err(|err| OutputError::Io(err.to_string()))?;
     Ok(OutputPlan {
         dir,
         date_dir,
@@ -161,7 +160,12 @@ mod tests {
             root.join("2026-12-12").join("NI").join("limpia")
         );
         assert_eq!(resolved.country, "NI");
-        assert!(resolved.date_dir.join("NI").is_dir());
+        // `plan` is pure path math: nothing is created before `write_run`.
+        assert!(!resolved.date_dir.exists(), "plan must not create anything");
+        assert!(
+            !resolved.date_dir.join("NI").exists(),
+            "plan must not create the country folder"
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -59,8 +59,8 @@ fn plan_today_uses_the_configured_root() {
     assert_eq!(plan.date_dir, root.join(&date));
     assert_eq!(plan.country, "NI");
     assert!(
-        plan.date_dir.join("NI").is_dir(),
-        "planning creates the country folder"
+        !plan.date_dir.exists(),
+        "plan must be side-effect free: nothing is created before the write"
     );
 
     // The conflict check T6 consumes: the mode folder does not exist yet...
