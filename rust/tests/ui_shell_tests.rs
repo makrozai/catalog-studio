@@ -827,7 +827,7 @@ fn the_generate_flow_reports_a_missing_output_root() {
     );
     let generate = ui_file("generate.slint");
     assert!(
-        generate.contains("Configurá la carpeta de salida en Configuraciones"),
+        generate.contains("Configura la carpeta de salida en Configuraciones"),
         "missing the fixed copy"
     );
     assert!(
@@ -858,11 +858,11 @@ fn the_generate_flow_reports_a_missing_output_root() {
         .expect("Failed block");
     assert!(
         generate[validation_ready..failed]
-            .contains("Configurá la carpeta de salida en Configuraciones"),
+            .contains("Configura la carpeta de salida en Configuraciones"),
         "the copy must render in ValidationReady, next to the confirm button"
     );
     assert!(
-        !generate[failed..].contains("Configurá la carpeta de salida en Configuraciones"),
+        !generate[failed..].contains("Configura la carpeta de salida en Configuraciones"),
         "the Failed block must not strand the copy"
     );
 }
@@ -1055,7 +1055,7 @@ fn the_merge_apply_gate_reads_the_configured_route() {
         "in-out property <bool> output_root_ready: false;",
         "enabled: MergeState.can_apply && MergeState.fecha != \"\" && MergeState.output_root_ready;",
         "→ \\{MergeState.output_root}",
-        "Configurá la carpeta de salida en Configuraciones",
+        "Configura la carpeta de salida en Configuraciones",
     ] {
         assert!(flat.contains(needle), "missing {needle}");
     }

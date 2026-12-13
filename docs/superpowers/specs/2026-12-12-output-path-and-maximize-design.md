@@ -136,7 +136,7 @@ pub fn write_run(plan: &OutputPlan, files: &[(String, String)],
 ### 3. Flujos Generate y Merge
 
 - **Generate** (`on_confirm_generate`): si no hay `output_root` → estado de error
-  "Configurá la carpeta de salida en Configuraciones" y no se escribe nada. Si lo hay →
+  "Configura la carpeta de salida en Configuraciones" y no se escribe nada. Si lo hay →
   `exists` → si es true, mostrar el diálogo de conflicto (Reemplazar / Generar nuevo);
   si no, `plan(Replace-equivalente)` y escribir directo. Resultado inline:
   "Guardado en \<ruta\>" + "Abrir carpeta de salida".
