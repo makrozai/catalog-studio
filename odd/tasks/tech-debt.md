@@ -141,6 +141,18 @@ lote, en secuencia por el solape de archivos).
   lotes, preview F4 sin `fecha_1`/país (display-only), pin de H2 solo en commit, pin de
   `on_open_folder`/`on_close` whole-file.
 
+- **Tanda FIX SOON + verificación** (2026-12-14, `60d1664..a1be2a4`): los4 ítems
+  **ADDRESSED**, pero la verificación acotada encontró **1 Important nuevo**: la gracia
+  de10 min del sweep de stashes mide el mtime del **contenido** y `rename` preserva el
+  mtime original (sonda del verificador: rename no toca LastWriteTime), así que un
+  stash parkiado desde una corrida **vieja** parece stale al instante y el sweep puede
+  borrar el stash **vivo** de una instancia concurrente → `restore` falla y la corrida
+  anterior queda irrecuperable. Ruling: estampar el park time en el **nombre**
+  (`.{mode}-{pid}-{epoch}.stash`) y comparar el sweep contra ese epoch; el test debe
+  ejercitar el park real (rename de una carpeta con mtime viejo), no un `create_dir_all`
+  con mtime actual. También el aviso de merge prometía "en la próxima corrida" para un
+  leftover fresco → ajustar el copy.
+
 ## Log
 
 - L1 (petición original, verbatim): "ok ahora evaluemos toda la deuda tecnica para
