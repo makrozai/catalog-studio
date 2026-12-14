@@ -273,6 +273,54 @@ fn the_run_modal_renders_the_migrated_result_details() {
     );
 }
 
+/// Every `format!`/`format_args!` call in `source`, extracted with paren
+/// balancing that skips string literals (so a `(` inside a string does not
+/// close the expression early).
+fn format_expressions(source: &str) -> Vec<String> {
+    let mut expressions = Vec::new();
+    for needle in ["format!(", "format_args!("] {
+        let mut search = 0;
+        while let Some(found) = source[search..].find(needle) {
+            let start = search + found;
+            let open = start + needle.len() - 1;
+            let mut depth = 0usize;
+            let mut in_string = false;
+            let mut escaped = false;
+            let mut end = None;
+            for (offset, ch) in source[open..].char_indices() {
+                if in_string {
+                    if escaped {
+                        escaped = false;
+                    } else if ch == '\\' {
+                        escaped = true;
+                    } else if ch == '"' {
+                        in_string = false;
+                    }
+                    continue;
+                }
+                match ch {
+                    '"' => in_string = true,
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            end = Some(open + offset);
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let Some(end) = end else {
+                panic!("unterminated {needle} expression in src/lib.rs");
+            };
+            expressions.push(source[start..=end].to_string());
+            search = end + 1;
+        }
+    }
+    expressions
+}
+
 #[test]
 fn the_run_modal_renders_every_count_exactly_once() {
     // F3: the generate summary repeated the three severity counts the
@@ -297,6 +345,42 @@ fn the_run_modal_renders_every_count_exactly_once() {
     assert!(
         source.contains(r#""{} archivos", names.len()"#),
         "the summary must keep the file count"
+    );
+    // FIX SOON item 3: the literal "{} errores" pin evades an inline
+    // capture such as format!("{errors} errores"), so no severity word
+    // may appear anywhere in the wiring's source — however the string is
+    // built, the counts belong to the modal's counts line.
+    for word in ["errores", "advertencias", "avisos"] {
+        assert!(
+            !source.contains(word),
+            "a severity count leaked into src/lib.rs ({word}): the modal's counts line owns it"
+        );
+    }
+    // The summary's own format! expression must carry the file count and
+    // be the construction the modal receives.
+    let expressions = format_expressions(&source);
+    let summary_expressions: Vec<&String> = expressions
+        .iter()
+        .filter(|expression| expression.contains(r#""{} archivos""#))
+        .collect();
+    assert_eq!(
+        summary_expressions.len(),
+        1,
+        "the summary must be built from exactly one file-count format!, got: {summary_expressions:?}"
+    );
+    let summary_expression = summary_expressions[0];
+    assert!(
+        summary_expression.contains("names.len()"),
+        "the summary's format! must count the files: {summary_expression}"
+    );
+    let summary_start = source
+        .find(summary_expression.as_str())
+        .expect("the summary expression must come from src/lib.rs");
+    assert!(
+        source[..summary_start]
+            .trim_end()
+            .ends_with("let summary ="),
+        "the file-count format! must be the summary's construction"
     );
 }
 
