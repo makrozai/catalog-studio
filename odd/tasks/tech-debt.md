@@ -113,7 +113,19 @@ lote, en secuencia por el solape de archivos).
     (d) los pins de F7 acotan al cuerpo de `apply_check_outcome`; (e) observación
     pre-existente: merge muestra "0 errores · 0 advertencias · 0 avisos" en el modal;
     (f) los dos generadores de `generate.slint` tienen líneas de conteo en estados distintos.
-- T4 — S4 + S5 (G1-G4, H1-H2): lote 4, test/observabilidad + preexistentes — pendiente.
+- T4 — S4 + S5 (G1-G4, H1-H2): lote 4, test/observabilidad + preexistentes — **hecho**
+  (commit `b7b49f3`; verifier: **Approved**,0 Critical/Important).
+  - Minors parked: (a) doc de `take_check_failure` dice "siempre remueve" y un `read`
+    fallido deja el archivo; (b) precedencia de marcadores (install gana, check queda
+    diferido) documentada pero sin pin; (c) los nuevos `pub fn` no están en el re-export
+    plano de `infrastructure/src/lib.rs`; (d) "lib.rs achica" vale para la función
+    extraída (−106) y no para el archivo (+58 por G2/G3); (e) el status del check fallido
+    queda en la línea tras un éxito silencioso (consistente con S1, mismo patrón que el
+    marker de install); (f) H1 verificado por sonda de geometría, falta pasada visual.
+  - **Sondeos autorizados al verificador** (tests only, sin producción): pin de que
+    `ui()` registra los callbacks extraídos; pin de que `spawn_update_check` escribe el
+    status exactamente una vez (el mensaje del check silencioso no se borra); pin de
+    no-colisión de los tres marcadores ASCII.
 
 ## Log
 
