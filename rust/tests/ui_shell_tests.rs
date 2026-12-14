@@ -1218,6 +1218,39 @@ fn the_composition_root_leaves_folder_removal_to_infrastructure() {
 }
 
 #[test]
+fn the_startup_cleanup_never_blocks_the_first_paint() {
+    // E4: the stale-binary cleanup retries a locked file with up to
+    // 3 x 200 ms of sleep, so `run()` must arm it through the startup
+    // timer — inside the `single_shot` closure, after the window is
+    // built — and never run it synchronously before the first paint.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let start = source.find("pub fn run()").expect("run() must exist");
+    let body = &source[start..];
+
+    let calls = body.matches("cleanup_stale_update()").count();
+    assert_eq!(
+        calls, 1,
+        "expected the cleanup scheduled exactly once, found {calls}"
+    );
+
+    let timer = body
+        .find("slint::Timer::single_shot")
+        .expect("run() must arm its deferred work through the startup timer");
+    let close = body[timer..]
+        .find("});")
+        .map(|offset| timer + offset)
+        .expect("the startup timer closure must close");
+    let cleanup = body
+        .find("cleanup_stale_update()")
+        .expect("run() must still schedule the cleanup");
+    assert!(
+        timer < cleanup && cleanup < close,
+        "cleanup_stale_update() must run inside the startup timer closure, not synchronously"
+    );
+}
+
+#[test]
 fn the_configured_route_is_pushed_into_the_merge_view() {
     // S3: the merge gate and the Resumen read the live config — pushed
     // when the view loads and from both Configuraciones callbacks (pick

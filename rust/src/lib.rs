@@ -2090,12 +2090,10 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     Ok(ui)
 }
 
-/// Builds and runs the event loop, arming the automatic update check for
-/// shortly after the first paint (specs S1 and S6).
+/// Builds and runs the event loop, arming the stale-binary cleanup and
+/// the automatic update check for shortly after the first paint (specs
+/// S1 and S6).
 pub fn run() -> Result<(), slint::PlatformError> {
-    // A portable swap leaves the previous binary behind; drop it now that
-    // its replacement is the one running.
-    cleanup_stale_update();
     let ui = ui()?;
     // A silent install that failed wrote a marker before the previous
     // process exited: report it once, on the surface the user reads.
@@ -2104,6 +2102,12 @@ pub fn run() -> Result<(), slint::PlatformError> {
         state.set_status(format!("La última actualización falló: {failure}").into());
         state.set_status_error(true);
     }
+    // A portable swap leaves the previous binary behind; drop it once the
+    // window is up. The retry loop can sleep on a locked file, so it must
+    // never run synchronously before the first paint.
+    slint::Timer::single_shot(std::time::Duration::from_millis(400), || {
+        cleanup_stale_update();
+    });
     let weak = ui.as_weak();
     slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
         let Some(ui) = weak.upgrade() else {
