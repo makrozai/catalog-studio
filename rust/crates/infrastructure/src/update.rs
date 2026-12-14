@@ -8,7 +8,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Repository whose Releases feed the in-app updater.
@@ -309,7 +309,7 @@ pub fn run_update(tag: &str) -> Result<String, UpdateError> {
         .cloned()
         .ok_or_else(|| UpdateError::MissingChecksum(asset.name.clone()))?;
 
-    let staging = std::env::temp_dir().join(format!("catalog-studio-update-{}", asset.name));
+    let staging = staging_path(&asset.name);
     download_file(&asset.browser_download_url, &staging)?;
     let actual = sha256_hex(&staging)?;
     if !actual.eq_ignore_ascii_case(&expected) {
@@ -326,6 +326,20 @@ pub fn run_update(tag: &str) -> Result<String, UpdateError> {
         UpdateTarget::Portable => apply_portable(&staging),
         UpdateTarget::Archive => apply_archive(&staging, &asset.name),
     }
+}
+
+/// Where the download is staged: `<temp>\catalog-studio-update-<pid>-<rand>-<asset>`.
+/// The pid and the nanosecond timestamp keep another local process from
+/// pre-creating the file at a name derived only from the published asset.
+fn staging_path(asset: &str) -> PathBuf {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    std::env::temp_dir().join(format!(
+        "catalog-studio-update-{}-{nanos:x}-{asset}",
+        std::process::id()
+    ))
 }
 
 /// Fetches a small text asset (the checksum file).
@@ -600,6 +614,43 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_staging_path_is_not_guessable_from_the_asset_name() {
+        // Another local process could pre-create a file at a name derived
+        // only from the published asset; the staging path must carry a
+        // pid + random part nobody can predict.
+        let asset = "Catalog-Studio-v0.2.2-windows-x64.exe";
+        let path = staging_path(asset);
+        let name = path
+            .file_name()
+            .expect("staging path has a file name")
+            .to_string_lossy()
+            .into_owned();
+
+        let guessable = format!("catalog-studio-update-{asset}");
+        assert_ne!(
+            name, guessable,
+            "the published asset name alone must not predict the staging file"
+        );
+
+        let prefix = format!("catalog-studio-update-{}-", std::process::id());
+        let suffix = format!("-{asset}");
+        let random = name
+            .strip_prefix(prefix.as_str())
+            .and_then(|rest| rest.strip_suffix(suffix.as_str()))
+            .unwrap_or_else(|| panic!("expected {prefix}<random>{suffix}, got {name}"));
+        assert!(!random.is_empty(), "the random part must not be empty");
+        assert!(
+            random.chars().all(|c| c.is_ascii_hexdigit()),
+            "unexpected random part {random}"
+        );
+        assert_eq!(
+            path.parent(),
+            Some(std::env::temp_dir().as_path()),
+            "the staging file stays in the temp dir"
+        );
     }
 
     fn release_with_all_assets() -> LatestRelease {
