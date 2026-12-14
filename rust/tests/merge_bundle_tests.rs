@@ -4,6 +4,7 @@
 
 use catalog_application::{DECISION_REPORT_FILE, MergeBundle};
 use catalog_domain::{ArtifactManifest, Country, MasterReport, MergeReport, SalesReport};
+use catalog_infrastructure::ReplaceStash;
 use catalog_infrastructure::merge_emit::emit_merge_bundle;
 use std::path::{Path, PathBuf};
 
@@ -121,5 +122,72 @@ fn emitted_bytes_match_the_bundle_exactly() {
     assert!(report.contains("\n  "), "report must be pretty-printed");
     let parsed: serde_json::Value = serde_json::from_str(&report).unwrap();
     assert_eq!(parsed, serde_json::to_value(&bundle.report).unwrap());
+    cleanup(&root);
+}
+
+#[test]
+fn merge_replace_overwrites_the_previous_run_and_leaves_no_stash() {
+    // The apply callback's Replace composition (D1/D2): park the existing
+    // `<fecha>\<país>\merge`, let the emitter commit into the freed slot,
+    // then delete the parked folder.
+    let root = temp_root("replace-ok");
+    let target = root.join("merge");
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join(MASTER_NAME), "<viejo/>").unwrap();
+
+    let stash = ReplaceStash::take(&target)
+        .unwrap()
+        .expect("an existing merge folder must be parked");
+    let written = emit_merge_bundle(&minimal_bundle("merge"), &root, "merge").unwrap();
+    stash.discard().unwrap();
+
+    assert_eq!(written, target);
+    assert_eq!(
+        std::fs::read(target.join(MASTER_NAME)).unwrap(),
+        b"<catalog/>".to_vec()
+    );
+    assert!(target.join(SALES_NAME).exists());
+    let names: Vec<String> = std::fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(
+        !names.iter().any(|name| name.contains(".stash")),
+        "stash left behind: {names:?}"
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn merge_replace_restores_the_previous_run_when_the_emit_fails() {
+    // The failure half of the same composition (D1): the emitter dies
+    // before its commit (a stray file blocks the staging path), so the
+    // parked folder must come back byte-identical with no stash left.
+    let root = temp_root("replace-failure");
+    let target = root.join("merge");
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join(MASTER_NAME), "<viejo/>").unwrap();
+
+    let stash = ReplaceStash::take(&target)
+        .unwrap()
+        .expect("an existing merge folder must be parked");
+    std::fs::write(root.join(".merge.tmp"), "bloqueo").unwrap();
+    let error = emit_merge_bundle(&minimal_bundle("merge"), &root, "merge").unwrap_err();
+    assert_eq!(error.code(), "CREATE_FAILED");
+    stash.restore().unwrap();
+
+    assert!(target.is_dir(), "the previous merge run must survive");
+    assert_eq!(
+        std::fs::read(target.join(MASTER_NAME)).unwrap(),
+        b"<viejo/>".to_vec()
+    );
+    let names: Vec<String> = std::fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(
+        !names.iter().any(|name| name.contains(".stash")),
+        "stash left behind: {names:?}"
+    );
     cleanup(&root);
 }

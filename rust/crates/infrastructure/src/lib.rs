@@ -12,7 +12,9 @@ pub mod xml_write;
 pub use catalog_domain::ReadError;
 pub use image_cache::read_image_cache;
 pub use merge_emit::emit_merge_bundle;
-pub use output_path::{OutputError, OutputPlan, OutputStrategy, exists, plan, write_run};
+pub use output_path::{
+    OutputError, OutputPlan, OutputStrategy, ReplaceStash, exists, plan, write_run,
+};
 pub use run_dir::{RunDirError, RunDirectory};
 pub use update::{
     LatestRelease, ReleaseAsset, UpdateError, UpdateTarget, check_for_update, cleanup_stale_update,

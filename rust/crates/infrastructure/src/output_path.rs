@@ -104,14 +104,92 @@ pub fn plan(
     })
 }
 
-/// Writes the complete run into `plan.dir` atomically through [`RunDirectory`]
-/// staging: any previous content of `plan.dir` is removed first, so `Replace`
-/// rewrites and `New` writes into a folder that was free at planning time.
-pub fn write_run(plan: &OutputPlan, files: &[(String, String)]) -> Result<PathBuf, OutputError> {
-    if plan.dir.exists() {
-        std::fs::remove_dir_all(&plan.dir).map_err(|err| OutputError::Io(err.to_string()))?;
+/// An existing run folder parked aside with a rename while its replacement
+/// is written (D1): [`ReplaceStash::take`] moves `<fecha>\<país>\<modo>` to
+/// a hidden sibling `.{modo}-{pid}.stash` inside the same parent (same
+/// filesystem, so the rename is atomic), and the caller must then either
+/// [`ReplaceStash::discard`] it once the new run committed or
+/// [`ReplaceStash::restore`] it when the write failed.
+pub struct ReplaceStash {
+    original: PathBuf,
+    parked: PathBuf,
+}
+
+impl ReplaceStash {
+    /// Renames `dir` aside when it exists — `Ok(None)` when it does not —
+    /// clearing a stale stash from a crashed run with the same pid first.
+    pub fn take(dir: &Path) -> Result<Option<ReplaceStash>, OutputError> {
+        if !dir.exists() {
+            return Ok(None);
+        }
+        let name = dir
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or(OutputError::InvalidComponent)?;
+        let parent = dir.parent().ok_or(OutputError::InvalidComponent)?;
+        let parked = parent.join(format!(".{name}-{}.stash", std::process::id()));
+        if parked.exists() {
+            remove_any(&parked)?;
+        }
+        std::fs::rename(dir, &parked).map_err(|err| OutputError::Io(err.to_string()))?;
+        Ok(Some(ReplaceStash {
+            original: dir.to_path_buf(),
+            parked,
+        }))
     }
 
+    /// Deletes the parked folder: the replacement already committed.
+    pub fn discard(self) -> Result<(), OutputError> {
+        remove_any(&self.parked)
+    }
+
+    /// Puts the parked folder back at its original path.
+    pub fn restore(self) -> Result<(), OutputError> {
+        std::fs::rename(&self.parked, &self.original)
+            .map_err(|err| OutputError::Io(err.to_string()))
+    }
+}
+
+/// Removes a directory tree or a stray file alike (the parked path mirrors
+/// whatever was at the target folder's location).
+fn remove_any(path: &Path) -> Result<(), OutputError> {
+    let removed = if path.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    };
+    removed.map_err(|err| OutputError::Io(err.to_string()))
+}
+
+/// Writes the complete run into `plan.dir` atomically through [`RunDirectory`]
+/// staging: an existing `plan.dir` is parked aside with [`ReplaceStash`] and
+/// only deleted once the new run committed, so a failed write leaves the
+/// previous run byte-identical at its original path (D1). `Replace` rewrites
+/// and `New` writes into a folder that was free at planning time.
+pub fn write_run(plan: &OutputPlan, files: &[(String, String)]) -> Result<PathBuf, OutputError> {
+    let stash = ReplaceStash::take(&plan.dir)?;
+    match write_staged_run(plan, files) {
+        Ok(path) => {
+            if let Some(stash) = stash {
+                stash.discard()?;
+            }
+            Ok(path)
+        }
+        Err(error) => Err(match stash {
+            None => error,
+            Some(stash) => match stash.restore() {
+                Ok(()) => error,
+                Err(restore) => OutputError::Io(format!(
+                    "{error}; no se pudo restaurar la corrida anterior: {restore}"
+                )),
+            },
+        }),
+    }
+}
+
+/// Stages the run beside its target and renames it into place; the caller
+/// owns the [`ReplaceStash`] for the `plan.dir` that occupied the slot.
+fn write_staged_run(plan: &OutputPlan, files: &[(String, String)]) -> Result<PathBuf, OutputError> {
     // `dir` is always `<date_dir>\<country>\<mode>`, so the mode is its final
     // component: the run id and the committed folder name both come from it.
     let mode = plan
@@ -197,6 +275,120 @@ mod tests {
             "<nuevo/>"
         );
         assert!(existing.join("sales.xml").exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn replace_keeps_the_previous_run_when_the_write_fails() {
+        let root = temp_root("replace-failure");
+        let existing = root.join("2026-12-12").join("NI").join("limpia");
+        std::fs::create_dir_all(&existing).unwrap();
+        std::fs::write(existing.join("old.xml"), "<viejo/>").unwrap();
+        std::fs::write(existing.join("ventas.xml"), "<ventas/>").unwrap();
+
+        let resolved = plan(&root, "2026-12-12", "NI", "limpia", OutputStrategy::Replace).unwrap();
+        // `write_bundle` rejects the traversal filename, so the write fails
+        // after the target folder was already handled for the rewrite (D1).
+        let error = write_run(
+            &resolved,
+            &[("../escape.xml".to_string(), "<r/>".to_string())],
+        )
+        .expect_err("a rejected filename must fail the write");
+        assert!(
+            error.to_string().contains("INVALID_FILENAME"),
+            "the failure must come from the rejected filename, got: {error}"
+        );
+
+        // The previous run is byte-identical at its original path...
+        assert!(existing.is_dir(), "the previous run folder must survive");
+        assert_eq!(
+            std::fs::read(existing.join("old.xml")).unwrap(),
+            b"<viejo/>".to_vec()
+        );
+        assert_eq!(
+            std::fs::read(existing.join("ventas.xml")).unwrap(),
+            b"<ventas/>".to_vec()
+        );
+
+        // ...and no stash/aside directory is left behind.
+        let country_dir = resolved.date_dir.join(&resolved.country);
+        let names: Vec<String> = std::fs::read_dir(&country_dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            !names.iter().any(|name| name.contains(".stash")),
+            "stash/aside directory left behind: {names:?}"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn replace_stash_parks_and_restores_the_existing_folder() {
+        let root = temp_root("stash-restore");
+        let target = root.join("2026-12-12").join("NI").join("limpia");
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("old.xml"), "<viejo/>").unwrap();
+        let parked = target
+            .parent()
+            .unwrap()
+            .join(format!(".limpia-{}.stash", std::process::id()));
+
+        let stash = ReplaceStash::take(&target)
+            .unwrap()
+            .expect("an existing folder must be parked");
+        assert!(
+            !target.exists(),
+            "the folder must move aside before the write"
+        );
+        assert!(
+            parked.join("old.xml").exists(),
+            "the stash must hold the previous run"
+        );
+
+        stash.restore().unwrap();
+        assert_eq!(
+            std::fs::read(target.join("old.xml")).unwrap(),
+            b"<viejo/>".to_vec()
+        );
+        assert!(!parked.exists(), "the stash must be gone after restore");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn replace_stash_is_skipped_when_the_folder_is_absent() {
+        let root = temp_root("stash-absent");
+        let target = root.join("2026-12-12").join("NI").join("limpia");
+
+        assert!(
+            ReplaceStash::take(&target).unwrap().is_none(),
+            "a missing folder must not produce a stash"
+        );
+        assert!(!target.exists(), "take must not create anything");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn replace_stash_discard_deletes_the_parked_folder() {
+        let root = temp_root("stash-discard");
+        let target = root.join("2026-12-12").join("NI").join("limpia");
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("old.xml"), "<viejo/>").unwrap();
+        let parked = target
+            .parent()
+            .unwrap()
+            .join(format!(".limpia-{}.stash", std::process::id()));
+
+        let stash = ReplaceStash::take(&target)
+            .unwrap()
+            .expect("an existing folder must be parked");
+        stash.discard().unwrap();
+        assert!(!parked.exists(), "discard must delete the stash");
+        assert!(!target.exists(), "discard must not resurrect the old run");
 
         let _ = std::fs::remove_dir_all(&root);
     }
