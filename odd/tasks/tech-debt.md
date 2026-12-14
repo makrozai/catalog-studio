@@ -126,6 +126,20 @@ lote, en secuencia por el solape de archivos).
     `ui()` registra los callbacks extraídos; pin de que `spawn_update_check` escribe el
     status exactamente una vez (el mensaje del check silencioso no se borra); pin de
     no-colisión de los tres marcadores ASCII.
+- **H2 (origen de la nota de Slint, para el registro):** sale de
+  `i-slint-compiler-1.19.1/passes/lower_shadows.rs:79`, disparado por el
+  `elevation.slint` **vendido** en `rust/assets/material/material-1.1.0/…/elevation.slint:15-30`
+  (`outer_shadow` recibe `drop_shadow_*` desde `states` sin `background`). Copia byte-
+  pinneada: no se edita, no se agrega suppressión.
+- **Verificación final de rama** (2026-12-14, `ec2aee4..07f76f9`): **Approved for
+  merge** — S1-S5 todos ✅, cross-lot limpio (sin dangling refs, sin lógica
+  reintroducida, pins de ancla re-apuntados, aritmética de tests369→386 verificada),
+  **0 Critical / 0 Important**. Triage: **FIX BEFORE MERGE: ninguno**; FIX SOON = T1(a)
+  discard-failure reporta error con corrida ya landed, T1(b) `.stash` huérfano cross-pid,
+  T3(b) pin de F3 evadible con inline capture, T4(a) doc de `take_check_failure`; el
+  resto KEEP. Minors de la revisión final: string de error de restore duplicado entre
+  lotes, preview F4 sin `fecha_1`/país (display-only), pin de H2 solo en commit, pin de
+  `on_open_folder`/`on_close` whole-file.
 
 ## Log
 
