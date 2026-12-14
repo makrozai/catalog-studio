@@ -84,18 +84,23 @@ export component GenerateFlow inherits VerticalBox {
 
     HorizontalBox {
         spacing: 4px;
+        // The segments sit at their relative size; the spare space
+        // stays empty instead of stretching them.
+        alignment: start;
 
         SegmentItem {
             label: "Internal";
             active: GenerateState.image_mode == "internal";
-            width: 96px;
+            // 12% of the row ≈ the old 96px at the opening size, and
+            // grows with the window instead of staying pinned (S7).
+            width: 12%;
             clicked => { GenerateState.image_mode = "internal"; }
         }
         SegmentItem {
             label: "External";
             active: GenerateState.image_mode == "external";
             enabled: GenerateState.image_external_available;
-            width: 96px;
+            width: 12%;
             clicked => { GenerateState.image_mode = "external"; }
         }
     }

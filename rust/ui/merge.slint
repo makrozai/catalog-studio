@@ -59,7 +59,7 @@ export global MergeState {
     callback show-result();
 }
 
-// Aligned picker row: fixed label column, wrapping path column, action on
+// Aligned picker row: relative label column, wrapping path column, action on
 // the right. Every path starts at the same x, so "Ninguno" no longer drifts.
 component PathRow inherits HorizontalBox {
     in property <string> label;
@@ -69,10 +69,16 @@ component PathRow inherits HorizontalBox {
     callback pick(string);
 
     spacing: 12px;
+    // Cells sit at their preferred size: the label keeps its 22% column,
+    // the path wraps only when a long path must shrink to fit, and no
+    // cell stretches past its share.
+    alignment: start;
 
     Text {
         text: root.label;
-        width: 180px;
+        // 22% of the row ≈ the old 180px at the opening size, and grows
+        // with the window instead of staying pinned.
+        width: 22%;
         color: BrandColors.text;
         font-family: BrandFonts.body;
         font-size: 13px;
@@ -317,10 +323,14 @@ export component MergeReviewFlow inherits VerticalBox {
 
             HorizontalBox {
                 spacing: 12px;
+                // The label and the date field sit at their relative
+                // sizes; the spare space stays empty instead of
+                // stretching the date input.
+                alignment: start;
 
                 Text {
                     text: "Fecha";
-                    width: 180px;
+                    width: 22%;
                     color: BrandColors.text;
                     font-family: BrandFonts.body;
                     font-size: 13px;
@@ -328,7 +338,7 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
 
                 LineEdit {
-                    width: 240px;
+                    width: 30%;
                     text <=> MergeState.fecha;
                     placeholder-text: "2026-12-03";
                 }
@@ -472,9 +482,14 @@ export component MergeReviewFlow inherits VerticalBox {
             HorizontalBox {
                 spacing: 4px;
 
+                // Columns size by stretch weight, not by pixel width, so
+                // they reflow when the window grows (min/preferred at 0
+                // keeps the distribution purely proportional).
                 Text {
                     text: "Entidad";
-                    width: 86px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 86;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -482,7 +497,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "Atributo";
-                    width: 116px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 116;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -490,7 +507,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "Origen";
-                    width: 60px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 60;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -498,7 +517,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "Tipo";
-                    width: 46px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 46;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -506,7 +527,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "Actual";
-                    width: 104px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 104;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -514,7 +537,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "Propuesto";
-                    width: 104px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 104;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -522,7 +547,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "Decisión";
-                    width: 66px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 66;
                     color: BrandColors.text;
                     font-family: BrandFonts.heading;
                     font-size: 12px;
@@ -530,7 +557,9 @@ export component MergeReviewFlow inherits VerticalBox {
                 }
                 Text {
                     text: "";
-                    width: 200px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 200;
                 }
             }
 
@@ -587,9 +616,14 @@ export component MergeReviewFlow inherits VerticalBox {
                 if row.kind == "attribute" : HorizontalBox {
                     spacing: 4px;
 
+                    // Same stretch weights as the header: the columns
+                    // grow in proportion when the window resizes, and
+                    // every data row lands on identical widths.
                     Text {
                         text: row.entity;
-                        width: 86px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 86;
                         color: BrandColors.text;
                         font-family: BrandFonts.mono;
                         font-size: 11px;
@@ -597,7 +631,9 @@ export component MergeReviewFlow inherits VerticalBox {
                     }
                     Text {
                         text: row.attribute;
-                        width: 116px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 116;
                         color: BrandColors.text;
                         font-family: BrandFonts.mono;
                         font-size: 11px;
@@ -605,7 +641,9 @@ export component MergeReviewFlow inherits VerticalBox {
                     }
                     Text {
                         text: row.source;
-                        width: 60px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 60;
                         color: BrandColors.accent;
                         font-family: BrandFonts.mono;
                         font-size: 11px;
@@ -613,7 +651,9 @@ export component MergeReviewFlow inherits VerticalBox {
                     }
                     Text {
                         text: row.change_kind;
-                        width: 46px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 46;
                         color: BrandColors.text;
                         font-family: BrandFonts.mono;
                         font-size: 11px;
@@ -621,7 +661,9 @@ export component MergeReviewFlow inherits VerticalBox {
                     }
                     Text {
                         text: row.old;
-                        width: 104px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 104;
                         color: BrandColors.text_muted;
                         font-family: BrandFonts.mono;
                         font-size: 11px;
@@ -629,7 +671,9 @@ export component MergeReviewFlow inherits VerticalBox {
                     }
                     Text {
                         text: row.proposed;
-                        width: 104px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 104;
                         color: BrandColors.text;
                         font-family: BrandFonts.mono;
                         font-size: 11px;
@@ -637,7 +681,9 @@ export component MergeReviewFlow inherits VerticalBox {
                     }
                     Text {
                         text: row.is_override ? row.decision + " *" : row.decision;
-                        width: 66px;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 66;
                         color: BrandColors.action;
                         font-family: BrandFonts.body;
                         font-size: 12px;

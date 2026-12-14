@@ -55,7 +55,7 @@ export global SettingsState {
     callback clear-output-root();
 }
 
-// One editable row: fixed label column + full-width input. The `value`
+// One editable row: relative label column + full-width input. The `value`
 // two-way binds to SettingsState at the instance site.
 component FieldRow inherits HorizontalBox {
     in property <string> label;
@@ -65,7 +65,10 @@ component FieldRow inherits HorizontalBox {
 
     Text {
         text: root.label;
-        width: 230px;
+        // A quarter of the row, not a pinned 230px: the label keeps its
+        // column and grows with the window (S7). The stretchy LineEdit
+        // below absorbs the spare space, so the label stays at 25%.
+        width: 25%;
         horizontal-stretch: 0;
         color: BrandColors.text;
         font-family: BrandFonts.mono;
@@ -86,10 +89,13 @@ component ToggleRow inherits HorizontalBox {
     in property <string> label;
     in-out property <bool> checked;
     spacing: 12px;
+    // No stretchy sibling here: without `start` the equal-growth pass
+    // would stretch the label across the whole row.
+    alignment: start;
 
     Text {
         text: root.label;
-        width: 230px;
+        width: 25%;
         color: BrandColors.text;
         font-family: BrandFonts.mono;
         font-size: 13px;

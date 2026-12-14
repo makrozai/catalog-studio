@@ -665,8 +665,8 @@ fn every_merge_run_state_renders_inside_a_section_card() {
         "PathRow component missing"
     );
     assert!(
-        source.contains("width: 180px"),
-        "PathRow label column must be fixed at 180px"
+        source.contains("width: 22%"),
+        "PathRow label column must be relative (22% of the row), not a pinned 180px"
     );
     assert!(
         source.matches("PathRow {").count() >= 10,
@@ -1237,4 +1237,46 @@ fn the_result_view_is_gone() {
         0,
         "expected no write_bundle call site in lib.rs"
     );
+}
+
+// ---- T9: the window maximizes and the layout reflows (S7) ----
+
+#[test]
+fn the_window_can_maximize_and_the_merge_table_reflows() {
+    // S7. Slint 1.19's `Window` has no `resizable` property: the winit
+    // backend derives resizability from the window's layout constraints
+    // and disables the maximize button when min == max. A literal
+    // `width`/`height` binding on the root pins min == max, so the
+    // initial size must be declared with `preferred-width`/
+    // `preferred-height` instead — 1160x720 stays the opening size.
+    let main = ui_file("main.slint");
+    for needle in ["preferred-width: 1160px", "preferred-height: 720px"] {
+        assert!(main.contains(needle), "missing {needle}");
+    }
+    for literal in ["width: 1160px", "height: 720px"] {
+        let mut from = 0;
+        while let Some(offset) = main[from..].find(literal) {
+            let at = from + offset;
+            assert!(
+                at >= "preferred-".len() && &main[at - "preferred-".len()..at] == "preferred-",
+                "the window must not pin its size with a literal {literal}"
+            );
+            from = at + literal.len();
+        }
+    }
+
+    // The merge review table distributes its columns with
+    // `horizontal-stretch` instead of pixel widths, so the columns grow
+    // with the window (the weights keep the original proportions).
+    let merge = ui_file("merge.slint");
+    for weight in [86, 116, 60, 46, 104, 66, 200] {
+        assert!(
+            !merge.contains(&format!("width: {weight}px")),
+            "the table must not pin column {weight}px any more"
+        );
+        assert!(
+            merge.contains(&format!("horizontal-stretch: {weight}")),
+            "column {weight} must stretch with the window"
+        );
+    }
 }

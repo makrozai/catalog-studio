@@ -127,8 +127,14 @@ export component MainWindow inherits MaterialWindow {
 
     // The rail takes ~208px; 1160 keeps the content width close to the
     // previous 960px window (which was sized for the old top tab row).
-    width: 1160px;
-    height: 720px;
+    // Declared as the preferred size, not as literal width/height:
+    // Slint 1.19's Window has no `resizable` property — the winit
+    // backend derives resizability from the layout constraints and
+    // disables the maximize button when a root `width`/`height`
+    // binding pins min == max. preferred-width/height keep 1160x720 as
+    // the opening size while the window stays resizable and maximizable.
+    preferred-width: 1160px;
+    preferred-height: 720px;
     background: BrandColors.background;
     default-font-family: BrandFonts.body;
 
