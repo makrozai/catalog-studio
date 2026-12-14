@@ -248,11 +248,6 @@ pub fn checksums_url(tag: &str) -> String {
     format!("{BROWSER_ROOT}/{RELEASE_REPO}/releases/download/{tag}/SHA256SUMS.txt")
 }
 
-/// Human-facing release page for `tag`.
-pub fn release_page_url(tag: &str) -> String {
-    format!("{BROWSER_ROOT}/{RELEASE_REPO}/releases/tag/{tag}")
-}
-
 /// How the running copy was installed (see [`UpdateTarget`]): under
 /// `Program Files` it is an NSIS install, anywhere else on Windows it is a
 /// standalone exe, and off Windows it is always the archive flow.
@@ -696,14 +691,10 @@ mod tests {
     }
 
     #[test]
-    fn checksum_and_release_urls_point_at_the_tag() {
+    fn checksums_url_points_at_the_tag() {
         assert_eq!(
             checksums_url("v0.2.2"),
             "https://github.com/makrozai/catalog-studio/releases/download/v0.2.2/SHA256SUMS.txt"
-        );
-        assert_eq!(
-            release_page_url("v0.2.2"),
-            "https://github.com/makrozai/catalog-studio/releases/tag/v0.2.2"
         );
     }
 

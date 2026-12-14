@@ -19,8 +19,8 @@ pub use output_path::{
 pub use run_dir::{RunDirError, RunDirectory};
 pub use update::{
     LatestRelease, ReleaseAsset, UpdateError, UpdateTarget, check_for_update, cleanup_stale_update,
-    fetch_latest_release, install_target, is_newer, release_page_url, run_update, select_asset,
-    sha256_hex, take_update_failure,
+    fetch_latest_release, install_target, is_newer, run_update, select_asset, sha256_hex,
+    take_update_failure,
 };
 pub use xlsx_read::CalamineReader;
 pub use xlsx_template::XlsxTemplateWriter;
