@@ -152,6 +152,16 @@ lote, en secuencia por el solape de archivos).
   ejercitar el park real (rename de una carpeta con mtime viejo), no un `create_dir_all`
   con mtime actual. También el aviso de merge prometía "en la próxima corrida" para un
   leftover fresco → ajustar el copy.
+- **Fix round del park-time (2026-12-14, `a1be2a4..84c000a`): ADDRESSED,0 breakage
+  nuevos.** Stash `.{mode}-{pid}-{epoch}.stash`, sweep por epoch vs gracia (mtime
+  fuera), test del park real con mtime forzado a2000-01-01 + huérfano de epoch viejo
+  fabricado, aviso corregido y pinneado. Verificador: ningún otro código parsea el
+  nombre viejo, `restore`/`discard` usan el path devuelto, `saturating_sub` cubre clock
+  skew futuro. Advisory: stashes con nombre viejo (pre-fix) nunca se barren — deliberado
+  y documentado (el sweep es de esta misma rama no liberada).
+- **Estado final de `fix/tech-debt`:**19 ítems +3 sondeos +4 FIX SOON +1 fix round, todos
+  verificados; verificación final de rama Approved; gates `fmt`/`clippy -D warnings`/
+  `test --workspace --locked` =0 con**386+ tests**; scratch limpio.
 
 ## Log
 
