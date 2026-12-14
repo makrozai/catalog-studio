@@ -375,7 +375,18 @@ export component MergeReviewFlow inherits VerticalBox {
             padding: 12px;
             alignment: start;
 
-            Text {
+            // S3/README: the missing-root refusal carries the fixed copy
+            // instead of the raw code — the root can vanish after the
+            // pushed `output_root_ready` was set, and both flows promise
+            // the same message. Other codes keep the generic banner.
+            if MergeState.error_code == "OUTPUT_ROOT_MISSING" : Text {
+                text: "Configura la carpeta de salida en Configuraciones";
+                color: BrandColors.error;
+                font-family: BrandFonts.body;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            if MergeState.error_code != "OUTPUT_ROOT_MISSING" : Text {
                 text: "Error: \{MergeState.error_code}";
                 color: BrandColors.error;
                 font-family: BrandFonts.mono;

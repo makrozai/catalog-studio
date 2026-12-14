@@ -1047,9 +1047,9 @@ fn register_generate_callbacks(
 }
 
 /// Lands the merge machine in `Failed` and surfaces `code` on the view —
-/// every failure arm of the apply shares it. `Applying` is where each arm
-/// starts: the engine arm completes the enter+fail pair in one step
-/// (its entry validated the move without assigning it yet), the later
+/// the engine-run failure arm of the apply shares it. `Applying` is where
+/// each arm starts: the engine arm completes the enter+fail pair in one
+/// step (its entry validated the move without assigning it yet), the later
 /// arms already moved the stage past the conflict check.
 fn fail_merge_apply(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>, code: &str) {
     flow.borrow_mut().merge_stage =
@@ -1057,6 +1057,30 @@ fn fail_merge_apply(ui: &MainWindow, flow: &Rc<RefCell<FlowState>>, code: &str) 
     let merge = ui.global::<MergeState>();
     merge.set_run_state("Failed".into());
     merge.set_error_code(code.into());
+}
+
+/// The write-side failure arm of the apply (G4/S6): lands the Failed card
+/// like [`fail_merge_apply`] and also opens the centered result modal with
+/// `ok=false`, the attempted folder when the plan existed (`path` is empty
+/// when planning itself failed, mirroring Generate's `write_run_today`) and
+/// the error text — Generate already reports its write failures this way.
+fn fail_merge_write(
+    ui: &MainWindow,
+    flow: &Rc<RefCell<FlowState>>,
+    code: &str,
+    path: &Path,
+    error: &str,
+) {
+    fail_merge_apply(ui, flow, code);
+    push_run_result(
+        ui,
+        false,
+        path,
+        Vec::new(),
+        "",
+        error,
+        RunDetails::default(),
+    );
 }
 
 fn register_merge_callbacks(
@@ -1260,8 +1284,18 @@ fn register_merge_callbacks(
                 merge.set_error_code("MISSING_INPUT".into());
                 return;
             }
-            // S3: without a configured output root nothing is written.
-            if !merge.get_output_root_ready() {
+            // S3: without a configured output root nothing is written. The
+            // pushed `output_root_ready` only refreshes at startup/pick/
+            // clear, so the live config is re-read here: a root that was
+            // configured and then deleted still refuses with the fixed
+            // copy (README promises it for both flows). The check needs
+            // no country, so it runs before the engine — nothing written,
+            // the machine never moves.
+            let root_missing = match catalog_countries::config::output_root() {
+                Some(root) => !Path::new(&root).is_dir(),
+                None => true,
+            };
+            if !merge.get_output_root_ready() || root_missing {
                 merge.set_error_code("OUTPUT_ROOT_MISSING".into());
                 return;
             }
@@ -1326,7 +1360,8 @@ fn register_merge_callbacks(
             let plan = match plan_today(country, "merge", strategy) {
                 Ok(plan) => plan,
                 Err(error) => {
-                    fail_merge_apply(&ui, &flow, &error.to_string());
+                    let text = error.to_string();
+                    fail_merge_write(&ui, &flow, &text, Path::new(""), &text);
                     return;
                 }
             };
@@ -1337,7 +1372,8 @@ fn register_merge_callbacks(
                 && plan.dir.exists()
                 && let Err(error) = std::fs::remove_dir_all(&plan.dir)
             {
-                fail_merge_apply(&ui, &flow, &error.to_string());
+                let text = error.to_string();
+                fail_merge_write(&ui, &flow, &text, &plan.dir, &text);
                 return;
             }
             match emit_merge_bundle(&bundle, &plan.date_dir.join(&plan.country), "merge") {
@@ -1356,7 +1392,9 @@ fn register_merge_callbacks(
                     };
                     push_run_result(&ui, true, &run_dir, files, &summary, "", details);
                 }
-                Err(error) => fail_merge_apply(&ui, &flow, error.code()),
+                Err(error) => {
+                    fail_merge_write(&ui, &flow, error.code(), &plan.dir, &error.to_string())
+                }
             }
         });
     }

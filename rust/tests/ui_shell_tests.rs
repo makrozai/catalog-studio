@@ -1305,6 +1305,208 @@ fn the_window_can_maximize_and_the_merge_table_reflows() {
 
 // ---- Fix round 1: the PathRow action stays at the right edge (S7) ----
 
+// ---- Final review I1: merge write failures open the result modal ----
+
+#[test]
+fn the_merge_write_failures_open_the_result_modal() {
+    // I1 / G4+S6: Generate pushes the centered modal on a write failure;
+    // the merge apply's write-side arms (plan, Replace clear, emit) must
+    // do the same through one shared helper. The engine arm runs before
+    // any plan exists and keeps the Failed card alone — exactly like
+    // Generate's engine failure.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+
+    let helper_start = source
+        .find("fn fail_merge_write(")
+        .expect("the write-failure helper must exist");
+    let helper = &source[helper_start..];
+    let helper = &helper[..helper.find("\n}").expect("helper body must end")];
+    // rustfmt may split the call across lines: normalize like the other
+    // source pins in this file.
+    let helper: String = helper.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        helper.contains("push_run_result( ui, false,"),
+        "fail_merge_write must open the modal with ok=false"
+    );
+    assert!(
+        helper.contains("fail_merge_apply(ui, flow, code);"),
+        "a write failure must also land the Failed card"
+    );
+
+    let start = source
+        .find("fn register_merge_callbacks")
+        .expect("register_merge_callbacks must exist");
+    let end = source
+        .find("fn register_deletion_callbacks")
+        .expect("register_deletion_callbacks must exist");
+    let merge = &source[start..end];
+
+    // Engine arm: no plan exists yet — Failed card only, no modal.
+    let engine_arm_start = merge
+        .find("let bundle = match outcome {")
+        .expect("the engine outcome must be matched");
+    let engine_arm_end = merge
+        .find("let country = bundle.manifest.country.code();")
+        .expect("the country follows the engine");
+    let engine_arm = &merge[engine_arm_start..engine_arm_end];
+    assert!(
+        engine_arm.contains("fail_merge_apply("),
+        "an engine failure must keep the Failed card"
+    );
+    assert!(
+        !engine_arm.contains("fail_merge_write(") && !engine_arm.contains("push_run_result("),
+        "an engine failure before any plan must not open the modal"
+    );
+
+    // Plan arm: modal with ok=false and no path (no plan was produced).
+    let plan_arm_start = merge
+        .find("let plan = match plan_today(country, \"merge\", strategy)")
+        .expect("the apply must plan the write");
+    let clear_arm_start = merge
+        .find("if strategy == OutputStrategy::Replace")
+        .expect("the Replace clear must follow the plan");
+    let plan_arm = &merge[plan_arm_start..clear_arm_start];
+    assert!(
+        plan_arm.contains("fail_merge_write("),
+        "a plan failure must open the modal"
+    );
+    assert!(
+        plan_arm.contains("Path::new(\"\")"),
+        "a failed plan has no attempted folder to show"
+    );
+
+    // Replace arm: modal with ok=false and the attempted folder.
+    let emit_match_start = merge
+        .find("match emit_merge_bundle(")
+        .expect("the apply must reach the emitter");
+    let clear_arm = &merge[clear_arm_start..emit_match_start];
+    assert!(
+        clear_arm.contains("fail_merge_write(&ui, &flow, &text, &plan.dir"),
+        "a Replace clear failure must open the modal with the attempted folder"
+    );
+
+    // Emit arm: modal with ok=false and the attempted folder.
+    let cancel_comment = merge
+        .find("// Cancel leaves the preview")
+        .expect("the apply callback must end before the cancel handler");
+    let emit_arm = &merge[emit_match_start..cancel_comment];
+    let emit_err = emit_arm
+        .find("Err(error)")
+        .expect("the emitter must have a failure arm");
+    let emit_err_arm = &emit_arm[emit_err..];
+    assert!(
+        emit_err_arm.contains("fail_merge_write("),
+        "an emit failure must open the modal"
+    );
+    assert!(
+        emit_err_arm.contains("&plan.dir"),
+        "the emit failure must show the attempted folder"
+    );
+}
+
+// ---- Final review I2: the shared copy never claims "generación" ----
+
+#[test]
+fn the_shared_run_copy_is_flow_neutral() {
+    // I2: the result modal and the same-day conflict dialog render for
+    // Merge as well as Generate — the deleted Result view used to carry
+    // "Resultado de la fusión" — so their copy must not say "generación".
+    // generate.slint keeps its own wording: that card is Generate-only.
+    let run_result = ui_file("run_result.slint");
+    assert!(
+        run_result.contains("Corrida completada"),
+        "the modal status must be flow-neutral"
+    );
+    assert!(
+        !run_result.contains("Generación completada"),
+        "the modal must not say Generación for merge runs"
+    );
+
+    let conflict = ui_file("conflict.slint");
+    assert!(
+        conflict.contains("Ya existe una corrida de hoy"),
+        "the conflict title must be flow-neutral"
+    );
+    assert!(
+        !conflict.contains("generación"),
+        "the conflict dialog must not say generación"
+    );
+    assert!(
+        conflict.contains("generar una nueva corrida"),
+        "the conflict hint must be flow-neutral"
+    );
+    assert!(
+        !conflict.contains("generar uno nuevo"),
+        "the conflict hint must not say generar uno nuevo"
+    );
+
+    let generate = ui_file("generate.slint");
+    assert!(
+        generate.contains("Generación completada"),
+        "the Generate-only Completed card keeps its wording"
+    );
+}
+
+// ---- Final review I3: on_apply re-validates the root (S3 / README) ----
+
+#[test]
+fn the_merge_apply_revalidates_the_output_root_before_the_engine() {
+    // I3 / S3: the pushed `output_root_ready` only refreshes at
+    // startup/pick/clear, so a configured folder deleted afterwards still
+    // looks ready. on_apply must re-read the live root before the engine
+    // runs (the check needs no country), refuse with OUTPUT_ROOT_MISSING
+    // without moving the machine, and merge.slint must render the fixed
+    // S3 copy for that code — the README promises it for both flows.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let apply_start = source
+        .find("MergeState>().on_apply(")
+        .expect("the merge apply must be registered");
+    let after_apply = &source[apply_start..];
+    let apply_end = apply_start
+        + after_apply
+            .find("// Cancel leaves the preview")
+            .expect("the apply callback must exist");
+    let apply = &source[apply_start..apply_end];
+
+    let root_check = apply
+        .find("catalog_countries::config::output_root()")
+        .expect("on_apply must re-read the live output root");
+    let refusal = apply
+        .find("OUTPUT_ROOT_MISSING")
+        .expect("the refusal must surface OUTPUT_ROOT_MISSING");
+    let applying = apply
+        .find("set_run_state(\"Applying\"")
+        .expect("the apply enters Applying once it starts");
+    let engine = apply
+        .find("merge_manual(")
+        .expect("the apply must run the engine");
+    assert!(
+        root_check < refusal && refusal < applying && applying < engine,
+        "the root must be re-validated, refused and returned from before Applying and the engine \
+         (root={root_check}, refusal={refusal}, applying={applying}, engine={engine})"
+    );
+    assert!(
+        apply[refusal..applying].contains("return;"),
+        "the refusal must return without writing"
+    );
+
+    let merge_view = ui_file("merge.slint");
+    assert!(
+        merge_view.contains("MergeState.error_code == \"OUTPUT_ROOT_MISSING\""),
+        "the S3 copy must render for the OUTPUT_ROOT_MISSING code"
+    );
+    assert!(
+        merge_view.contains("Configura la carpeta de salida en Configuraciones"),
+        "missing the fixed S3 copy"
+    );
+    assert!(
+        merge_view.contains("Error: \\{MergeState.error_code}"),
+        "other error codes must keep the generic banner"
+    );
+}
+
 #[test]
 fn the_path_row_action_stays_at_the_right_edge() {
     // Review finding: `alignment: start` in PathRow stranded the
