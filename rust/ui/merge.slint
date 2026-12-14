@@ -69,16 +69,14 @@ component PathRow inherits HorizontalBox {
     callback pick(string);
 
     spacing: 12px;
-    // Cells sit at their preferred size: the label keeps its 22% column,
-    // the path wraps only when a long path must shrink to fit, and no
-    // cell stretches past its share.
-    alignment: start;
 
     Text {
         text: root.label;
         // 22% of the row ≈ the old 180px at the opening size, and grows
-        // with the window instead of staying pinned.
+        // with the window instead of staying pinned. Stretch 0 holds the
+        // column: the label never eats the free space (FieldRow pattern).
         width: 22%;
+        horizontal-stretch: 0;
         color: BrandColors.text;
         font-family: BrandFonts.body;
         font-size: 13px;
@@ -87,6 +85,10 @@ component PathRow inherits HorizontalBox {
 
     Text {
         text: root.path == "" ? root.empty : root.path;
+        // The stretchy cell: it absorbs the row's free space (or the
+        // shrink when a long path must wrap), which keeps the action's
+        // box pinned to the right edge at every window size.
+        horizontal-stretch: 1;
         color: root.path == "" ? BrandColors.text_muted : BrandColors.text;
         font-family: BrandFonts.mono;
         font-size: 12px;

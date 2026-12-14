@@ -1302,3 +1302,38 @@ fn the_window_can_maximize_and_the_merge_table_reflows() {
         "8 header cells + 7 data cells + 2 buttons must zero their preferred size"
     );
 }
+
+// ---- Fix round 1: the PathRow action stays at the right edge (S7) ----
+
+#[test]
+fn the_path_row_action_stays_at_the_right_edge() {
+    // Review finding: `alignment: start` in PathRow stranded the
+    // "Seleccionar" button right after the path text (~1100 px of dead
+    // zone at the maximized size), contradicting the row's own
+    // "action on the right" promise. The FieldRow pattern
+    // (settings.slint) keeps the label column at stretch 0 and lets the
+    // path cell soak up the free space, so the action's box reaches the
+    // row's right edge at every window size.
+    let merge = ui_file("merge.slint");
+    let start = merge
+        .find("component PathRow inherits")
+        .expect("PathRow component missing");
+    let end = merge[start..]
+        .find("\ncomponent ")
+        .map(|offset| start + offset)
+        .unwrap_or(merge.len());
+    let path_row = &merge[start..end];
+
+    assert!(
+        !path_row.contains("alignment: start"),
+        "PathRow must not use alignment:start — it strands the action after the path"
+    );
+    assert!(
+        path_row.contains("horizontal-stretch: 0"),
+        "the PathRow label must hold its 22% column with stretch 0"
+    );
+    assert!(
+        path_row.contains("horizontal-stretch: 1"),
+        "the path cell must soak up the free space so the action sits at the right edge"
+    );
+}
