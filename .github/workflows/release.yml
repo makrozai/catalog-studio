@@ -20,7 +20,38 @@ env:
   VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'dev' }}
 
 jobs:
+  # Fails a tag run before any build starts when the tag and the manifest
+  # version drifted apart (a forgotten bump would make the in-app updater
+  # offer the same version forever). workflow_dispatch is skipped inside
+  # the script (VERSION=dev), so the builds still run on manual dispatch.
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Verify the tag matches the manifest version
+        shell: pwsh
+        run: |
+          if ($env:VERSION -eq 'dev') {
+            Write-Host 'workflow_dispatch run (VERSION=dev): tag/manifest check skipped'
+            exit 0
+          }
+          $tagVersion = $env:VERSION -replace '^v', ''
+          $match = Select-String -Path rust/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          if (-not $match) {
+            Write-Error 'rust/Cargo.toml carries no version field to compare against the tag'
+            exit 1
+          }
+          $manifestVersion = $match.Matches[0].Groups[1].Value
+          if ($tagVersion -ne $manifestVersion) {
+            Write-Error "tag $env:VERSION does not match rust/Cargo.toml version $manifestVersion - bump the manifest before tagging"
+            exit 1
+          }
+          Write-Host "tag $env:VERSION matches rust/Cargo.toml version $manifestVersion"
+
   build-windows:
+    needs: [check-version]
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -87,6 +118,7 @@ jobs:
           path: dist/*
 
   build-ubuntu:
+    needs: [check-version]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
