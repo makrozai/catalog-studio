@@ -559,7 +559,11 @@ export component MergeReviewFlow inherits VerticalBox {
                     text: "";
                     min-width: 0px;
                     preferred-width: 0px;
-                    horizontal-stretch: 200;
+                    // Twice the row-button stretch: the header's eighth
+                    // column reserves exactly the space the two buttons
+                    // take in every data row, so both halves solve to
+                    // the same column widths at any window size.
+                    horizontal-stretch: 320;
                 }
             }
 
@@ -690,12 +694,22 @@ export component MergeReviewFlow inherits VerticalBox {
                         wrap: word-wrap;
                     }
 
+                    // The buttons join the shared width system: zero
+                    // min/preferred plus a stretch weight, sized like
+                    // any other cell instead of at their content width
+                    // (160 + 160 = the header spacer's 320).
                     TextButton {
                         text: "Aprobar";
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 160;
                         clicked => { MergeState.decide-attribute(row.entity_key, row.attribute, "approved"); }
                     }
                     TextButton {
                         text: "Rechazar";
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 160;
                         clicked => { MergeState.decide-attribute(row.entity_key, row.attribute, "rejected"); }
                     }
                 }

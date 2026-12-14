@@ -1268,8 +1268,12 @@ fn the_window_can_maximize_and_the_merge_table_reflows() {
     // The merge review table distributes its columns with
     // `horizontal-stretch` instead of pixel widths, so the columns grow
     // with the window (the weights keep the original proportions).
+    // Header and data rows share ONE width system: identical stretch
+    // sums (header spacer = 2 x the row-button stretch) and a zero
+    // preferred size on every cell and button, so the halves solve to
+    // the same widths at any window size.
     let merge = ui_file("merge.slint");
-    for weight in [86, 116, 60, 46, 104, 66, 200] {
+    for weight in [86, 116, 60, 46, 104, 66] {
         assert!(
             !merge.contains(&format!("width: {weight}px")),
             "the table must not pin column {weight}px any more"
@@ -1279,4 +1283,22 @@ fn the_window_can_maximize_and_the_merge_table_reflows() {
             "column {weight} must stretch with the window"
         );
     }
+    assert!(
+        !merge.contains("width: 200px"),
+        "the header spacer must not be a pinned width"
+    );
+    assert!(
+        merge.contains("horizontal-stretch: 320"),
+        "the header spacer must carry twice the row-button stretch"
+    );
+    assert_eq!(
+        merge.matches("horizontal-stretch: 160").count(),
+        2,
+        "the two row buttons must join the shared stretch system"
+    );
+    assert_eq!(
+        merge.matches("preferred-width: 0px").count(),
+        17,
+        "8 header cells + 7 data cells + 2 buttons must zero their preferred size"
+    );
 }
