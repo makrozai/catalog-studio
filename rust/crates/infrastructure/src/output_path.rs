@@ -115,35 +115,63 @@ pub fn plan(
 
 /// An existing run folder parked aside with a rename while its replacement
 /// is written (D1): [`ReplaceStash::take`] moves `<fecha>\<país>\<modo>` to
-/// a hidden sibling `.{modo}-{pid}.stash` inside the same parent (same
-/// filesystem, so the rename is atomic), and the caller must then either
+/// a hidden sibling `.{modo}-{pid}-{epoch}.stash` inside the same parent
+/// (same filesystem, so the rename is atomic; `epoch` is the park time in
+/// unix seconds), and the caller must then either
 /// [`ReplaceStash::discard`] it once the new run committed or
 /// [`ReplaceStash::restore`] it when the write failed. A stash left
-/// behind by a crash is swept by [`ReplaceStash::take`] once it is past
-/// [`STALE_STASH_GRACE`].
+/// behind by a crash is swept by [`ReplaceStash::take`] once its park
+/// epoch is past [`STALE_STASH_GRACE`].
 pub struct ReplaceStash {
     original: PathBuf,
     parked: PathBuf,
 }
 
 /// Grace period before a parked stash is considered orphaned (FIX SOON):
-/// `.{modo}-{pid}.stash` can only be discarded by the pid that parked it,
-/// so a crash between [`ReplaceStash::take`] and `discard` would leave the
-/// folder in the user's dated output dir forever. A stash younger than
-/// this may still belong to a concurrent app instance mid-write and is
-/// never touched.
+/// `.{modo}-{pid}-{epoch}.stash` can only be discarded by the pid that
+/// parked it, so a crash between [`ReplaceStash::take`] and `discard`
+/// would leave the folder in the user's dated output dir forever. The
+/// epoch is the **park time**, so a stash younger than this may still
+/// belong to a concurrent app instance mid-write and is never touched.
+/// The content's mtime cannot decide that: `rename` preserves the
+/// parked run's mtime, which is commonly days old, and would make a
+/// freshly parked stash look stale at once.
 const STALE_STASH_GRACE: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
+/// Unix seconds at call time — the park time [`ReplaceStash::take`]
+/// stamps into a stash's name. Unlike the folder's mtime it records when
+/// the park happened (`rename` preserves the mtime of the run parked).
+fn park_epoch() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or_default()
+}
+
+/// The park time stamped into `name` by [`ReplaceStash::take`]
+/// (`.{mode}-{pid}-{epoch}.stash`), or `None` when the name carries no
+/// readable epoch (nothing sweeps such a name: only a known park time
+/// may be judged against the grace).
+fn stash_parked_epoch(name: &str, prefix: &str) -> Option<u64> {
+    let rest = name.strip_prefix(prefix)?.strip_suffix(".stash")?;
+    let (pid, epoch) = rest.rsplit_once('-')?;
+    pid.parse::<u32>().ok()?;
+    epoch.parse().ok()
+}
+
 /// Removes orphaned `.{modo}-*.stash` folders in `parent` — the same
-/// `<fecha>\<país>` scope as the key — whose mtime is older than
-/// [`STALE_STASH_GRACE`]. Best effort: a stash that cannot be aged or
-/// removed is left for a later sweep and never fails the write.
+/// `<fecha>\<país>` scope as the key — whose **park epoch** is older than
+/// [`STALE_STASH_GRACE`]. The content's mtime is not consulted: `rename`
+/// preserves the parked run's mtime, so a stash parked from an old run
+/// would read as stale the instant it exists. Best effort: a stash that
+/// cannot be aged or removed is left for a later sweep and never fails
+/// the write.
 fn sweep_stale_stashes(parent: &Path, mode: &str) {
     let Ok(entries) = std::fs::read_dir(parent) else {
         return;
     };
     let prefix = format!(".{mode}-");
-    let now = std::time::SystemTime::now();
+    let now = park_epoch();
     for entry in entries.flatten() {
         let name = entry.file_name();
         let Some(name) = name.to_str() else {
@@ -152,15 +180,11 @@ fn sweep_stale_stashes(parent: &Path, mode: &str) {
         if !name.starts_with(&prefix) || !name.ends_with(".stash") {
             continue;
         }
-        let Ok(metadata) = entry.metadata() else {
+        let Some(parked_at) = stash_parked_epoch(name, &prefix) else {
             continue;
         };
-        let Ok(modified) = metadata.modified() else {
-            continue;
-        };
-        // A modified time in the future (clock skew) reads as "fresh".
-        let age = now.duration_since(modified).unwrap_or_default();
-        if age < STALE_STASH_GRACE {
+        // A park time in the future (clock skew) reads as "fresh".
+        if now.saturating_sub(parked_at) <= STALE_STASH_GRACE.as_secs() {
             continue;
         }
         let _ = remove_any(&entry.path());
@@ -169,7 +193,7 @@ fn sweep_stale_stashes(parent: &Path, mode: &str) {
 
 impl ReplaceStash {
     /// Renames `dir` aside when it exists — `Ok(None)` when it does not —
-    /// first sweeping this key's orphaned stashes past
+    /// first sweeping this key's stashes whose park epoch is past
     /// [`STALE_STASH_GRACE`] and then clearing a same-pid leftover from a
     /// failed discard of this very process.
     pub fn take(dir: &Path) -> Result<Option<ReplaceStash>, OutputError> {
@@ -187,7 +211,11 @@ impl ReplaceStash {
         let (Some(name), Some(parent)) = (name, parent) else {
             return Err(OutputError::InvalidComponent);
         };
-        let parked = parent.join(format!(".{name}-{}.stash", std::process::id()));
+        let parked = parent.join(format!(
+            ".{name}-{}-{}.stash",
+            std::process::id(),
+            park_epoch()
+        ));
         if parked.exists() {
             remove_any(&parked)?;
         }
@@ -299,6 +327,31 @@ mod tests {
         dir
     }
 
+    /// The stashes parked in `parent` by this process:
+    /// `.{mode}-{pid}-{epoch}.stash` — the park-time epoch makes the exact
+    /// name unpredictable, so tests locate the stash by the pid prefix.
+    fn own_stashes(parent: &Path, mode: &str) -> Vec<PathBuf> {
+        let prefix = format!(".{mode}-{}-", std::process::id());
+        std::fs::read_dir(parent)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| {
+                let name = path.file_name().unwrap().to_string_lossy();
+                name.starts_with(&prefix) && name.ends_with(".stash")
+            })
+            .collect()
+    }
+
+    /// Unix seconds now — the same clock [`take`] stamps into a stash
+    /// name, computed independently here so the tests do not lean on the
+    /// production helper they are pinning.
+    fn epoch_now() -> u64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("the clock is past the epoch")
+            .as_secs()
+    }
+
     #[test]
     fn replace_targets_the_unsuffixed_date_folder() {
         let root = temp_root("replace-target");
@@ -404,10 +457,7 @@ mod tests {
         let target = root.join("2026-12-12").join("NI").join("limpia");
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(target.join("old.xml"), "<viejo/>").unwrap();
-        let parked = target
-            .parent()
-            .unwrap()
-            .join(format!(".limpia-{}.stash", std::process::id()));
+        let parent = target.parent().unwrap();
 
         let stash = ReplaceStash::take(&target)
             .unwrap()
@@ -416,8 +466,14 @@ mod tests {
             !target.exists(),
             "the folder must move aside before the write"
         );
+        let parked = own_stashes(parent, "limpia");
+        assert_eq!(
+            parked.len(),
+            1,
+            "exactly one stash must be parked, got {parked:?}"
+        );
         assert!(
-            parked.join("old.xml").exists(),
+            parked[0].join("old.xml").exists(),
             "the stash must hold the previous run"
         );
 
@@ -426,7 +482,10 @@ mod tests {
             std::fs::read(target.join("old.xml")).unwrap(),
             b"<viejo/>".to_vec()
         );
-        assert!(!parked.exists(), "the stash must be gone after restore");
+        assert!(
+            own_stashes(parent, "limpia").is_empty(),
+            "the stash must be gone after restore"
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -451,16 +510,21 @@ mod tests {
         let target = root.join("2026-12-12").join("NI").join("limpia");
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(target.join("old.xml"), "<viejo/>").unwrap();
-        let parked = target
-            .parent()
-            .unwrap()
-            .join(format!(".limpia-{}.stash", std::process::id()));
+        let parent = target.parent().unwrap();
 
         let stash = ReplaceStash::take(&target)
             .unwrap()
             .expect("an existing folder must be parked");
+        assert_eq!(
+            own_stashes(parent, "limpia").len(),
+            1,
+            "exactly one stash must be parked"
+        );
         stash.discard().unwrap();
-        assert!(!parked.exists(), "discard must delete the stash");
+        assert!(
+            own_stashes(parent, "limpia").is_empty(),
+            "discard must delete the stash"
+        );
         assert!(!target.exists(), "discard must not resurrect the old run");
 
         let _ = std::fs::remove_dir_all(&root);
@@ -633,8 +697,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Forces a directory's mtime deep into the past so the sweep's grace
-    /// period sees it as orphaned (test seam for the mtime-based check).
+    /// Forces a directory's mtime deep into the past (test seam): a real
+    /// park is a `rename`, which preserves the folder's original mtime,
+    /// so this reproduces a stash whose *content* is days old while its
+    /// park time in the name is fresh.
     #[cfg(windows)]
     fn force_mtime_back(path: &Path) {
         let script = format!(
@@ -684,12 +750,14 @@ mod tests {
             b"<nuevo/>".to_vec(),
             "the new run must be in place"
         );
-        let parked = resolved
-            .date_dir
-            .join(&resolved.country)
-            .join(format!(".limpia-{}.stash", std::process::id()));
+        let parked = own_stashes(&resolved.date_dir.join(&resolved.country), "limpia");
+        assert_eq!(
+            parked.len(),
+            1,
+            "exactly one aside must be left, got {parked:?}"
+        );
         assert!(
-            parked.join("old.xml").exists(),
+            parked[0].join("old.xml").exists(),
             "the aside the failed discard could not remove is left for the stale sweep"
         );
 
@@ -697,51 +765,82 @@ mod tests {
     }
 
     #[test]
-    fn take_sweeps_stale_stashes_but_spares_a_live_one() {
-        // FIX SOON item 2: `.{mode}-{pid}.stash` can only be discarded by
-        // the pid that parked it, so a crash between take and discard
-        // would leave the folder forever. `take` sweeps this key's
-        // stashes once they are past the grace period; a fresh one may be
-        // a concurrent instance's live write and must survive.
-        let root = temp_root("sweep-stale");
+    fn a_concurrent_take_spares_the_live_stash_of_an_old_run() {
+        // Park-time defect: a real park is a `rename`, and rename
+        // preserves the folder's original mtime — a stash parked from a
+        // run written days ago must not read as stale the instant it
+        // exists. When a concurrent instance takes the same key during
+        // the write window it must spare the live stash, or the parked
+        // run becomes unrecoverable if the write then fails.
+        let root = temp_root("park-old-run");
         let country_dir = root.join("2026-12-12").join("NI");
         let target = country_dir.join("limpia");
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(target.join("old.xml"), "<viejo/>").unwrap();
+        // The previous run wrote this folder days ago.
+        force_mtime_back(&target);
 
-        let fresh = country_dir.join(".limpia-424242.stash");
-        std::fs::create_dir_all(&fresh).unwrap();
-        std::fs::write(fresh.join("en-uso.xml"), "<en-uso/>").unwrap();
-
-        let stale = country_dir.join(".limpia-414141.stash");
-        std::fs::create_dir_all(&stale).unwrap();
-        std::fs::write(stale.join("orfano.xml"), "<orfano/>").unwrap();
-        force_mtime_back(&stale);
-
-        let stash = ReplaceStash::take(&target)
+        // Instance A parks the old run (the typical Replace).
+        let stash_a = ReplaceStash::take(&target)
             .unwrap()
             .expect("an existing folder must be parked");
 
+        // Instance B takes the same key during A's write window: `dir`
+        // is gone (A renamed it away) but the sweep still runs first.
         assert!(
-            fresh.join("en-uso.xml").exists(),
-            "a stash younger than the grace period belongs to a live write and must survive"
-        );
-        assert!(
-            !stale.exists(),
-            "a stash older than the grace period must be swept"
+            ReplaceStash::take(&target).unwrap().is_none(),
+            "A already parked the target"
         );
 
-        // The key's own flow is intact: park and restore still work.
-        stash.restore().unwrap();
+        let parked = own_stashes(&country_dir, "limpia");
+        assert_eq!(
+            parked.len(),
+            1,
+            "a stash parked moments ago must survive a concurrent take, got {parked:?}"
+        );
+        assert!(
+            parked[0].join("old.xml").exists(),
+            "the live stash must still hold the previous run"
+        );
+
+        // A's write failed: the previous run must still be recoverable.
+        stash_a.restore().unwrap();
         assert_eq!(
             std::fs::read(target.join("old.xml")).unwrap(),
             b"<viejo/>".to_vec()
         );
         assert!(
-            !country_dir
-                .join(format!(".limpia-{}.stash", std::process::id()))
-                .exists(),
+            own_stashes(&country_dir, "limpia").is_empty(),
             "the restored stash must be gone"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn take_sweeps_a_stash_whose_park_epoch_is_past_the_grace() {
+        // A crashed instance's stash carries its park time in the name
+        // (`.{mode}-{pid}-{epoch}.stash`): once that epoch is older than
+        // STALE_STASH_GRACE the next take for the key removes it — a
+        // fresh content mtime (as here) must not keep it alive.
+        let root = temp_root("sweep-epoch");
+        let country_dir = root.join("2026-12-12").join("NI");
+        let stale = country_dir.join(format!(
+            ".limpia-414141-{}.stash",
+            epoch_now() - STALE_STASH_GRACE.as_secs() - 60
+        ));
+        std::fs::create_dir_all(&stale).unwrap();
+        std::fs::write(stale.join("orfano.xml"), "<orfano/>").unwrap();
+
+        let target = country_dir.join("limpia");
+        assert!(
+            ReplaceStash::take(&target).unwrap().is_none(),
+            "a missing target still sweeps before the existence check"
+        );
+
+        assert!(
+            !stale.exists(),
+            "a stash parked before the grace period must be swept"
         );
 
         let _ = std::fs::remove_dir_all(&root);

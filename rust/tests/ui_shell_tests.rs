@@ -1378,6 +1378,24 @@ fn the_merge_apply_writes_the_configured_dated_route() {
 }
 
 #[test]
+fn the_discard_warning_states_what_the_sweep_actually_delivers() {
+    // The success modal's aviso about a leftover stash must match the
+    // sweep's real contract: it is removed by a later take for the same
+    // key once it is past the 10-minute grace — not by "the next run of
+    // this mode", which the grace would spare if the leftover is fresh.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("se eliminará en la próxima corrida"),
+        "the aviso promises a sweep the grace period does not deliver"
+    );
+    assert!(
+        source.contains("cuando tenga más de 10 minutos"),
+        "the aviso must say when the leftover is actually swept"
+    );
+}
+
+#[test]
 fn the_composition_root_leaves_folder_removal_to_infrastructure() {
     // D2: `src/lib.rs` composes only — every filesystem removal of an
     // output folder lives behind `infrastructure::output_path`'s stash

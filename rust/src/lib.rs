@@ -1425,7 +1425,8 @@ fn register_merge_callbacks(
                     if let Some(discard_error) = discard_warning {
                         notes.push(format!(
                             "Aviso: no se pudo eliminar la corrida anterior ({discard_error}); \
-                             se eliminará en la próxima corrida de este modo"
+                             se eliminará en una corrida posterior de este modo \
+                             cuando tenga más de 10 minutos"
                         ));
                     }
                     let details = RunDetails {
