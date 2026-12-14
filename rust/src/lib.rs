@@ -1408,13 +1408,11 @@ fn register_merge_callbacks(
             };
             match emit_merge_bundle(&bundle, &plan.date_dir.join(&plan.country), "merge") {
                 Ok(run_dir) => {
-                    if let Some(stash) = stash
-                        && let Err(discard_error) = stash.discard()
-                    {
-                        let text = discard_error.to_string();
-                        fail_merge_write(&ui, &flow, &text, &plan.dir, &text);
-                        return;
-                    }
+                    // The emit committed: a discard that fails may only
+                    // warn — the parked copy stays and the next take for
+                    // this key sweeps it once its grace period expires,
+                    // so the landed run must report success (FIX SOON).
+                    let discard_warning = stash.and_then(|stash| stash.discard().err());
                     flow.borrow_mut().merge_stage =
                         merge_transition(MergeStage::Applying, MergeEvent::ApplySucceeded)
                             .expect("legal");
@@ -1423,8 +1421,15 @@ fn register_merge_callbacks(
                     let summary = merge_result_summary(&bundle, files.len());
                     // T8: the Result view's merge details (its note and the
                     // zero counts it pushed) now reach the modal directly.
+                    let mut notes = vec![format!("Salida: {}", run_dir.display())];
+                    if let Some(discard_error) = discard_warning {
+                        notes.push(format!(
+                            "Aviso: no se pudo eliminar la corrida anterior ({discard_error}); \
+                             se eliminará en la próxima corrida de este modo"
+                        ));
+                    }
                     let details = RunDetails {
-                        notes: vec![format!("Salida: {}", run_dir.display())],
+                        notes,
                         ..RunDetails::default()
                     };
                     push_run_result(&ui, true, &run_dir, files, &summary, "", details);

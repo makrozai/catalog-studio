@@ -118,24 +118,75 @@ pub fn plan(
 /// a hidden sibling `.{modo}-{pid}.stash` inside the same parent (same
 /// filesystem, so the rename is atomic), and the caller must then either
 /// [`ReplaceStash::discard`] it once the new run committed or
-/// [`ReplaceStash::restore`] it when the write failed.
+/// [`ReplaceStash::restore`] it when the write failed. A stash left
+/// behind by a crash is swept by [`ReplaceStash::take`] once it is past
+/// [`STALE_STASH_GRACE`].
 pub struct ReplaceStash {
     original: PathBuf,
     parked: PathBuf,
 }
 
+/// Grace period before a parked stash is considered orphaned (FIX SOON):
+/// `.{modo}-{pid}.stash` can only be discarded by the pid that parked it,
+/// so a crash between [`ReplaceStash::take`] and `discard` would leave the
+/// folder in the user's dated output dir forever. A stash younger than
+/// this may still belong to a concurrent app instance mid-write and is
+/// never touched.
+const STALE_STASH_GRACE: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// Removes orphaned `.{modo}-*.stash` folders in `parent` — the same
+/// `<fecha>\<país>` scope as the key — whose mtime is older than
+/// [`STALE_STASH_GRACE`]. Best effort: a stash that cannot be aged or
+/// removed is left for a later sweep and never fails the write.
+fn sweep_stale_stashes(parent: &Path, mode: &str) {
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return;
+    };
+    let prefix = format!(".{mode}-");
+    let now = std::time::SystemTime::now();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if !name.starts_with(&prefix) || !name.ends_with(".stash") {
+            continue;
+        }
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let Ok(modified) = metadata.modified() else {
+            continue;
+        };
+        // A modified time in the future (clock skew) reads as "fresh".
+        let age = now.duration_since(modified).unwrap_or_default();
+        if age < STALE_STASH_GRACE {
+            continue;
+        }
+        let _ = remove_any(&entry.path());
+    }
+}
+
 impl ReplaceStash {
     /// Renames `dir` aside when it exists — `Ok(None)` when it does not —
-    /// clearing a stale stash from a crashed run with the same pid first.
+    /// first sweeping this key's orphaned stashes past
+    /// [`STALE_STASH_GRACE`] and then clearing a same-pid leftover from a
+    /// failed discard of this very process.
     pub fn take(dir: &Path) -> Result<Option<ReplaceStash>, OutputError> {
+        let name = dir.file_name().and_then(|name| name.to_str());
+        let parent = dir.parent();
+        // Sweep before the existence check: the crash this guards against
+        // already renamed `dir` away, so `dir` may no longer exist while
+        // its orphaned stash does.
+        if let (Some(name), Some(parent)) = (name, parent) {
+            sweep_stale_stashes(parent, name);
+        }
         if !dir.exists() {
             return Ok(None);
         }
-        let name = dir
-            .file_name()
-            .and_then(|name| name.to_str())
-            .ok_or(OutputError::InvalidComponent)?;
-        let parent = dir.parent().ok_or(OutputError::InvalidComponent)?;
+        let (Some(name), Some(parent)) = (name, parent) else {
+            return Err(OutputError::InvalidComponent);
+        };
         let parked = parent.join(format!(".{name}-{}.stash", std::process::id()));
         if parked.exists() {
             remove_any(&parked)?;
@@ -174,13 +225,31 @@ fn remove_any(path: &Path) -> Result<(), OutputError> {
 /// staging: an existing `plan.dir` is parked aside with [`ReplaceStash`] and
 /// only deleted once the new run committed, so a failed write leaves the
 /// previous run byte-identical at its original path (D1). `Replace` rewrites
-/// and `New` writes into a folder that was free at planning time.
+/// and `New` writes into a folder that was free at planning time. A discard
+/// that fails after the commit never fails the run: the landed run reports
+/// success and its parked copy stays for [`ReplaceStash::take`]'s sweep.
 pub fn write_run(plan: &OutputPlan, files: &[(String, String)]) -> Result<PathBuf, OutputError> {
+    write_run_with(plan, files, ReplaceStash::discard)
+}
+
+/// [`write_run`] with the post-commit discard step injected, so a test can
+/// force the failure a landed run must tolerate. The filesystem cannot be
+/// forced to fail it after the park: a read-only child is cleared by
+/// `remove_dir_all` and an open handle blocks the park's rename instead.
+fn write_run_with(
+    plan: &OutputPlan,
+    files: &[(String, String)],
+    discard: impl FnOnce(ReplaceStash) -> Result<(), OutputError>,
+) -> Result<PathBuf, OutputError> {
     let stash = ReplaceStash::take(&plan.dir)?;
     match write_staged_run(plan, files) {
         Ok(path) => {
             if let Some(stash) = stash {
-                stash.discard()?;
+                // The run committed: a failed discard only leaves the
+                // parked copy behind, and the next `take` for this key
+                // sweeps it once STALE_STASH_GRACE expires — a landed run
+                // must not be reported as a write failure.
+                let _ = discard(stash);
             }
             Ok(path)
         }
@@ -560,6 +629,120 @@ mod tests {
 
         let absolute = plan(&root, "/2026-12-12", "NI", "limpia", OutputStrategy::New);
         assert_eq!(absolute.unwrap_err(), OutputError::InvalidComponent);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Forces a directory's mtime deep into the past so the sweep's grace
+    /// period sees it as orphaned (test seam for the mtime-based check).
+    #[cfg(windows)]
+    fn force_mtime_back(path: &Path) {
+        let script = format!(
+            "(Get-Item -LiteralPath '{}').LastWriteTime = [DateTime]'2000-01-01T00:00:00'",
+            path.display().to_string().replace('\'', "''")
+        );
+        let status = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .status()
+            .expect("powershell runs");
+        assert!(status.success(), "the stash mtime must be forced back");
+    }
+
+    /// Unix twin of [`force_mtime_back`]: a fixed POSIX timestamp.
+    #[cfg(unix)]
+    fn force_mtime_back(path: &Path) {
+        let status = std::process::Command::new("touch")
+            .args(["-t", "200001010000", &path.display().to_string()])
+            .status()
+            .expect("touch runs");
+        assert!(status.success(), "the stash mtime must be forced back");
+    }
+
+    #[test]
+    fn a_failed_discard_after_a_committed_write_still_reports_success() {
+        // FIX SOON item 1: once the new run committed, a discard that
+        // fails must not turn a landed run into a write failure — the
+        // leftover aside stays for the stale sweep. The discard step is
+        // injected because the filesystem cannot be forced to fail it
+        // after the park (see write_run_with).
+        let root = temp_root("discard-after-commit");
+        let existing = root.join("2026-12-12").join("NI").join("limpia");
+        std::fs::create_dir_all(&existing).unwrap();
+        std::fs::write(existing.join("old.xml"), "<viejo/>").unwrap();
+
+        let resolved = plan(&root, "2026-12-12", "NI", "limpia", OutputStrategy::Replace).unwrap();
+        let written = write_run_with(
+            &resolved,
+            &[("master.xml".to_string(), "<nuevo/>".to_string())],
+            |_| Err(OutputError::Io("forced discard failure".into())),
+        )
+        .expect("a discard failure after a committed run must not fail the run");
+
+        assert_eq!(written, resolved.dir);
+        assert_eq!(
+            std::fs::read(resolved.dir.join("master.xml")).unwrap(),
+            b"<nuevo/>".to_vec(),
+            "the new run must be in place"
+        );
+        let parked = resolved
+            .date_dir
+            .join(&resolved.country)
+            .join(format!(".limpia-{}.stash", std::process::id()));
+        assert!(
+            parked.join("old.xml").exists(),
+            "the aside the failed discard could not remove is left for the stale sweep"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn take_sweeps_stale_stashes_but_spares_a_live_one() {
+        // FIX SOON item 2: `.{mode}-{pid}.stash` can only be discarded by
+        // the pid that parked it, so a crash between take and discard
+        // would leave the folder forever. `take` sweeps this key's
+        // stashes once they are past the grace period; a fresh one may be
+        // a concurrent instance's live write and must survive.
+        let root = temp_root("sweep-stale");
+        let country_dir = root.join("2026-12-12").join("NI");
+        let target = country_dir.join("limpia");
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("old.xml"), "<viejo/>").unwrap();
+
+        let fresh = country_dir.join(".limpia-424242.stash");
+        std::fs::create_dir_all(&fresh).unwrap();
+        std::fs::write(fresh.join("en-uso.xml"), "<en-uso/>").unwrap();
+
+        let stale = country_dir.join(".limpia-414141.stash");
+        std::fs::create_dir_all(&stale).unwrap();
+        std::fs::write(stale.join("orfano.xml"), "<orfano/>").unwrap();
+        force_mtime_back(&stale);
+
+        let stash = ReplaceStash::take(&target)
+            .unwrap()
+            .expect("an existing folder must be parked");
+
+        assert!(
+            fresh.join("en-uso.xml").exists(),
+            "a stash younger than the grace period belongs to a live write and must survive"
+        );
+        assert!(
+            !stale.exists(),
+            "a stash older than the grace period must be swept"
+        );
+
+        // The key's own flow is intact: park and restore still work.
+        stash.restore().unwrap();
+        assert_eq!(
+            std::fs::read(target.join("old.xml")).unwrap(),
+            b"<viejo/>".to_vec()
+        );
+        assert!(
+            !country_dir
+                .join(format!(".limpia-{}.stash", std::process::id()))
+                .exists(),
+            "the restored stash must be gone"
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }
