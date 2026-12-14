@@ -91,7 +91,13 @@ Cada ítem se verificó en el código el 2026-12-14 antes de entrar acá.
 Ruta de todos: **delegada** (contexto del controlador largo; implementer + verifier por
 lote, en secuencia por el solape de archivos).
 
-- T1 — S1 (D1-D4): lote 1, datos/usuario — pendiente.
+- T1 — S1 (D1-D4): lote 1, datos/usuario — **hecho** (commits `a8a8049`, `d5fb443`,
+  `88ce013`, `ba9e9fa`; verifier: **Approved**,0 Critical/Important).
+  - Minors parked: (a) `discard()` fallido tras commit exitoso muestra modal de error
+    aunque la corrida nueva quedó (patológico, se autocura en el próximo `take`);
+    (b) crash entre `take` y commit deja un `.stash` huérfano (data-safe pero visible
+    en la carpeta del día); (c) scroll del modal verificado estructuralmente, falta
+    mirada visual con rueda; (d) scratch `lot1-d4-check.ps1` eliminado por el controlador.
 - T2 — S2 (E1-E4): lote 2, correctividad latente — pendiente.
 - T3 — S3 (F1-F7): lote 3, limpieza — pendiente.
 - T4 — S4 + S5 (G1-G4, H1-H2): lote 4, test/observabilidad + preexistentes — pendiente.
