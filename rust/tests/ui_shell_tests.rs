@@ -1131,7 +1131,7 @@ fn the_merge_apply_writes_the_configured_dated_route() {
     for needle in [
         "set_pending(true)",
         "plan_today(country, \"merge\", strategy)",
-        "remove_dir_all(&plan.dir)",
+        "ReplaceStash::take(&plan.dir)",
         "emit_merge_bundle(&bundle, &plan.date_dir.join(&plan.country), \"merge\")",
         "bundle.manifest.country",
         "push_run_result(",
@@ -1141,6 +1141,19 @@ fn the_merge_apply_writes_the_configured_dated_route() {
     assert!(
         !merge.contains("get_output_dir"),
         "the apply must not read the removed picker"
+    );
+}
+
+#[test]
+fn the_composition_root_leaves_folder_removal_to_infrastructure() {
+    // D2: `src/lib.rs` composes only — every filesystem removal of an
+    // output folder lives behind `infrastructure::output_path`'s stash
+    // API (`ReplaceStash`), never as a raw `remove_dir_all` here.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("remove_dir_all"),
+        "lib.rs must not remove directories directly"
     );
 }
 

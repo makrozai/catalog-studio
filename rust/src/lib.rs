@@ -31,8 +31,8 @@ use catalog_application::{
     merge_preview, transition,
 };
 use catalog_infrastructure::{
-    CalamineReader, OutputError, OutputPlan, OutputStrategy, XmlFileReader, emit_merge_bundle,
-    read_image_cache,
+    CalamineReader, OutputError, OutputPlan, OutputStrategy, ReplaceStash, XmlFileReader,
+    emit_merge_bundle, read_image_cache,
     update::{
         UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update, install_target,
         run_update, take_update_failure,
@@ -1366,18 +1366,31 @@ fn register_merge_callbacks(
                 }
             };
             // T3 ruling: `commit` refuses an existing target, so Replace
-            // clears `<fecha>\<país>\merge` first; the emitter then
-            // stages `.merge.tmp` beside it (pre-existing behavior).
-            if strategy == OutputStrategy::Replace
-                && plan.dir.exists()
-                && let Err(error) = std::fs::remove_dir_all(&plan.dir)
-            {
-                let text = error.to_string();
-                fail_merge_write(&ui, &flow, &text, &plan.dir, &text);
-                return;
-            }
+            // parks `<fecha>\<país>\merge` aside through the output_path
+            // stash API (D1) and the emitter then stages `.merge.tmp`
+            // beside it (pre-existing behavior); a failed write restores
+            // the parked folder so the previous run stays intact.
+            let stash = if strategy == OutputStrategy::Replace {
+                match ReplaceStash::take(&plan.dir) {
+                    Ok(stash) => stash,
+                    Err(error) => {
+                        let text = error.to_string();
+                        fail_merge_write(&ui, &flow, &text, &plan.dir, &text);
+                        return;
+                    }
+                }
+            } else {
+                None
+            };
             match emit_merge_bundle(&bundle, &plan.date_dir.join(&plan.country), "merge") {
                 Ok(run_dir) => {
+                    if let Some(stash) = stash
+                        && let Err(discard_error) = stash.discard()
+                    {
+                        let text = discard_error.to_string();
+                        fail_merge_write(&ui, &flow, &text, &plan.dir, &text);
+                        return;
+                    }
                     flow.borrow_mut().merge_stage =
                         merge_transition(MergeStage::Applying, MergeEvent::ApplySucceeded)
                             .expect("legal");
@@ -1393,7 +1406,14 @@ fn register_merge_callbacks(
                     push_run_result(&ui, true, &run_dir, files, &summary, "", details);
                 }
                 Err(error) => {
-                    fail_merge_write(&ui, &flow, error.code(), &plan.dir, &error.to_string())
+                    let mut text = error.to_string();
+                    if let Some(stash) = stash
+                        && let Err(restore) = stash.restore()
+                    {
+                        text =
+                            format!("{text}; no se pudo restaurar la corrida anterior: {restore}");
+                    }
+                    fail_merge_write(&ui, &flow, error.code(), &plan.dir, &text)
                 }
             }
         });
