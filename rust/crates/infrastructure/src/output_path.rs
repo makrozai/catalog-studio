@@ -3,8 +3,9 @@
 //! `_N` suffix and atomic runs through [`RunDirectory`] staging.
 
 use std::fmt;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
+use crate::path_component::is_single_normal_component;
 use crate::run_dir::RunDirectory;
 use crate::xml_write::write_bundle;
 
@@ -56,8 +57,16 @@ impl fmt::Display for OutputError {
 }
 
 /// `true` when `<root>\<fecha>\<país>\<modo>` already exists, so the caller
-/// knows it has to ask before overwriting.
+/// knows it has to ask before overwriting. Applies the same component
+/// validation as [`plan`]: an invalid `fecha`/`país`/`modo` is never probed
+/// (it would reach outside `root`) and answers `false`.
 pub fn exists(root: &Path, date: &str, country: &str, mode: &str) -> bool {
+    if !is_single_normal_component(date)
+        || !is_single_normal_component(country)
+        || !is_single_normal_component(mode)
+    {
+        return false;
+    }
     root.join(date).join(country).join(mode).is_dir()
 }
 
@@ -207,11 +216,6 @@ fn write_staged_run(plan: &OutputPlan, files: &[(String, String)]) -> Result<Pat
     write_bundle(run.path(), files).map_err(|err| OutputError::Io(err.to_string()))?;
     run.commit(mode)
         .map_err(|err| OutputError::Io(err.to_string()))
-}
-
-fn is_single_normal_component(name: &str) -> bool {
-    let mut components = Path::new(name).components();
-    matches!(components.next(), Some(Component::Normal(_))) && components.next().is_none()
 }
 
 #[cfg(test)]
@@ -486,6 +490,50 @@ mod tests {
         assert!(!exists(Path::new(""), "2026-12-12", "NI", "limpia"));
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn exists_never_probes_outside_the_root_for_invalid_components() {
+        let base = temp_root("exists-escape");
+        let root = base.join("salida");
+        std::fs::create_dir_all(&root).unwrap();
+        // Every decoy is placed exactly where the raw join of the invalid
+        // input would resolve: if `exists` probed outside the root it would
+        // report `true` for each of them.
+        std::fs::create_dir_all(base.join("2026-12-12").join("NI").join("limpia")).unwrap();
+        std::fs::create_dir_all(
+            root.join("2026-12-12")
+                .join("NI")
+                .join("limpia")
+                .join("merge"),
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("NI").join("limpia")).unwrap();
+        let absolute = base.join("fuera");
+        std::fs::create_dir_all(absolute.join("NI").join("limpia")).unwrap();
+
+        assert!(
+            !exists(&root, "../2026-12-12", "NI", "limpia"),
+            "a traversal date must never be probed"
+        );
+        assert!(
+            !exists(&root, "2026-12-12", "NI", "limpia/merge"),
+            "a multi-component mode must never be probed"
+        );
+        assert!(
+            !exists(&root, "", "NI", "limpia"),
+            "an empty date must never be probed"
+        );
+        assert!(
+            !exists(&root, &absolute.to_string_lossy(), "NI", "limpia"),
+            "an absolute date must never be probed"
+        );
+
+        // The valid key at the real location still answers as before.
+        std::fs::create_dir_all(root.join("2026-12-12").join("NI").join("limpia")).unwrap();
+        assert!(exists(&root, "2026-12-12", "NI", "limpia"));
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

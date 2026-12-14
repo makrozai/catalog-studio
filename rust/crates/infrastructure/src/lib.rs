@@ -1,6 +1,7 @@
 pub mod image_cache;
 pub mod merge_emit;
 pub mod output_path;
+mod path_component;
 pub mod run_dir;
 pub mod update;
 pub mod xlsx_read;

@@ -1,4 +1,6 @@
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
+
+use crate::path_component::is_single_normal_component;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunDirError {
@@ -98,9 +100,4 @@ fn valid_run_id(run_id: &str) -> bool {
         && run_id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-}
-
-fn is_single_normal_component(name: &str) -> bool {
-    let mut components = Path::new(name).components();
-    matches!(components.next(), Some(Component::Normal(_))) && components.next().is_none()
 }

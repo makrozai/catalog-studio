@@ -1,6 +1,8 @@
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 pub use catalog_domain::to_xml_string;
+
+use crate::path_component::is_single_normal_component;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WriteError {
@@ -48,11 +50,6 @@ pub fn write_bundle(dir: &Path, files: &[(String, String)]) -> Result<Vec<PathBu
         written.push(path);
     }
     Ok(written)
-}
-
-fn is_single_normal_component(name: &str) -> bool {
-    let mut components = Path::new(name).components();
-    matches!(components.next(), Some(Component::Normal(_))) && components.next().is_none()
 }
 
 #[cfg(test)]
