@@ -140,3 +140,11 @@ del plan; un implementer + un reviewer por task, y una revisión de rama al fina
   describen `<ruta>\<fecha>\<país>\<limpia|merge>\`, el alerta de reemplazo
   del mismo día y el modal centrado; copy a español neutro y `result.svg`
   huérfano eliminado.
+- L7 (revisión final de rama, 2026-12-14): whole-branch review sobre los 17 commits
+  (`68efafc..7711e28`) → **Needs fixes** con S1-S8 todos ✅ y 3 Important (I1: fallos de
+  escritura de merge no abren el modal; I2: copy "Generación completada" se mostraba
+  también en merge; I3: README prometía el copy S3 para Merge con la carpeta borrada).
+  Una sola fix wave (`8b73da6`) + un único re-review acotado → **los 3 ADDRESSED,
+  0 Critical/Important nuevos**, gates re-verificados por el controlador (fmt/clippy/
+  test = 0). Deuda FIX SOON triageada en el ledger del workspace y entregada al
+  mantenedor en el mensaje de cierre.
