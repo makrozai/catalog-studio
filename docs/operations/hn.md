@@ -12,7 +12,11 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
 
 1. Generate: app country **HN**, canonical workbook
    `fixtures/hn/source/source.xlsx`, optional image cache, artifacts on for a
-   full shipment.
+   full shipment. The app then writes the bundle by itself into
+   `<ruta>\<YYYY-MM-DD>\HN\limpia\` under the configured output folder
+   (**Configuraciones → Carpeta de salida**); there is no export step, and a
+   same-day rerun asks before overwriting (Reemplazar / Generar nuevo /
+   Cancelar).
 2. Import in Business Manager **in this order**
    (`salida_hn/carga-2026-12-04/LEEME.txt:6-14`): master (REPLACE) → sales
    (MERGE) → list price book (MERGE) → sale price book (MERGE, after the
@@ -39,7 +43,7 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
 Legacy commands (run from an output folder; XMLs land in the current
 directory) are in `legacy/HN/CONTEXT.md:9-14`. In the app: pick country **HN**,
 select the workbook, optionally pick the image cache, inspect, generate
-(`rust/ui/generate.slint:6-27`).
+(`rust/ui/generate.slint:59-195`).
 
 Files produced (six-file bundle; names pinned in
 `rust/crates/countries/src/rules.rs:329-334` and the bundle-contract test
@@ -54,8 +58,10 @@ Files produced (six-file bundle; names pinned in
 | `HN-cargaX-inventory.xml` | Inventory list `HN_ecomm_inventory` |
 | `HN-cargaX-phonepricingmatrix.xml` | Optional/provisional custom objects (artifacts enabled) |
 
-Export from the Result view writes catalog files + artifacts +
-`manifest.json` to the folder you pick (`rust/src/lib.rs:1265-1294`).
+After you confirm, the app writes catalog files + artifacts +
+`manifest.json` itself into `<ruta>\<YYYY-MM-DD>\HN\limpia\` under the
+configured output folder, showing a centered result modal with the full path
+(`rust/src/lib.rs:530-547`).
 
 ### What the findings mean
 
@@ -112,11 +118,13 @@ configured explicitly rather than inheriting NI behavior:
   inventory `HN_ecomm_inventory`; artifact files behind the same toggle
   (feature spec S3, `odd/tasks/ni-hn-functional.md`).
 - Outputs: `HN-<fecha>-master.xml` / `HN-<fecha>-sales.xml`, mirroring NI's
-  naming, under `<output-folder>/merge-<fecha>-<n>/` with
-  `merge-decision.json` and `manifest.json`
-  (`rust/crates/infrastructure/src/merge_emit.rs:10-44`).
+  naming, under `<ruta>\<YYYY-MM-DD>\HN\merge\` with `merge-decision.json`
+  and `manifest.json`; a same-day rerun asks first (**Reemplazar** /
+  **Generar nuevo** / **Cancelar**)
+  (`rust/crates/infrastructure/src/merge_emit.rs:10-44`,
+  `rust/src/lib.rs:1326-1343`).
 - Flow: preview → review → decide → apply; unresolved decisions are refused
-  before any read (`rust/src/lib.rs:938-946`).
+  before any read (`rust/src/lib.rs:1268-1276`).
 
 **Two engine outcomes await business approval** (no legacy HN merge script
 exists, so these are new baselines, not preserved behavior —
@@ -153,7 +161,7 @@ HN development runs reference images on the external staging CDN and verify
 which files exist (`legacy/HN/CONTEXT.md:43-47`). The cache records verified
 per-color image groups:
 
-- **App:** pick a cache file in the Generate view (`rust/ui/generate.slint:24`).
+- **App:** pick a cache file in the Generate view (`rust/ui/generate.slint:133-136`).
   No cache → offline default and one `IMAGE_VERIFICATION_UNAVAILABLE` warning;
   a supplied cache adds the verified groups and clears it; an unreadable file
   falls back to `None` with an `image-cache=unreadable-fallback-none` note

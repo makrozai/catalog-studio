@@ -26,7 +26,7 @@
 1. **Config ilegible → wipe (R4):** si `country-config.json` tiene JSON inválido, guardar `output_root` debe fallar sin tocar el archivo. → T1 test `set_output_root_refuses_to_overwrite_an_unreadable_file`.
 2. **`Replace` sobre carpeta existente:** `RunDirectory::commit` rechaza un destino que ya existe (`COMMIT_FAILED`), así que Replace debe borrar `fecha\país\modo` antes del staging. → T3 test `replace_rewrites_an_existing_mode_folder`.
 3. **Selección de `_N` mal calculada:** con `2026-12-12\HN\limpia` y `2026-12-12_1\NI\merge` ocupados, `New` para HN/limpia debe caer en `2026-12-12_1` (existe la fecha pero no esa clave), y una segunda corrida en `2026-12-12_1\HN\limpia` debe caer en `2026-12-12_2`. → T3 test `new_uses_the_first_date_folder_free_for_that_key`.
-4. **Ruta no configurada o borrada:** Generar/Merge deben mostrar "Configurá la carpeta de salida en Configuraciones" y no escribir nada. → T5 test `plan_today_reports_a_missing_root` + pin de copy en T5.
+4. **Ruta no configurada o borrada:** Generar/Merge deben mostrar "Configura la carpeta de salida en Configuraciones" y no escribir nada. → T5 test `plan_today_reports_a_missing_root` + pin de copy en T5.
 5. **Segunda corrida de Generate en la misma sesión:** sin las transiciones nuevas, el diálogo de conflicto de Generate es inalcanzable. → T4 tests `completed_and_failed_can_restart_the_flow` y `the_generate_flow_closes_its_state_machine`.
 6. **Maximizar con anchos fijos:** al maximizar, la tabla de merge (~780 px) y los labels de Configuraciones (230 px) no deben quedarse pegados. → T9 verificación manual + pin de que la ventana declara la propiedad de redimensionar.
 
@@ -70,7 +70,7 @@ fn set_output_root_refuses_to_overwrite_an_unreadable_file() { /* archivo con JS
 
 **Interfaces:**
 - Consumes: `output_root()`, `set_output_root()` de T1; patrón de callbacks existente (`ui.global::<X>().on_*(...)` con `ui.as_weak()`).
-- Produces: `SettingsState.output_root: string`, callbacks `pick-output-root()` y `clear-output-root()`, y el pin de copy "Configurá la carpeta de salida en Configuraciones".
+- Produces: `SettingsState.output_root: string`, callbacks `pick-output-root()` y `clear-output-root()`, y el pin de copy "Configura la carpeta de salida en Configuraciones".
 
 - [ ] **Step 1: test fallido (pin de fuente)** en `ui_shell_tests.rs`:
 
@@ -190,14 +190,14 @@ fn the_generate_flow_closes_its_state_machine() {
 - Produces:
   - `pub fn plan_today(country: &str, mode: &str, strategy: OutputStrategy) -> Result<OutputPlan, OutputError>` en `lib.rs` (lee `output_root()`, fecha local con el mismo helper de fecha que ya usa `run_id` de merge, L975-979 — sin sumar dependencias).
   - `pub fn exists_today(country: &str, mode: &str) -> bool` en `lib.rs` (false si no hay ruta configurada; lo consume el chequeo de conflicto de T6).
-  - Copy fijo: `"Configurá la carpeta de salida en Configuraciones"`.
+  - Copy fijo: `"Configura la carpeta de salida en Configuraciones"`.
   - `GenerateState.error_code == "OUTPUT_ROOT_MISSING"` como señal de "falta configurar la ruta".
 
 - [ ] **Step 1: test de la lógica (fallido)** en `rust/tests/output_flow_tests.rs`:
 
 ```rust
 #[test]
-fn plan_today_reports_a_missing_root();        // sin config → Err(RootMissing) y mensaje con "Configurá la carpeta"
+fn plan_today_reports_a_missing_root();        // sin config → Err(RootMissing) y mensaje con "Configura la carpeta"
 #[test]
 fn plan_today_uses_the_configured_root();      // install(config con output_root=temp) → dir == temp/<fecha>/<país>/<modo>
 ```
@@ -205,7 +205,7 @@ fn plan_today_uses_the_configured_root();      // install(config con output_root
 - [ ] **Step 2: correrlo y verlo fallar** — `cargo test --manifest-path rust/Cargo.toml --test output_flow_tests` → FAIL (no existe `plan_today`).
 - [ ] **Step 3: implementar `plan_today`** en `lib.rs` (fecha local con `std::time::SystemTime`/`chrono`-free: usar la fecha que ya calcula el flujo de merge o `time`-less helper compartido — elegir el helper de fecha ya usado en `lib.rs` para `run_id` de merge, L975-979, para no sumar dependencias).
 - [ ] **Step 4: correrlo y verlo pasar** → PASS.
-- [ ] **Step 5: test de UI (fallido)** en `ui_shell_tests.rs`: `the_generate_flow_reports_a_missing_output_root` — `lib.rs` contiene `OUTPUT_ROOT_MISSING` y `generate.slint` contiene el copy `"Configurá la carpeta de salida en Configuraciones"`.
+- [ ] **Step 5: test de UI (fallido)** en `ui_shell_tests.rs`: `the_generate_flow_reports_a_missing_output_root` — `lib.rs` contiene `OUTPUT_ROOT_MISSING` y `generate.slint` contiene el copy `"Configura la carpeta de salida en Configuraciones"`.
 - [ ] **Step 6: implementar el camino de error** — en `on_confirm_generate`, **antes** de correr el motor: `plan_today(...)`; `Err(RootMissing)` ⇒ `set_run_state("Failed")` + `set_error_code("OUTPUT_ROOT_MISSING")` + el copy en `generate.slint`, y **no** avanzar la máquina ni escribir nada. (Escribir recién cuando hay ruta es T6.)
 - [ ] **Step 7: correrlo y verlo pasar** → PASS.
 - [ ] **Step 8: gates + commit** — `feat(generate): refuse to run without a configured output root`.

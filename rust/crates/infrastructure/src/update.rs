@@ -445,7 +445,7 @@ fn apply_portable(new_exe: &Path) -> Result<String, UpdateError> {
     {
         Ok(_) => Ok("Actualización aplicada: la app se reinicia.".into()),
         Err(error) => Err(UpdateError::Io(format!(
-            "el binario se reemplazó pero no se pudo reiniciar la app ({error}); abrila de nuevo"
+            "el binario se reemplazó pero no se pudo reiniciar la app ({error}); ábrelo de nuevo"
         ))),
     }
 }
@@ -463,7 +463,7 @@ fn apply_archive(package: &Path, name: &str) -> Result<String, UpdateError> {
     let _ = std::fs::remove_file(package);
     open_path(&downloads)?;
     Ok(format!(
-        "Paquete descargado en {}; actualizá el binario manualmente.",
+        "Paquete descargado en {}; actualiza el binario manualmente.",
         destination.display()
     ))
 }

@@ -25,9 +25,32 @@ de los flujos **NI** y **HN** — inspección, generación limpia, merge con sta
 | **Generación limpia** (NI/HN) | `master.xml`, `sales.xml`, dos `pricebook`, `inventory` y (HN) `phonepricingmatrix` desde un XLSX canónico de 4 pestañas |
 | **Merge con staging** (NI/HN) | Los catálogos mergeados contra un snapshot de Business Manager, con preview, review de cambios, decisiones approve/reject y reporte de decisiones |
 | **Eliminación de sales** (NI/HN) | `*-sales-ELIMINAR.xml` comparando un export viejo contra el sales vigente, con guard de dependencias y orden XSD |
-| **Vistas de la app** | Generate (con input opcional de cache de imágenes, selector Internal/External de imágenes y países NI/HN), Merge review, Result con **Exportar/Abrir carpeta**, Catalog (búsqueda/detalle/XML cruido), Deletion (preview) y **Configuraciones** (valores por país administrados desde `country-config.json`), con navegación en rail lateral fijo |
+| **Vistas de la app** | Generate (con input opcional de cache de imágenes, selector Internal/External de imágenes y países NI/HN), Merge review, Catalog (búsqueda/detalle/XML cruido), Deletion (preview) y **Configuraciones** (valores por país y carpeta de salida administrados desde `country-config.json`), con navegación en rail lateral fijo |
 
 Todas las salidas se verifican por **paridad canónica** contra los baselines aprobados: 315 tests que incluyen los flujos end-to-end (generar → escribir a disco → comparar con lo aprobado) y la suite NI que nunca se mueve.
+
+## Carpeta de salida
+
+Generar y Merge **no preguntan por una carpeta**: la app escribe sola en la ruta
+que elijas en **Configuraciones → Carpeta de salida**, con la estructura
+`<ruta>\<YYYY-MM-DD>\<NI|HN>\<limpia|merge>\`:
+
+- `limpia\` — los XML de la generación limpia y `manifest.json` (y, con
+  artefactos activados, los pricebooks, el inventory y, en HN, el
+  phonepricingmatrix).
+- `merge\` — los XML mergeados, los artefactos fusionados,
+  `merge-decision.json` y `manifest.json`.
+
+Comportamiento:
+
+- **Sin ruta configurada** (o si la carpeta ya no existe), Generar y Merge
+  muestran "Configura la carpeta de salida en Configuraciones" y no escriben nada.
+- **Conflicto del mismo día:** si ya hay una corrida para esa fecha, país y modo,
+  la app pregunta antes de pisar — **Reemplazar** reescribe
+  `<fecha>\<país>\<modo>`, **Generar nuevo** usa la primera carpeta de fecha
+  libre (`fecha_1`, `fecha_2`, …) y **Cancelar** no escribe nada.
+- **Modal de resultado:** al terminar, un modal centrado resume la corrida
+  (estado, ruta completa, archivos y hallazgos) con **Abrir carpeta de salida**.
 
 ## Requisitos
 

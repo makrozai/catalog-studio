@@ -11,8 +11,14 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
 
 1. Generate: open the app, country **NI**, pick the canonical workbook
    (`fixtures/ni/source/source.xlsx`), inspect findings, generate.
-2. Export from the Result view to a folder of your choice — the two catalog
-   XMLs (plus artifacts when enabled) and `manifest.json` land there.
+2. The app writes by itself into the configured output folder
+   (**Configuraciones → Carpeta de salida**), structure
+   `<ruta>\<YYYY-MM-DD>\NI\limpia\` — the
+   two catalog XMLs (plus artifacts when enabled) and `manifest.json` land
+   there; there is no export step. A same-day rerun asks first: **Reemplazar**
+   rewrites the folder, **Generar nuevo** uses `fecha_1`, **Cancelar** writes
+   nothing. Without a configured folder the run is refused with
+   "Configura la carpeta de salida en Configuraciones".
 3. Import in Business Manager: `NI-<fecha>-master.xml` first, then
    `NI-<fecha>-sales.xml`, then reindex (`legacy/NI/CONTEXT.md:131-134`).
 4. Optional: staging merge (preview → review → decide → apply), or a
@@ -35,10 +41,10 @@ instead (`legacy/NI/CONTEXT.md:30-36`); the app path above is local and credenti
 
 ## Generate flow (clean, no staging)
 
-In the app: pick country **NI**, select the workbook (`rust/ui/generate.slint:23`),
-run inspection, then confirm generation (`rust/ui/generate.slint:25-27`).
-Optional artifacts are behind the `include_artifacts` toggle
-(`rust/ui/generate.slint:12`).
+In the app: pick country **NI** (`rust/ui/generate.slint:59-75`), select the
+workbook (`rust/ui/generate.slint:118-121`), run inspection, then confirm
+generation (`rust/ui/generate.slint:192-195`). Optional artifacts are behind
+the `include_artifacts` toggle (`rust/ui/generate.slint:176-178`).
 
 Files produced (names are the contract, pinned in
 `rust/crates/countries/src/rules.rs:322-327`):
@@ -52,8 +58,10 @@ Files produced (names are the contract, pinned in
 | `NI-cargaX-inventory.xml` | artifacts enabled |
 
 The generate flow holds the bundle in memory; nothing is written until you
-export from the Result view, which writes the catalog files, the artifacts,
-and `manifest.json` into the folder you pick (`rust/src/lib.rs:1265-1294`).
+confirm, and then the app writes the catalog files, the artifacts, and
+`manifest.json` itself into `<ruta>\<YYYY-MM-DD>\NI\limpia\` under the
+configured output folder, showing a centered result modal with the full path
+(`rust/src/lib.rs:530-547`, `rust/crates/infrastructure/src/output_path.rs:110-132`).
 
 ### What the findings mean
 
@@ -95,21 +103,25 @@ Inputs — four explicit catalog paths, no folder discovery or date inference
 - generated (clean): `NI-cargaX-master.xml`, `NI-cargaX-sales.xml`
 - staging: `backup_25-11-26_master_NI.xml`, `backup_25-11-26_storefront_NI.xml`
 - optional six artifact paths behind the "Incluir precios e inventario" toggle
-  (`rust/ui/merge.slint:25-31`)
-- an output folder and a `<fecha>` label (`rust/ui/merge.slint:32-33`)
+  (`rust/ui/merge.slint:26-32`)
+- a `<fecha>` label (`rust/ui/merge.slint:33`); the destination is the
+  configured output root pushed as `output_root` (`rust/ui/merge.slint:34-38`),
+  so there is no output-folder picker
 
-Decision flow in the Merge view (`rust/ui/merge.slint:45-54`):
+Decision flow in the Merge view (`rust/ui/merge.slint:51-56`):
 **preview** (`start-inspection` shows every change with pending/approved/
 rejected counters) → **review** (filter by state) → **decide** (global, per
 entity, or per attribute, with overrides) → **apply**. Apply refuses before
-reading anything while any decision is unresolved (`rust/src/lib.rs:938-946`),
+reading anything while any decision is unresolved (`rust/src/lib.rs:1268-1276`),
 so no pending change is silently applied.
 
-Outputs land under `<output-folder>/merge-<fecha>-<n>/`, written atomically:
-the two importable XMLs (`NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml`),
-merged artifacts when enabled, `merge-decision.json` (the decision report,
-not a BM import), and `manifest.json`
-(`rust/crates/infrastructure/src/merge_emit.rs:10-44`,
+Outputs land under `<ruta>\<YYYY-MM-DD>\NI\merge\`, written atomically: the
+two importable XMLs (`NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml`), merged
+artifacts when enabled, `merge-decision.json` (the decision report, not a BM
+import), and `manifest.json`. A same-day rerun asks first (**Reemplazar** /
+**Generar nuevo** / **Cancelar**), and Replace rewrites only
+`fecha\NI\merge` (`rust/crates/infrastructure/src/merge_emit.rs:10-44`,
+`rust/src/lib.rs:1326-1343`,
 `docs/audit/2026-12-04-stage4a-merge-engine-verification.md:11`).
 
 The legacy equivalent is the six-path script

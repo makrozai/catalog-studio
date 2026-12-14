@@ -86,10 +86,17 @@ del plan; un implementer + un reviewer por task, y una revisión de rama al fina
 - T6 — S4/S6: diálogo de conflicto + modal centrado en Generate — **hecho**
   (commit `b3fc9c2`, review limpio; ruling: reenganche con flag +
   `invoke_confirm_generate()`, un solo firing site).
-- T7 — S2/S4: Merge en la ruta configurada, sin picker "Salida" — pendiente.
-- T8 — S5: eliminar la vista Result y reescribir sus tests — pendiente.
-- T9 — S7: ventana maximizable + layout que se acomoda — pendiente.
-- T10 — S8: README/operaciones + gates finales — pendiente.
+- T7 — S2/S4: Merge en la ruta configurada, sin picker "Salida" — **hecho**
+  (commits `e129050`, `32c4725`, review limpio tras fix round 1: copy a neutro).
+- T8 — S5: eliminar la vista Result y reescribir sus tests — **hecho**
+  (commit `fa468fd`, review limpio; rail en 5 vistas, finding codes/notas migrados
+  al modal, `write_bundle` exportado pero sin uso en `lib.rs`).
+- T9 — S7: ventana maximizable + layout que se acomoda — **hecho**
+  (commits `b98f754`, `f75b54a`, `a546e41`, review limpio tras fix round 1:
+  drift de tabla151px→±8px y botón de fila de vuelta al borde derecho).
+- T10 — S8: README/operaciones + gates finales — **hecho** (README/ops/plan
+  con el flujo de la carpeta de salida, copy a neutro, `result.svg` huérfano
+  eliminado; gates fmt/clippy/test en 0).
 
 ## Log
 
@@ -127,3 +134,9 @@ del plan; un implementer + un reviewer por task, y una revisión de rama al fina
   `.superpowers/sdd/2026-12-12-output-path/progress.md` (dueño único del disparo de
   `GenerationSucceeded` en T4, `OutputPlan.country` en T3, `exists_today` en T5,
   `emit_merge_bundle` conservado en T7, pin sin umbral numérico en T9).
+- L6 (cierre): la feature cerró con los gates finales en verde
+  (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+  `cargo test --workspace --locked`): T10 **hecho** — README y operaciones
+  describen `<ruta>\<fecha>\<país>\<limpia|merge>\`, el alerta de reemplazo
+  del mismo día y el modal centrado; copy a español neutro y `result.svg`
+  huérfano eliminado.

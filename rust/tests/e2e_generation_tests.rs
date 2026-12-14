@@ -1,8 +1,9 @@
 //! End-to-end acceptance: generate the bundles with the application's real
-//! entry points, write the XMLs to disk through the same writers the UI
-//! buttons call (`write_bundle` for the Result view's Exportar,
-//! `emit_merge_bundle` for the merge flow's apply), and compare the
-//! written files against the approved previous generations.
+//! entry points, write the XMLs to disk through the same writers the app
+//! uses for the configured output folder (`write_bundle`, the writer behind
+//! `infrastructure::output_path::write_run`, and `emit_merge_bundle` for the
+//! merge flow's apply), and compare the written files against the approved
+//! previous generations.
 //!
 //! Acceptance order: the clean catalogs first; the merge outputs after.
 
@@ -85,8 +86,8 @@ fn assert_canonical(written: &Path, baseline: &str) {
     );
 }
 
-/// Exports a clean bundle exactly like the Result view's Exportar button:
-/// files + artifacts + manifest through `write_bundle`.
+/// Writes a clean bundle exactly like a Generate run into the configured
+/// output folder: files + artifacts + manifest through `write_bundle`.
 fn export_clean(
     country: Country,
     source: &str,
