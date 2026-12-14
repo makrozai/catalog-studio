@@ -605,6 +605,16 @@ export component MergeReviewFlow inherits VerticalBox {
                         width: parent.width - 24px;
                         height: 100%;
                         spacing: 10px;
+                        // H1: std-widgets HorizontalBox carries the style's
+                        // default layout padding (8px in fluent), which
+                        // squeezed this 40px strip's content area to 24px —
+                        // the material button's own 10+10px padding then
+                        // left 4px for the label, so Aprobar/Rechazar
+                        // rendered sliced. Zero only the vertical sides:
+                        // the horizontal inset keeps positioning the strip
+                        // content exactly where it was.
+                        padding-top: 0px;
+                        padding-bottom: 0px;
 
                         Text {
                             text: row.entity;

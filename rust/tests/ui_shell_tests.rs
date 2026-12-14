@@ -1128,13 +1128,14 @@ fn the_generate_flow_asks_before_overwriting() {
     }
 
     // The three conflict answers ignore calls while an operation is in
-    // flight (the spec's double-click risk).
+    // flight (the spec's double-click risk). G4 moved them into their own
+    // registration function, so the slice now starts there.
     let register_start = source
-        .find("fn register_generate_callbacks")
-        .expect("register_generate_callbacks must exist");
+        .find("fn register_conflict_callbacks")
+        .expect("register_conflict_callbacks must exist");
     let register_end = source
-        .find("fn register_merge_callbacks")
-        .expect("register_merge_callbacks must exist");
+        .find("fn register_run_result_callbacks")
+        .expect("register_run_result_callbacks must exist");
     let register = &source[register_start..register_end];
     for needle in ["on_replace", "on_keep_new", "on_cancel"] {
         assert!(
@@ -1365,12 +1366,14 @@ fn the_shared_conflict_answers_route_back_to_the_pending_flow() {
     // itself from its own apply callback.
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    // G4: the answers moved into their own registration function, so the
+    // slice starts there instead of at register_generate_callbacks.
     let start = source
-        .find("fn register_generate_callbacks")
-        .expect("register_generate_callbacks must exist");
+        .find("fn register_conflict_callbacks")
+        .expect("register_conflict_callbacks must exist");
     let end = source
-        .find("fn register_merge_callbacks")
-        .expect("register_merge_callbacks must exist");
+        .find("fn register_run_result_callbacks")
+        .expect("register_run_result_callbacks must exist");
     let register = &source[start..end];
     for needle in [
         "invoke_confirm_generate()",
@@ -1731,5 +1734,41 @@ fn the_path_row_action_stays_at_the_right_edge() {
     assert!(
         path_row.contains("horizontal-stretch: 1"),
         "the path cell must soak up the free space so the action sits at the right edge"
+    );
+}
+
+// ---- H1: the entity strip must not clip its action labels ----
+
+#[test]
+fn the_entity_strip_gives_its_buttons_the_full_strip_height() {
+    // H1 (pre-existing): the strip's HorizontalBox inherits the std-widgets
+    // default padding (8px in the fluent style), so the 40px strip's
+    // content area is only 24px tall — the material TextButton then keeps
+    // 4px for its label after its own 10+10px vertical padding and renders
+    // "Aprobar"/"Rechazar" sliced (offline geometry probe: button h=24
+    // y=8; with the vertical padding zeroed h=40 y=0 and every x stays
+    // byte-identical). The horizontal inset and the 40px strip height stay
+    // exactly as they were.
+    let merge = ui_file("merge.slint");
+    let start = merge
+        .find("if row.kind == \"entity\"")
+        .expect("entity group strip missing");
+    let end = merge[start..]
+        .find("if row.kind == \"attribute\"")
+        .map(|offset| start + offset)
+        .unwrap_or(merge.len());
+    let strip = &merge[start..end];
+
+    assert!(
+        strip.contains("height: 40px"),
+        "the strip keeps its 40px height"
+    );
+    assert!(
+        strip.contains("padding-top: 0px"),
+        "the strip box must zero its inherited top padding"
+    );
+    assert!(
+        strip.contains("padding-bottom: 0px"),
+        "the strip box must zero its inherited bottom padding"
     );
 }

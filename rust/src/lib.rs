@@ -34,8 +34,9 @@ use catalog_infrastructure::{
     CalamineReader, OutputError, OutputPlan, OutputStrategy, ReplaceStash, XmlFileReader,
     emit_merge_bundle, read_image_cache,
     update::{
-        UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update, install_target,
-        run_update, take_update_failure,
+        UpdateError, apply_restarts_app, check_for_update, cleanup_stale_update,
+        clear_check_failure, install_target, record_check_failure, record_startup_health,
+        run_update, take_check_failure, take_update_failure,
     },
     write_run,
 };
@@ -926,6 +927,31 @@ fn register_generate_callbacks(
         });
     }
 
+    // S4: re-default the image picker when the country changes (internal
+    // for a country without a configured url, external otherwise).
+    {
+        let weak = ui.as_weak();
+        let generate = ui.global::<GenerateState>();
+        generate.on_country_changed(move |country| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            push_image_defaults(&ui, country.as_str());
+        });
+    }
+}
+
+/// Registers the shared same-day-conflict dialog answers (T6/T7): one
+/// dialog serves both flows — replace/keep-new record the strategy into
+/// `chosen` and re-enter whichever run parked the dialog, cancel returns
+/// it without writing. Moved out of [`register_generate_callbacks`] as-is
+/// for G4: zero behavior change.
+fn register_conflict_callbacks(
+    ui: &MainWindow,
+    flow: &Rc<RefCell<FlowState>>,
+    chosen: &Rc<RefCell<Option<OutputStrategy>>>,
+) {
+    let chosen = Rc::clone(chosen);
     // T6/S4: the conflict dialog's three answers. Each is inert while an
     // operation is in flight or when no dialog is pending (the spec's
     // double-click risk); replace/keep-new record the strategy and
@@ -1006,7 +1032,13 @@ fn register_generate_callbacks(
             conflict.set_busy(false);
         });
     }
+}
 
+/// Registers the shared run-result modal actions (T6/S6): reveal the
+/// folder the run wrote with the OS file manager — or close; opening
+/// without a successful write is a no-op. Moved out of
+/// [`register_generate_callbacks`] as-is for G4: zero behavior change.
+fn register_run_result_callbacks(ui: &MainWindow) {
     // T6/S6: the result modal reveals the folder the run wrote with the
     // OS file manager — or closes; opening without a successful write
     // is a no-op.
@@ -1034,19 +1066,6 @@ fn register_generate_callbacks(
                 return;
             };
             ui.global::<RunResultState>().set_visible(false);
-        });
-    }
-
-    // S4: re-default the image picker when the country changes (internal
-    // for a country without a configured url, external otherwise).
-    {
-        let weak = ui.as_weak();
-        let generate = ui.global::<GenerateState>();
-        generate.on_country_changed(move |country| {
-            let Some(ui) = weak.upgrade() else {
-                return;
-            };
-            push_image_defaults(&ui, country.as_str());
         });
     }
 }
@@ -2015,14 +2034,20 @@ fn spawn_update_check(ui: &MainWindow, announce: bool) {
 }
 
 /// Writes a check outcome into the update state; on a finding the dialog
-/// is re-armed even if the user had dismissed it before.
-fn apply_check_outcome(
+/// is re-armed even if the user had dismissed it before. `announce=false`
+/// is the automatic startup check: it never writes the status line (S1),
+/// but a failure there is persisted for the next startup (G2) instead of
+/// being dropped with no signal; any answer clears a previously recorded
+/// failure. A manual check (`announce=true`) reports inline exactly as
+/// before and never persists.
+pub fn apply_check_outcome(
     state: &UpdateState,
     outcome: Result<Option<String>, UpdateError>,
     announce: bool,
 ) {
     match outcome {
         Ok(Some(tag)) => {
+            clear_check_failure();
             state.set_latest_version(tag.as_str().into());
             state.set_available(true);
             state.set_dismissed(false);
@@ -2032,6 +2057,7 @@ fn apply_check_outcome(
             }
         }
         Ok(None) => {
+            clear_check_failure();
             state.set_available(false);
             if announce {
                 state.set_status(
@@ -2048,8 +2074,36 @@ fn apply_check_outcome(
             if announce {
                 state.set_status(format!("Error: {error}").into());
                 state.set_status_error(true);
+            } else {
+                // The silent arm used to swallow the error here: a rate
+                // limit on a shared NAT or a TLS interception killed the
+                // update feature with zero signal. Record it so the next
+                // startup shows it on the status line (G2).
+                record_check_failure(&error);
             }
         }
+    }
+}
+
+/// Surfaces the update failures earlier runs recorded in their temp
+/// markers, on the status line the user reads at startup: a failed silent
+/// install first (it is about the app's own update), otherwise the last
+/// automatic check failure (G2). Each marker is consumed by its `take_*`,
+/// so a failure is reported once and never replays; when the install
+/// marker wins, the check marker stays for a later startup (or is cleared
+/// by the first check that answers).
+pub fn surface_recorded_update_failures(ui: &MainWindow) {
+    let state = ui.global::<UpdateState>();
+    if let Some(failure) = take_update_failure() {
+        state.set_status(format!("La última actualización falló: {failure}").into());
+        state.set_status_error(true);
+        return;
+    }
+    if let Some(failure) = take_check_failure() {
+        state.set_status(
+            format!("La comprobación automática de actualizaciones falló: {failure}").into(),
+        );
+        state.set_status_error(true);
     }
 }
 
@@ -2075,6 +2129,8 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
     // can never replay a stale choice.
     let chosen: Rc<RefCell<Option<OutputStrategy>>> = Rc::new(RefCell::new(None));
     register_generate_callbacks(&ui, &flow, &chosen);
+    register_conflict_callbacks(&ui, &flow, &chosen);
+    register_run_result_callbacks(&ui);
     register_merge_callbacks(&ui, &flow, &chosen);
     register_deletion_callbacks(&ui);
     register_catalog_callbacks(&ui, &flow);
@@ -2099,17 +2155,19 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
 /// S1 and S6).
 pub fn run() -> Result<(), slint::PlatformError> {
     let ui = ui()?;
-    // A silent install that failed wrote a marker before the previous
-    // process exited: report it once, on the surface the user reads.
-    if let Some(failure) = take_update_failure() {
-        let state = ui.global::<UpdateState>();
-        state.set_status(format!("La última actualización falló: {failure}").into());
-        state.set_status_error(true);
-    }
+    // A silent install that failed — or an automatic check that failed —
+    // wrote a marker before the previous process exited: report it once,
+    // on the surface the user reads.
+    surface_recorded_update_failures(&ui);
     // A portable swap leaves the previous binary behind; drop it once the
-    // window is up. The retry loop can sleep on a locked file, so it must
-    // never run synchronously before the first paint.
+    // window is up and healthy: the timer fires from the event loop after
+    // the first paint, records that health, and only then lets the
+    // cleanup consume the marker — a new version that dies before painting
+    // never reaches either call and keeps `.old.exe` for manual recovery
+    // (G3). The retry loop can sleep on a locked file, so it must never
+    // run synchronously before the first paint (E4).
     slint::Timer::single_shot(std::time::Duration::from_millis(400), || {
+        record_startup_health();
         cleanup_stale_update();
     });
     let weak = ui.as_weak();

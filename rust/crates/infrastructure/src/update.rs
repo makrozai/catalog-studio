@@ -24,6 +24,23 @@ const BROWSER_ROOT: &str = "https://github.com";
 /// app can surface the failure instead of swallowing it.
 const UPDATE_FAILURE_MARKER: &str = "catalog-studio-update-failure.txt";
 
+/// Marker a failed *automatic* (silent) release check leaves in the temp
+/// dir so the next startup can surface it (G2): `announce=false` used to
+/// drop the error with no signal at all, so a sustained API failure killed
+/// the update feature invisibly. Fixed ASCII file name in temp, written
+/// best-effort, consumed once — the same pattern as
+/// [`UPDATE_FAILURE_MARKER`]. The payload is written and read only by
+/// Rust (UTF-8 end to end, no other process and no system code page in
+/// between), so the Spanish message survives verbatim.
+const CHECK_FAILURE_MARKER: &str = "catalog-studio-update-check-failure.txt";
+
+/// Marker a startup writes once its window is up (after the first paint)
+/// so [`cleanup_stale_update`] can tell a healthy new version from one
+/// that died before showing anything (G3). Fixed ASCII file name in temp,
+/// written best-effort, consumed once by the cleanup — the same pattern as
+/// [`UPDATE_FAILURE_MARKER`].
+const STARTUP_HEALTH_MARKER: &str = "catalog-studio-startup-healthy.txt";
+
 /// Every way the update pipeline can fail. The UI renders `Display`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UpdateError {
@@ -280,13 +297,74 @@ pub fn apply_restarts_app(target: UpdateTarget) -> bool {
     target != UpdateTarget::Archive
 }
 
+/// The network and apply steps [`run_update`] performs, behind a seam so
+/// the verify-before-apply gate (spec S5) can be driven with canned
+/// feed/checksum/asset bytes in tests, without any network or installer.
+/// Production runs against [`LiveTransport`], which is the previous
+/// behavior one call per step.
+trait UpdateTransport {
+    /// The newest release of the feed.
+    fn fetch_release(&self) -> Result<LatestRelease, UpdateError>;
+    /// A small text asset (the checksum file).
+    fn download_text(&self, url: &str) -> Result<String, UpdateError>;
+    /// Streams an asset to `dest`.
+    fn download_file(&self, url: &str, dest: &Path) -> Result<(), UpdateError>;
+    /// How the running copy was installed.
+    fn target(&self) -> UpdateTarget;
+    /// Applies the verified package; only ever reached after the gate
+    /// passed (spec S5).
+    fn apply(
+        &self,
+        target: UpdateTarget,
+        staging: &Path,
+        asset_name: &str,
+    ) -> Result<String, UpdateError>;
+}
+
+/// The real transport: GitHub over HTTPS plus the apply dispatch.
+struct LiveTransport;
+
+impl UpdateTransport for LiveTransport {
+    fn fetch_release(&self) -> Result<LatestRelease, UpdateError> {
+        fetch_latest_release()
+    }
+    fn download_text(&self, url: &str) -> Result<String, UpdateError> {
+        download_text(url)
+    }
+    fn download_file(&self, url: &str, dest: &Path) -> Result<(), UpdateError> {
+        download_file(url, dest)
+    }
+    fn target(&self) -> UpdateTarget {
+        install_target()
+    }
+    fn apply(
+        &self,
+        target: UpdateTarget,
+        staging: &Path,
+        asset_name: &str,
+    ) -> Result<String, UpdateError> {
+        match target {
+            UpdateTarget::Installed => apply_installer(staging),
+            UpdateTarget::Portable => apply_portable(staging),
+            UpdateTarget::Archive => apply_archive(staging, asset_name),
+        }
+    }
+}
+
 /// Downloads the package for `tag`, verifies it against the published
 /// SHA-256 and applies it. Returns the user-facing status message; on `Ok`
 /// the caller quits the event loop only when [`apply_restarts_app`] says
 /// this target really takes over (the installer or the replacement binary),
 /// otherwise it keeps running so the status line stays readable.
 pub fn run_update(tag: &str) -> Result<String, UpdateError> {
-    let release = fetch_latest_release()?;
+    run_update_with(tag, &LiveTransport)
+}
+
+/// [`run_update`] with the transport injected: every network and apply
+/// step goes through `transport`, so the order "verify SHA-256 → abort
+/// before applying" is testable offline (spec S5, G1).
+fn run_update_with(tag: &str, transport: &impl UpdateTransport) -> Result<String, UpdateError> {
+    let release = transport.fetch_release()?;
     if release.tag_name != tag {
         // The dialog was built from an older feed: never apply a package
         // the user was not shown.
@@ -295,17 +373,17 @@ pub fn run_update(tag: &str) -> Result<String, UpdateError> {
             release.tag_name
         )));
     }
-    let target = install_target();
+    let target = transport.target();
     let asset = select_asset(&release, target)?.clone();
 
-    let sums = parse_checksums(&download_text(&checksums_url(tag))?);
+    let sums = parse_checksums(&transport.download_text(&checksums_url(tag))?);
     let expected = sums
         .get(&asset.name)
         .cloned()
         .ok_or_else(|| UpdateError::MissingChecksum(asset.name.clone()))?;
 
     let staging = staging_path(&asset.name);
-    download_file(&asset.browser_download_url, &staging)?;
+    transport.download_file(&asset.browser_download_url, &staging)?;
     let actual = sha256_hex(&staging)?;
     if !actual.eq_ignore_ascii_case(&expected) {
         let _ = std::fs::remove_file(&staging);
@@ -316,11 +394,7 @@ pub fn run_update(tag: &str) -> Result<String, UpdateError> {
         });
     }
 
-    match target {
-        UpdateTarget::Installed => apply_installer(&staging),
-        UpdateTarget::Portable => apply_portable(&staging),
-        UpdateTarget::Archive => apply_archive(&staging, &asset.name),
-    }
+    transport.apply(target, &staging, &asset.name)
 }
 
 /// Where the download is staged: `<temp>\catalog-studio-update-<pid>-<rand>-<asset>`.
@@ -418,6 +492,40 @@ pub fn take_update_failure() -> Option<String> {
     }
 }
 
+/// Records the last automatic (silent) check failure so the next startup
+/// can surface it (G2). Best effort: a marker that cannot be written must
+/// never break the check itself, and only the silent arm calls this — a
+/// manual check reports inline and stays a one-shot message.
+pub fn record_check_failure(error: &UpdateError) {
+    let marker = std::env::temp_dir().join(CHECK_FAILURE_MARKER);
+    let _ = std::fs::write(&marker, error.to_string());
+}
+
+/// Drops any recorded check failure: a check that answered (a new version
+/// offered or the latest confirmed) clears the signal instead of letting
+/// the next startup replay a stale one.
+pub fn clear_check_failure() {
+    let _ = std::fs::remove_file(std::env::temp_dir().join(CHECK_FAILURE_MARKER));
+}
+
+/// Consumes the recorded check failure, returning its message; `None` when
+/// no silent check failed since the last answer. Read once, so the failure
+/// is reported on the next startup and never repeats. Reading is lossy and
+/// always removes the file: a marker this build cannot parse must not
+/// survive to block every later startup.
+pub fn take_check_failure() -> Option<String> {
+    let marker = std::env::temp_dir().join(CHECK_FAILURE_MARKER);
+    let bytes = std::fs::read(&marker).ok()?;
+    let _ = std::fs::remove_file(&marker);
+    let text = String::from_utf8_lossy(&bytes);
+    let text = text.trim();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text.to_string())
+    }
+}
+
 /// Quotes a path for embedding in a PowerShell single-quoted literal.
 fn ps_quote(path: &Path) -> String {
     path.display().to_string().replace('\'', "''")
@@ -501,10 +609,45 @@ fn open_path(target: &Path) -> Result<(), UpdateError> {
     Ok(())
 }
 
-/// Removes the `.old.exe` a previous portable swap left behind. Best
-/// effort: the previous process may still hold it, in which case the next
-/// startup retries.
+/// Records that this startup reached its first paint: called from the
+/// startup timer in `run()` right before [`cleanup_stale_update`]. Best
+/// effort, ASCII payload — a marker that cannot be written only means the
+/// rollback copy stays for manual recovery, never an error the user sees.
+pub fn record_startup_health() {
+    let marker = std::env::temp_dir().join(STARTUP_HEALTH_MARKER);
+    let _ = std::fs::write(&marker, "healthy");
+}
+
+/// Consumes the startup health marker: `true` only when this very startup
+/// recorded that its UI is up. Read once, so a later cleanup can never
+/// trust a marker from an older run.
+fn take_startup_health() -> bool {
+    let marker = std::env::temp_dir().join(STARTUP_HEALTH_MARKER);
+    let Ok(bytes) = std::fs::read(&marker) else {
+        return false;
+    };
+    let _ = std::fs::remove_file(&marker);
+    !String::from_utf8_lossy(&bytes).trim().is_empty()
+}
+
+/// Removes the `.old.exe` a previous portable swap left behind — but only
+/// when this startup already proved it can paint: the health marker is
+/// written first (see [`record_startup_health`]), so a new version that
+/// dies before the first paint never reaches this point and keeps the
+/// rollback copy for manual recovery (G3).
+///
+/// Limits (documented on purpose): this is NOT an automatic rollback.
+/// Once the marker is consumed the previous binary is gone, so a version
+/// that fails *later* (after its first paint) has no automatic restore —
+/// full automatic rollback stays out of scope; recovery is manual from the
+/// `.old.exe` while it exists.
+///
+/// Best effort: the previous process may still hold the file, in which
+/// case the next startup retries.
 pub fn cleanup_stale_update() {
+    if !take_startup_health() {
+        return;
+    }
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
@@ -767,6 +910,241 @@ mod tests {
                 "the production write path must decode through the production read path"
             );
         }
+    }
+
+    /// Canned transport for the S5 gate: a fixed feed, checksum file and
+    /// asset bytes, plus the flag the `apply` arm raises — so a test can
+    /// prove the pipeline aborted before applying anything, offline.
+    struct FakeTransport {
+        release: LatestRelease,
+        sums: String,
+        asset_bytes: Vec<u8>,
+        applied: std::cell::Cell<bool>,
+    }
+
+    impl FakeTransport {
+        fn new(release: LatestRelease, sums: &str, asset_bytes: &[u8]) -> Self {
+            Self {
+                release,
+                sums: sums.to_string(),
+                asset_bytes: asset_bytes.to_vec(),
+                applied: std::cell::Cell::new(false),
+            }
+        }
+    }
+
+    impl UpdateTransport for FakeTransport {
+        fn fetch_release(&self) -> Result<LatestRelease, UpdateError> {
+            Ok(self.release.clone())
+        }
+        fn download_text(&self, _url: &str) -> Result<String, UpdateError> {
+            Ok(self.sums.clone())
+        }
+        fn download_file(&self, _url: &str, dest: &Path) -> Result<(), UpdateError> {
+            std::fs::write(dest, &self.asset_bytes).map_err(io_error)
+        }
+        fn target(&self) -> UpdateTarget {
+            UpdateTarget::Portable
+        }
+        fn apply(
+            &self,
+            _target: UpdateTarget,
+            _staging: &Path,
+            _asset_name: &str,
+        ) -> Result<String, UpdateError> {
+            self.applied.set(true);
+            Ok("aplicado".into())
+        }
+    }
+
+    // ---- S5 gate (G1): verify before apply, offline ----
+
+    #[test]
+    fn a_checksum_mismatch_aborts_before_anything_is_applied() {
+        // S5: the downloaded bytes are verified against SHA256SUMS.txt
+        // before the apply step runs — a tampered package never reaches it.
+        let asset = "Catalog-Studio-v0.2.2-windows-x64.exe";
+        let published = "0".repeat(64);
+        let transport = FakeTransport::new(
+            release_with_all_assets(),
+            &format!("{published}  {asset}\n"),
+            b"tampered bytes",
+        );
+
+        let error = run_update_with("v0.2.2", &transport).unwrap_err();
+        match error {
+            UpdateError::ChecksumMismatch {
+                name,
+                expected,
+                actual,
+            } => {
+                assert_eq!(name, asset);
+                assert_eq!(
+                    expected, published,
+                    "the published hash must be the one compared"
+                );
+                assert_ne!(
+                    actual, expected,
+                    "the real hash of the bytes must differ from the published one"
+                );
+            }
+            other => panic!("expected ChecksumMismatch, got {other:?}"),
+        }
+        assert!(
+            !transport.applied.get(),
+            "a failed verification must never apply the package"
+        );
+    }
+
+    #[test]
+    fn an_asset_without_a_published_checksum_aborts_before_anything_is_applied() {
+        // S5: no entry in SHA256SUMS.txt means the package cannot be
+        // verified, so the run stops before the apply step.
+        let sums = "aaaa  Catalog-Studio-Setup-v0.2.2.x64.exe\n";
+        let transport = FakeTransport::new(release_with_all_assets(), sums, b"unverifiable bytes");
+
+        let error = run_update_with("v0.2.2", &transport).unwrap_err();
+        match error {
+            UpdateError::MissingChecksum(name) => {
+                assert_eq!(
+                    name, "Catalog-Studio-v0.2.2-windows-x64.exe",
+                    "the missing entry must name the asset this target downloads"
+                );
+            }
+            other => panic!("expected MissingChecksum, got {other:?}"),
+        }
+        assert!(
+            !transport.applied.get(),
+            "an unverifiable package must never be applied"
+        );
+    }
+
+    #[test]
+    fn a_release_tag_that_differs_from_the_one_the_dialog_showed_aborts() {
+        // The dialog was built from an older feed: never apply a package
+        // the user was not shown.
+        let mut release = release_with_all_assets();
+        release.tag_name = "v0.9.9".to_string();
+        let transport = FakeTransport::new(
+            release,
+            "0000  Catalog-Studio-v0.2.2-windows-x64.exe\n",
+            b"",
+        );
+
+        let error = run_update_with("v0.2.2", &transport).unwrap_err();
+        match error {
+            UpdateError::Parse(message) => {
+                assert!(
+                    message.contains("v0.9.9"),
+                    "the message must name the release the feed moved to: {message}"
+                );
+            }
+            other => panic!("expected Parse, got {other:?}"),
+        }
+        assert!(
+            !transport.applied.get(),
+            "a release the dialog never showed must never be applied"
+        );
+    }
+
+    /// The automatic-check failure marker end to end (G2): written on a
+    /// silent failure, surfaced once, and cleared by a later answer. All
+    /// scenarios live in ONE sequential test because they share the fixed
+    /// production path [`take_check_failure`] reads, so parallel test
+    /// threads would race.
+    #[test]
+    fn a_silent_check_failure_is_recorded_once_and_cleared_by_a_later_answer() {
+        let marker = std::env::temp_dir().join(CHECK_FAILURE_MARKER);
+        let _ = std::fs::remove_file(&marker);
+        assert!(
+            CHECK_FAILURE_MARKER.is_ascii(),
+            "the marker file name must stay ASCII whatever the system code page is"
+        );
+        assert!(
+            take_check_failure().is_none(),
+            "without a marker there is nothing to report"
+        );
+
+        record_check_failure(&UpdateError::Http(403));
+        assert_eq!(
+            take_check_failure().as_deref(),
+            Some("GitHub respondió con HTTP 403"),
+            "the recorded failure must reach the user in Spanish"
+        );
+        assert!(
+            take_check_failure().is_none(),
+            "the marker is consumed so the failure is never reported twice"
+        );
+
+        // A check that answered (up to date, or a new version offered)
+        // clears a previously recorded failure instead of replaying it.
+        record_check_failure(&UpdateError::Network("rate limited".into()));
+        clear_check_failure();
+        assert!(
+            take_check_failure().is_none(),
+            "a later answer must clear the recorded failure"
+        );
+
+        // An empty marker reports nothing but still goes away: a marker
+        // this build cannot parse must not survive to block later startups.
+        std::fs::write(&marker, "   \n").expect("marker");
+        assert!(take_check_failure().is_none());
+        assert!(
+            !marker.exists(),
+            "an empty marker must not survive to the next startup"
+        );
+    }
+
+    /// The health-gated stale-binary cleanup end to end (G3): one
+    /// sequential test because it shares the fixed production paths — the
+    /// health marker in temp and the `.old.exe` beside the running binary
+    /// (here: this test executable).
+    #[test]
+    fn the_stale_binary_survives_until_a_healthy_startup_consumes_the_marker() {
+        let exe = std::env::current_exe().expect("test executable path");
+        let stale = exe
+            .parent()
+            .expect("test executable has a folder")
+            .join(format!(
+                "{}.old.exe",
+                exe.file_stem().unwrap_or_default().to_string_lossy()
+            ));
+        let marker = std::env::temp_dir().join(STARTUP_HEALTH_MARKER);
+        let _ = std::fs::remove_file(&stale);
+        let _ = std::fs::remove_file(&marker);
+
+        // No marker: the cleanup must leave the rollback copy alone, so a
+        // new version that dies on startup keeps `.old.exe` for manual
+        // recovery.
+        std::fs::write(&stale, b"previous binary").expect("stale copy");
+        cleanup_stale_update();
+        assert!(
+            stale.exists(),
+            "without a health marker the stale binary must survive"
+        );
+
+        // Marker present (written by a startup that painted) => removed.
+        record_startup_health();
+        assert!(marker.exists(), "a healthy startup must record its marker");
+        cleanup_stale_update();
+        assert!(
+            !stale.exists(),
+            "with the marker present the stale binary must be removed"
+        );
+        assert!(
+            !marker.exists(),
+            "the cleanup consumes the marker instead of trusting a stale one"
+        );
+
+        // The next healthy startup refreshes it, and the next cleanup
+        // consumes it again — write/read stay paired.
+        record_startup_health();
+        assert!(marker.exists(), "the marker is refreshed every startup");
+        cleanup_stale_update();
+        assert!(!marker.exists(), "every cleanup consumes the marker");
+
+        let _ = std::fs::remove_file(&stale);
+        let _ = std::fs::remove_file(&marker);
     }
 
     #[test]
