@@ -1148,6 +1148,37 @@ mod tests {
     }
 
     #[test]
+    fn the_three_update_markers_stay_ascii_and_distinct() {
+        // G2+G3: three fixed marker files share the temp dir — an ASCII
+        // name keeps them readable whatever the system code page is, and
+        // distinct names keep one feature's consume-once read from eating
+        // another feature's signal.
+        let markers = [
+            UPDATE_FAILURE_MARKER,
+            CHECK_FAILURE_MARKER,
+            STARTUP_HEALTH_MARKER,
+        ];
+        for marker in markers {
+            assert!(
+                marker.is_ascii(),
+                "marker file names must stay ASCII: {marker}"
+            );
+        }
+        assert_ne!(
+            markers[0], markers[1],
+            "the install-failure and check-failure markers must not collide"
+        );
+        assert_ne!(
+            markers[0], markers[2],
+            "the install-failure and health markers must not collide"
+        );
+        assert_ne!(
+            markers[1], markers[2],
+            "the check-failure and health markers must not collide"
+        );
+    }
+
+    #[test]
     fn only_the_flows_that_relaunch_may_quit_the_app() {
         assert!(apply_restarts_app(UpdateTarget::Installed));
         assert!(apply_restarts_app(UpdateTarget::Portable));

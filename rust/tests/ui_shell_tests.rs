@@ -1772,3 +1772,60 @@ fn the_entity_strip_gives_its_buttons_the_full_strip_height() {
         "the strip box must zero its inherited bottom padding"
     );
 }
+
+// ---- Probe tests (lot 4 verification): pin the extracted wiring ----
+
+#[test]
+fn ui_registers_the_extracted_conflict_and_run_result_callbacks() {
+    // G4: the conflict and run-result callbacks moved out of
+    // register_generate_callbacks into their own functions — ui() must
+    // actually register both, otherwise the dialogs go dead silently.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+
+    let ui_start = source.find("pub fn ui()").expect("ui() must exist");
+    let after_ui = &source[ui_start..];
+    let run_offset = after_ui
+        .find("pub fn run()")
+        .expect("run() must follow ui()");
+    let ui_body = &after_ui[..run_offset];
+
+    assert!(
+        ui_body.contains("register_conflict_callbacks(&ui"),
+        "ui() must register the extracted conflict answers"
+    );
+    assert!(
+        ui_body.contains("register_run_result_callbacks(&ui"),
+        "ui() must register the extracted run-result actions"
+    );
+}
+
+#[test]
+fn the_silent_check_never_writes_the_status_line() {
+    // G2: the startup failure surfaced by surface_recorded_update_failures
+    // must survive the automatic check that runs ~400 ms later, so the
+    // spawn path may write the status line in exactly one place — the
+    // manual check's "Buscando actualizaciones…" line. Any second write
+    // here would wipe the surfaced message for announce=false users.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+
+    let start = source
+        .find("fn spawn_update_check")
+        .expect("spawn_update_check must exist");
+    let after_start = &source[start..];
+    let end_offset = after_start
+        .find("fn apply_check_outcome")
+        .expect("apply_check_outcome must follow spawn_update_check");
+    let spawn = &after_start[..end_offset];
+
+    assert_eq!(
+        spawn.matches("set_status(").count(),
+        1,
+        "the check path must write the status line exactly once"
+    );
+    assert!(
+        spawn.contains("Buscando actualizaciones"),
+        "the single set_status call must be the manual-check line"
+    );
+}
