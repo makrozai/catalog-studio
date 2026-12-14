@@ -104,7 +104,15 @@ lote, en secuencia por el solape de archivos).
     (b) el pin E4 acota `body` hasta EOF, no hasta el fin de la función (falla ruidosa,
     no en falso); (c) `exists()` sigue sin validar `root` (alcance de E1, pre-existente,
     ya pinneado).
-- T3 — S3 (F1-F7): lote 3, limpieza — pendiente.
+- T3 — S3 (F1-F7): lote 3, limpieza — **hecho** (commits `0a33891`, `4efe748`,
+  `94511c5`, `bb6296e`; ruling F4b: `MergeState.output_root` sin lector eliminado;
+  verifier: **Approved**,0 Critical/Important).
+  - Minors parked: (a) el mensaje de `bb6296e` no menciona el cambio visible de F3 y
+    se etiquetó `refactor`; (b) pin de F3 se evade con inline capture (`{errors} errores`);
+    (c) el preview F4 se calcula al push (una app abierta ayer muestra ayer — display only);
+    (d) los pins de F7 acotan al cuerpo de `apply_check_outcome`; (e) observación
+    pre-existente: merge muestra "0 errores · 0 advertencias · 0 avisos" en el modal;
+    (f) los dos generadores de `generate.slint` tienen líneas de conteo en estados distintos.
 - T4 — S4 + S5 (G1-G4, H1-H2): lote 4, test/observabilidad + preexistentes — pendiente.
 
 ## Log
