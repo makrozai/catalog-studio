@@ -1,5 +1,5 @@
 import { FilledButton, TextButton } from "@material";
-import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
 
 // Run result modal (S6): `visible` turns the centered overlay on; `ok`
@@ -83,65 +83,80 @@ export component RunResultDialog inherits VerticalBox {
         wrap: word-wrap;
     }
 
-    if RunResultState.ok && RunResultState.files.length > 0 : Text {
-        text: "Archivos generados";
-        color: BrandColors.text;
-        font-family: BrandFonts.heading;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    for file in RunResultState.files : Text {
-        text: file;
-        color: BrandColors.text;
-        font-family: BrandFonts.mono;
-        font-size: 12px;
-        wrap: word-wrap;
-    }
-
-    if RunResultState.ok && RunResultState.finding_codes.length > 0 : VerticalBox {
-        alignment: start;
-        spacing: 4px;
-
-        Text {
-            text: "Códigos de hallazgo";
-            color: BrandColors.text;
-            font-family: BrandFonts.heading;
-            font-size: 14px;
-            font-weight: 600;
-        }
-        for code in RunResultState.finding_codes : Text {
-            text: code;
-            color: BrandColors.action;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-        }
-    }
-
-    if RunResultState.ok && RunResultState.notes.length > 0 : VerticalBox {
-        alignment: start;
-        spacing: 4px;
-
-        Text {
-            text: "Notas de la corrida";
-            color: BrandColors.text;
-            font-family: BrandFonts.heading;
-            font-size: 14px;
-            font-weight: 600;
-        }
-        for note in RunResultState.notes : Text {
-            text: note;
-            color: BrandColors.text;
-            font-family: BrandFonts.mono;
-            font-size: 12px;
-            wrap: word-wrap;
-        }
-    }
-
+    // D3: the lists are the scroll region — status, path, summary and
+    // counts above stay fixed and the buttons below stay visible at every
+    // content size, so a large run scrolls instead of clipping the card.
     Rectangle {
         vertical-stretch: 1;
         background: transparent;
+
+        ScrollView {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+
+            VerticalBox {
+                alignment: start;
+                spacing: 10px;
+
+                if RunResultState.ok && RunResultState.files.length > 0 : Text {
+                    text: "Archivos generados";
+                    color: BrandColors.text;
+                    font-family: BrandFonts.heading;
+                    font-size: 14px;
+                    font-weight: 600;
+                }
+
+                for file in RunResultState.files : Text {
+                    text: file;
+                    color: BrandColors.text;
+                    font-family: BrandFonts.mono;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+
+                if RunResultState.ok && RunResultState.finding_codes.length > 0 : VerticalBox {
+                    alignment: start;
+                    spacing: 4px;
+
+                    Text {
+                        text: "Códigos de hallazgo";
+                        color: BrandColors.text;
+                        font-family: BrandFonts.heading;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                    for code in RunResultState.finding_codes : Text {
+                        text: code;
+                        color: BrandColors.action;
+                        font-family: BrandFonts.mono;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if RunResultState.ok && RunResultState.notes.length > 0 : VerticalBox {
+                    alignment: start;
+                    spacing: 4px;
+
+                    Text {
+                        text: "Notas de la corrida";
+                        color: BrandColors.text;
+                        font-family: BrandFonts.heading;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                    for note in RunResultState.notes : Text {
+                        text: note;
+                        color: BrandColors.text;
+                        font-family: BrandFonts.mono;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
     }
 
     HorizontalBox {

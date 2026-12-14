@@ -460,6 +460,66 @@ fn the_run_modal_offers_the_open_folder_and_close_actions() {
 }
 
 #[test]
+fn the_run_modal_scrolls_its_content_while_status_and_actions_stay() {
+    // D3: a large run (many files, finding codes and notes) must scroll
+    // inside the card instead of clipping — the lists live in one
+    // ScrollView while the status header and the action buttons stay
+    // outside it, visible at every content size.
+    let source = ui_file("run_result.slint");
+
+    let scroll_start = source
+        .find("ScrollView {")
+        .expect("the lists must live in a ScrollView");
+    let status = source
+        .find("Corrida completada")
+        .expect("the status must render");
+    assert!(
+        status < scroll_start,
+        "the status must stay outside the scroll region"
+    );
+
+    // Brace-match the ScrollView block: it owns the three lists and
+    // nothing else, so neither the status nor the buttons can scroll away.
+    let open = source[scroll_start..]
+        .find('{')
+        .map(|offset| scroll_start + offset)
+        .expect("the ScrollView must open a block");
+    let mut depth = 0_usize;
+    let mut close = None;
+    for (offset, ch) in source[open..].char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    close = Some(open + offset);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let close = close.expect("the ScrollView block must close");
+    let block = &source[scroll_start..close];
+    for needle in ["for file in", "for code in", "for note in"] {
+        assert!(
+            block.contains(needle),
+            "{needle} must scroll with the content"
+        );
+    }
+    for pinned in ["Corrida completada", "Abrir carpeta de salida", "Cerrar"] {
+        assert!(!block.contains(pinned), "{pinned} must not scroll away");
+    }
+    let buttons = source
+        .find("Abrir carpeta de salida")
+        .expect("the opener must render");
+    assert!(
+        buttons > close,
+        "the actions must render after the scroll region"
+    );
+}
+
+#[test]
 fn the_deletion_engine_is_invoked_from_exactly_one_callback() {
     // One calculate handler reads both XMLs through the port and calls the
     // S1/S2 engine once; the output name comes from the country's prefix.
