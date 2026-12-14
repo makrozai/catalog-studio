@@ -31,11 +31,19 @@ export global MergeState {
     in-out property <string> staging_sale: "";
     in-out property <string> staging_inventory: "";
     in-out property <string> fecha: "";
-    // S1/S3: the configured output root, pushed from Rust when the view
-    // loads and whenever Configuraciones changes it. The Apply gate reads
-    // `output_root_ready`; the Resumen line shows the route itself.
-    in-out property <string> output_root: "";
+    // S1/S3: whether Rust has pushed a non-empty configured output root
+    // (view load, pick, clear). The Apply gate reads it; the Resumen
+    // line reads `output_preview`. The root string itself has no reader
+    // in this view (F4 renders the dated preview instead), so only the
+    // readiness flag is kept.
     in-out property <bool> output_root_ready: false;
+    // F4: the destination preview Rust pushes — today's date folder
+    // under the configured root (`<root>\<YYYY-MM-DD>`), built from the
+    // same helper `plan_today` plans with. The country segment only
+    // exists after the engine runs, so the Resumen renders the preview
+    // with a trailing `\…` instead of implying the root is the
+    // destination.
+    in-out property <string> output_preview: "";
     // Flow: the stage name, or "Failed".
     in-out property <string> run_state: "InputsSelected";
     in-out property <string> error_code: "";
@@ -56,7 +64,6 @@ export global MergeState {
     callback apply();
     callback cancel();
     callback restart();
-    callback show-result();
 }
 
 // Aligned picker row: relative label column, wrapping path column, action on
@@ -729,7 +736,7 @@ export component MergeReviewFlow inherits VerticalBox {
             }
 
             Text {
-                text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_root}";
+                text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_preview}\\…";
                 color: BrandColors.text_muted;
                 font-family: BrandFonts.mono;
                 font-size: 12px;

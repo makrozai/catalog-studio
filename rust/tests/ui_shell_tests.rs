@@ -274,6 +274,33 @@ fn the_run_modal_renders_the_migrated_result_details() {
 }
 
 #[test]
+fn the_run_modal_renders_every_count_exactly_once() {
+    // F3: the generate summary repeated the three severity counts the
+    // migrated counts line renders right below it. The summary keeps the
+    // file count and the counts line keeps the severity signal (it is
+    // the only one coloured by severity), so every count renders once.
+    let modal = ui_file("run_result.slint");
+    for word in ["errores", "advertencias", "avisos"] {
+        assert_eq!(
+            modal.matches(word).count(),
+            1,
+            "the modal must render {word} exactly once"
+        );
+    }
+
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("{} errores"),
+        "the summary must not repeat the counts the modal's counts line renders"
+    );
+    assert!(
+        source.contains(r#""{} archivos", names.len()"#),
+        "the summary must keep the file count"
+    );
+}
+
+#[test]
 fn the_main_window_hosts_the_merge_view() {
     let source = ui_file("main.slint");
     assert!(source.contains("if Navigation.current_view == \"Merge\" : MergeReviewFlow {}"));
@@ -296,7 +323,6 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
         "callback apply();",
         "callback cancel();",
         "callback restart();",
-        "callback show-result();",
         "in-out property <[MergeRow]> rows: [];",
         "in-out property <int> pending_count: 0;",
         "in-out property <int> approved_count: 0;",
@@ -304,11 +330,23 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
         "in-out property <bool> can_apply: false;",
         "in-out property <string> filter: \"all\";",
         "in-out property <string> fecha: \"\";",
-        "in-out property <string> output_root: \"\";",
         "in-out property <bool> output_root_ready: false;",
     ] {
         assert!(source.contains(needle), "missing {needle}");
     }
+    // F1: the Result view died with its callback, and nothing in Rust
+    // handles `show-result` any more — the declaration must stay gone.
+    assert!(
+        !source.contains("callback show-result();"),
+        "the dead show-result callback must not come back"
+    );
+    // Follow-up to F4: the root string has no reader in the view (the
+    // Resumen shows `output_preview`, the Apply gate reads the bool), so
+    // the property must stay gone instead of being pushed for nobody.
+    assert!(
+        !source.contains("in-out property <string> output_root:"),
+        "the unread output_root string must not come back"
+    );
 }
 
 #[test]
@@ -1137,16 +1175,16 @@ fn the_merge_view_drops_the_output_picker() {
 #[test]
 fn the_merge_apply_gate_reads_the_configured_route() {
     // S3: the Apply gate adds the route that Configuraciones pushes, the
-    // Resumen line shows that route instead of the removed picker, the S3
-    // copy says where to configure it, and the Completed card no longer
-    // offers "Ver resultado" — the centered modal replaces it.
+    // Resumen line shows the dated destination preview (F4) instead of
+    // the removed picker, the S3 copy says where to configure it, and the
+    // Completed card no longer offers "Ver resultado" — the centered
+    // modal replaces it.
     let view = ui_file("merge.slint");
     let flat: String = view.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
-        "in-out property <string> output_root: \"\";",
         "in-out property <bool> output_root_ready: false;",
         "enabled: MergeState.can_apply && MergeState.fecha != \"\" && MergeState.output_root_ready;",
-        "→ \\{MergeState.output_root}",
+        r"→ \{MergeState.output_preview}\\…",
         "Configura la carpeta de salida en Configuraciones",
     ] {
         assert!(flat.contains(needle), "missing {needle}");
@@ -1154,6 +1192,56 @@ fn the_merge_apply_gate_reads_the_configured_route() {
     assert!(
         !view.contains("Ver resultado"),
         "the Completed card must not offer Ver resultado"
+    );
+}
+
+#[test]
+fn the_merge_resumen_previews_the_dated_destination_folder() {
+    // F4: the country is only known after the engine runs, so the
+    // Resumen must not imply the configured root is the destination.
+    // Rust pushes today's date folder under the root — built from the
+    // same helper `plan_today` plans with — and the line renders it with
+    // a trailing `\…` (`<root>\<YYYY-MM-DD>\…`). The three push sites
+    // (startup, pick, clear) ride in `push_output_root`, pinned by
+    // `the_configured_route_is_pushed_into_the_merge_view`.
+    let view = ui_file("merge.slint");
+    assert!(
+        view.contains("in-out property <string> output_preview: \"\";"),
+        "MergeState must expose the destination preview"
+    );
+    assert!(
+        view.contains(r"→ \{MergeState.output_preview}\\…"),
+        "the Resumen must render the dated preview with the open country folder"
+    );
+    assert!(
+        !view.contains(r"→ \{MergeState.output_root}"),
+        "the Resumen must not imply the configured root is the destination"
+    );
+
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert_eq!(
+        source.matches("set_output_preview(").count(),
+        1,
+        "exactly one push helper must fill the preview"
+    );
+    assert_eq!(
+        source.matches("push_output_root(&ui)").count(),
+        3,
+        "the view load, the pick and the clear must each push the preview"
+    );
+    let start = source
+        .find("fn push_output_root(")
+        .expect("push_output_root must exist");
+    let body = &source[start..];
+    let body = &body[..body.find("\n}").expect("push_output_root must end")];
+    assert!(
+        body.contains("output_root_today()"),
+        "the preview must come from the same helper plan_today uses"
+    );
+    assert!(
+        body.contains("\"{}\\\\{}\""),
+        "the preview must join the root and today's date with a backslash"
     );
 }
 

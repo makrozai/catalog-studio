@@ -380,17 +380,28 @@ fn merge_result_summary(bundle: &MergeBundle, file_count: usize) -> String {
     format!("{file_count} archivos · {approved} decisiones aprobadas · {rejected} rechazadas")
 }
 
-/// Pushes the configured output root into the merge view (S1/S3): the
-/// Apply gate and the Resumen line read the live value, so the route
+/// Pushes the configured output-root state into the merge view (S1/S3):
+/// the Apply gate reads the live `output_root_ready` value, so the route
 /// chosen in Configuraciones enables the merge apply — and clearing it
-/// disables it again. Called when the view loads and from both
-/// Configuraciones output-root callbacks.
+/// disables it again. The Resumen line reads the destination preview
+/// (F4): today's date folder under the root, because the country segment
+/// only exists after the engine runs. Called when the view loads and
+/// from both Configuraciones output-root callbacks.
 fn push_output_root(ui: &MainWindow) {
     let root = catalog_countries::config::output_root().unwrap_or_default();
     let ready = !root.is_empty();
     let merge = ui.global::<MergeState>();
-    merge.set_output_root(root.into());
     merge.set_output_root_ready(ready);
+    // F4: `<root>\<YYYY-MM-DD>` from the same helper `plan_today` plans
+    // with. An empty root previews nothing, exactly like `plan` treats
+    // it as missing.
+    let preview = match output_root_today() {
+        Some((path, today)) if !path.as_os_str().is_empty() => {
+            format!("{}\\{}", path.display(), today)
+        }
+        _ => String::new(),
+    };
+    merge.set_output_preview(preview.into());
 }
 
 /// The `manifest.json` content of an export: the same `ArtifactManifest`
@@ -591,7 +602,6 @@ fn push_run_result(
 fn register_generate_callbacks(
     ui: &MainWindow,
     flow: &Rc<RefCell<FlowState>>,
-    result: &Rc<RefCell<Option<CleanBundle>>>,
     chosen: &Rc<RefCell<Option<OutputStrategy>>>,
 ) {
     let chosen = Rc::clone(chosen);
@@ -715,7 +725,6 @@ fn register_generate_callbacks(
     {
         let flow = Rc::clone(flow);
         let weak = ui.as_weak();
-        let result = Rc::clone(result);
         let chosen = Rc::clone(&chosen);
         ui.global::<GenerateState>().on_confirm_generate(move || {
             let Some(ui) = weak.upgrade() else {
@@ -854,13 +863,10 @@ fn register_generate_callbacks(
                     // failure and surfaces in the result modal (S6).
                     match write_run_today(country_code.as_str(), strategy, &bundle) {
                         Ok((dir, names)) => {
-                            let summary = format!(
-                                "{} archivos · {} errores · {} advertencias · {} avisos",
-                                names.len(),
-                                errors,
-                                warnings,
-                                info
-                            );
+                            // F3: the severity counts render once, in the
+                            // modal's counts line — the summary carries
+                            // the file count only.
+                            let summary = format!("{} archivos", names.len());
                             generate.set_run_state("Completed".into());
                             // T8: the Result view's details — notes, finding
                             // codes and counts — reach the modal with the
@@ -879,7 +885,6 @@ fn register_generate_callbacks(
                                 warnings,
                                 info,
                             };
-                            *result.borrow_mut() = Some(bundle);
                             push_run_result(&ui, true, &dir, names, &summary, "", details);
                             true
                         }
@@ -2065,12 +2070,11 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
         Err(error) => error,
     };
     let flow = Rc::new(RefCell::new(FlowState::new()));
-    let result = Rc::new(RefCell::new(None));
     // T6/T7: the strategy the conflict dialog chose. Both flows consume
     // it on re-entry through their single waiting callback, so a refusal
     // can never replay a stale choice.
     let chosen: Rc<RefCell<Option<OutputStrategy>>> = Rc::new(RefCell::new(None));
-    register_generate_callbacks(&ui, &flow, &result, &chosen);
+    register_generate_callbacks(&ui, &flow, &chosen);
     register_merge_callbacks(&ui, &flow, &chosen);
     register_deletion_callbacks(&ui);
     register_catalog_callbacks(&ui, &flow);
