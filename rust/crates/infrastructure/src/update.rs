@@ -470,13 +470,16 @@ fn apply_installer(setup: &Path) -> Result<String, UpdateError> {
 }
 
 /// Consumes the marker a failed silent install left behind, returning its
-/// message; `None` when the last update ran clean. Read once, so the failure
-/// is reported on the next startup and never repeats.
+/// message; `None` when the last update ran clean. A marker this call can
+/// read is removed in the same call — the read is lossy, so even a marker
+/// this build cannot decode reports something — so the failure is reported
+/// on the next startup and never repeats. A marker that cannot be read
+/// stays on disk and is retried on the next startup: it reports `None`
+/// until a read succeeds.
 ///
 /// The script writes the ASCII record `install-failed:<code>`; the
 /// user-facing Spanish text is built here, where the encoding is known to be
-/// UTF-8. Reading is lossy and always removes the file: a marker this build
-/// cannot parse must not survive to block every later startup.
+/// UTF-8.
 pub fn take_update_failure() -> Option<String> {
     let marker = std::env::temp_dir().join(UPDATE_FAILURE_MARKER);
     let bytes = std::fs::read(&marker).ok()?;
@@ -509,10 +512,12 @@ pub fn clear_check_failure() {
 }
 
 /// Consumes the recorded check failure, returning its message; `None` when
-/// no silent check failed since the last answer. Read once, so the failure
-/// is reported on the next startup and never repeats. Reading is lossy and
-/// always removes the file: a marker this build cannot parse must not
-/// survive to block every later startup.
+/// no silent check failed since the last answer. A marker this call can
+/// read is removed in the same call — the read is lossy, so even a marker
+/// this build cannot decode reports something — so the failure is reported
+/// on the next startup and never repeats. A marker that cannot be read
+/// stays on disk and is retried on the next startup: it reports `None`
+/// until a read succeeds.
 pub fn take_check_failure() -> Option<String> {
     let marker = std::env::temp_dir().join(CHECK_FAILURE_MARKER);
     let bytes = std::fs::read(&marker).ok()?;
