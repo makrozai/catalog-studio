@@ -444,11 +444,5 @@ pub fn merge_manual(
     }
     let mut decide = review.decider();
     let mut journal = DecisionJournal::new(&mut decide);
-    merge_with(
-        reader,
-        inputs,
-        run_id,
-        &mut journal,
-        Some(review.record()),
-    )
+    merge_with(reader, inputs, run_id, &mut journal, Some(review.record()))
 }

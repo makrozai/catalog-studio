@@ -147,9 +147,9 @@ fn merge_apply_callback(source: &str) -> &str {
 /// after `ui()`; inserting another function between them would extend the
 /// slice, so the panic message names this contract explicitly.
 fn ui_body(source: &str) -> &str {
-    let start = source.find("pub fn ui()").expect(
-        "ui_body contract: `pub fn ui()` must build the view in lib.rs",
-    );
+    let start = source
+        .find("pub fn ui()")
+        .expect("ui_body contract: `pub fn ui()` must build the view in lib.rs");
     let after = &source[start..];
     let end = after.find("\npub fn run()").expect(
         "ui_body contract: the ui() slice ends at the next top-level function `pub fn run()` — inserting another function between ui() and run() breaks the anchor",

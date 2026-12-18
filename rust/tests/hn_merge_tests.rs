@@ -197,10 +197,7 @@ fn count_in(root: &XmlNode, container: &str, element: &str) -> usize {
 fn approve_all_names_every_output_for_the_hn_country() {
     let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let names: Vec<String> = bundle.files.iter().map(|(name, _)| name.clone()).collect();
-    assert_eq!(
-        names,
-        ["HN-cargaX-master.xml", "HN-cargaX-sales.xml"]
-    );
+    assert_eq!(names, ["HN-cargaX-master.xml", "HN-cargaX-sales.xml"]);
     assert_eq!(
         bundle.manifest.outputs,
         ["HN-cargaX-master.xml", "HN-cargaX-sales.xml"]
