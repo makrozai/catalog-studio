@@ -413,7 +413,7 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
         "in-out property <int> rejected_count: 0;",
         "in-out property <bool> can_apply: false;",
         "in-out property <string> filter: \"all\";",
-        "in-out property <string> fecha: \"\";",
+        "in-out property <string> output_prefix: \"\";",
         "in-out property <bool> output_root_ready: false;",
     ] {
         assert!(source.contains(needle), "missing {needle}");
@@ -457,7 +457,7 @@ fn the_preview_is_invoked_from_exactly_one_callback() {
     // site would mean two sources of the changeset.
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
-    assert_eq!(source.matches("merge_preview(").count(), 1);
+    assert_eq!(source.matches("merge_preview_with_country(").count(), 1);
 }
 
 #[test]
@@ -725,7 +725,7 @@ fn the_exported_manifest_is_the_serde_json_contract() {
             r"C:\data\HN-cargaX-master.xml".to_string(),
             "HN-cargaX-sales.xml".to_string(),
         ],
-        outputs: vec!["HN-2026-12-03-master.xml".to_string()],
+        outputs: vec!["HN-cargaX-master.xml".to_string()],
         artifacts: vec![],
         reports: vec![],
         notes: vec!["quoted \"note\"\nsecond line".to_string()],
@@ -1268,12 +1268,17 @@ fn the_merge_apply_gate_reads_the_configured_route() {
     let flat: String = view.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
         "in-out property <bool> output_root_ready: false;",
-        "enabled: MergeState.can_apply && MergeState.fecha != \"\" && MergeState.output_root_ready;",
+        "enabled: MergeState.can_apply && MergeState.output_root_ready;",
+        r"Salida: \{MergeState.output_prefix}-master.xml · \{MergeState.output_prefix}-sales.xml",
         r"→ \{MergeState.output_preview}\\…",
         "Configura la carpeta de salida en Configuraciones",
     ] {
         assert!(flat.contains(needle), "missing {needle}");
     }
+    assert!(
+        !view.contains("fecha"),
+        "the merge view must not expose or render a date input"
+    );
     assert!(
         !view.contains("Ver resultado"),
         "the Completed card must not offer Ver resultado"
@@ -1295,8 +1300,10 @@ fn the_merge_resumen_previews_the_dated_destination_folder() {
         "MergeState must expose the destination preview"
     );
     assert!(
-        view.contains(r"→ \{MergeState.output_preview}\\…"),
-        "the Resumen must render the dated preview with the open country folder"
+        view.contains(
+            r"Resumen: \{MergeState.output_prefix}-master.xml · \{MergeState.output_prefix}-sales.xml → \{MergeState.output_preview}\\…"
+        ),
+        "the Resumen must render the clean-style names with the dated preview"
     );
     assert!(
         !view.contains(r"→ \{MergeState.output_root}"),
@@ -1327,6 +1334,67 @@ fn the_merge_resumen_previews_the_dated_destination_folder() {
     assert!(
         body.contains("\"{}\\\\{}\""),
         "the preview must join the root and today's date with a backslash"
+    );
+}
+
+#[test]
+fn the_merge_output_names_come_from_the_country_rules_prefix() {
+    // S1/S2/S3: no manual date input, and the preview lines render the same
+    // clean-generation names (`<prefix>-master.xml` / `-sales.xml`) from a
+    // Rust-pushed prefix, never a hardcoded NI string or a typed date.
+    let view = ui_file("merge.slint");
+    assert!(
+        !view.contains("fecha"),
+        "the merge view must not keep any fecha property or interpolation"
+    );
+    assert!(
+        !view.contains("text: \"Fecha\""),
+        "the Fecha field label must be gone"
+    );
+    assert!(
+        view.contains("in-out property <string> output_prefix: \"\";"),
+        "MergeState must expose the pushed output prefix"
+    );
+    assert!(
+        view.contains(r"Salida: \{MergeState.output_prefix}-master.xml"),
+        "the Salida line must render the pushed prefix"
+    );
+
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("get_fecha"),
+        "on_apply must not read a removed fecha input"
+    );
+    assert!(
+        source.contains("set_output_prefix("),
+        "Rust must push the clean-style output prefix into the view"
+    );
+    assert!(
+        source.contains(".output_prefix"),
+        "the pushed prefix must come from the country rules"
+    );
+    assert!(
+        source.contains("chrono::Local::now().format(\"%Y-%m-%d\")"),
+        "the merge run id must derive its date from the same local clock plan_today uses"
+    );
+
+    let apply_start = source
+        .find("MergeState>().on_apply(")
+        .expect("the merge apply must be registered");
+    let after_apply = &source[apply_start..];
+    let apply_end = apply_start
+        + after_apply
+            .find("// Cancel leaves the preview")
+            .expect("the apply callback must exist");
+    let apply = &source[apply_start..apply_end];
+    assert!(
+        !apply.contains("MISSING_INPUT"),
+        "on_apply must not refuse a missing date input any more"
+    );
+    assert!(
+        apply.contains("merge-{today}-"),
+        "the run id must keep the merge-<YYYY-MM-DD>-<counter> shape from today"
     );
 }
 

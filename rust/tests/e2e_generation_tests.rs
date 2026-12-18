@@ -41,10 +41,6 @@ const HN_CACHE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../fixtures/hn/HN-imagenes-cache.json"
 );
-/// The approved merges were captured with this fecha; the output names
-/// embed it (`NI-2026-12-01-*.xml`, `HN-2026-12-01-*.xml`).
-const FECHA: &str = "2026-12-01";
-
 /// Fresh output root per phase under the approved scratch area; left in
 /// place afterwards so the generated files can be inspected.
 fn out_root(label: &str) -> PathBuf {
@@ -220,17 +216,17 @@ fn e2e_ni_merge_generation_matches_the_previous_generation() {
         baseline_sales: PathBuf::from(format!("{NI_MERGE_BASE}/backup_25-11-26_storefront_NI.xml")),
         artifacts: None,
     };
-    let bundle = merge_approve_all(&XmlFileReader, &inputs, FECHA, "e2e-ni-merge").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs, "e2e-ni-merge").unwrap();
     let run_dir = emit_merge_bundle(&bundle, &root, "e2e-ni-merge").unwrap();
     compare_run_dir(
         &run_dir,
         &[
             (
-                "NI-2026-12-01-master.xml",
+                "NI-cargaX-master.xml",
                 &format!("{NI_CURRENT}/NI-2026-12-01-master.xml"),
             ),
             (
-                "NI-2026-12-01-sales.xml",
+                "NI-cargaX-sales.xml",
                 &format!("{NI_CURRENT}/NI-2026-12-01-sales.xml"),
             ),
             (
@@ -251,17 +247,17 @@ fn e2e_hn_merge_generation_matches_the_previous_generation() {
         baseline_sales: PathBuf::from(format!("{HN_MERGE_BASE}/backup_storefront_HN.xml")),
         artifacts: None,
     };
-    let bundle = merge_approve_all(&XmlFileReader, &inputs, FECHA, "e2e-hn-merge").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs, "e2e-hn-merge").unwrap();
     let run_dir = emit_merge_bundle(&bundle, &root, "e2e-hn-merge").unwrap();
     compare_run_dir(
         &run_dir,
         &[
             (
-                "HN-2026-12-01-master.xml",
+                "HN-cargaX-master.xml",
                 &format!("{HN_MERGE_BASE}/HN-2026-12-01-master.xml"),
             ),
             (
-                "HN-2026-12-01-sales.xml",
+                "HN-cargaX-sales.xml",
                 &format!("{HN_MERGE_BASE}/HN-2026-12-01-sales.xml"),
             ),
             (
@@ -289,17 +285,17 @@ fn e2e_hn_merge_manual_variant_matches_the_previous_generation() {
     let mut review = MergeReview::new(changes);
     review.set_global(Decision::Approved);
     review.set_attribute("product:I.2965.601", "images", Decision::Rejected);
-    let bundle = merge_manual(&XmlFileReader, &inputs, FECHA, "e2e-hn-manual", &review).unwrap();
+    let bundle = merge_manual(&XmlFileReader, &inputs, "e2e-hn-manual", &review).unwrap();
     let run_dir = emit_merge_bundle(&bundle, &root, "e2e-hn-manual").unwrap();
     compare_run_dir(
         &run_dir,
         &[
             (
-                "HN-2026-12-01-master.xml",
+                "HN-cargaX-master.xml",
                 &format!("{HN_MERGE_BASE}/manual/HN-2026-12-01-master.xml"),
             ),
             (
-                "HN-2026-12-01-sales.xml",
+                "HN-cargaX-sales.xml",
                 &format!("{HN_MERGE_BASE}/manual/HN-2026-12-01-sales.xml"),
             ),
             (

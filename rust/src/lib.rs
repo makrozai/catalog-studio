@@ -28,7 +28,7 @@ use catalog_application::{
     ArtifactInputs, Artifacts, CleanBundle, DECISION_REPORT_FILE, Decision, GenerateCleanCatalog,
     InspectWorkbook, InspectionEvent, InspectionState, MergeBundle, MergeEvent, MergeInputs,
     MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, XmlReader, merge_manual,
-    merge_preview, transition,
+    merge_preview_with_country, transition,
 };
 use catalog_infrastructure::{
     CalamineReader, OutputError, OutputPlan, OutputStrategy, ReplaceStash, XmlFileReader,
@@ -351,6 +351,14 @@ fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
     merge.set_can_apply(false);
     merge.set_filter("all".into());
     merge.set_error_code("".into());
+    merge.set_output_prefix(default_merge_output_prefix().into());
+}
+
+/// The clean-style output prefix the merge view renders before the inputs'
+/// country is known: derived from the same country rules source the clean
+/// generation (`bundle_names`/`rules.output_prefix`) uses.
+fn default_merge_output_prefix() -> &'static str {
+    catalog_countries::effective_rules(catalog_domain::Country::Ni).output_prefix
 }
 
 /// The files the emitter writes into a merge run folder, in the order the
@@ -393,6 +401,10 @@ fn push_output_root(ui: &MainWindow) {
     let ready = !root.is_empty();
     let merge = ui.global::<MergeState>();
     merge.set_output_root_ready(ready);
+    // S2/S3: the preview lines render the clean-style names from a pushed
+    // prefix instead of a hardcoded country. Until the preview derives the
+    // real country from the inputs, the NI rules' prefix is the default.
+    merge.set_output_prefix(default_merge_output_prefix().into());
     // F4: `<root>\<YYYY-MM-DD>` from the same helper `plan_today` plans
     // with. An empty root previews nothing, exactly like `plan` treats
     // it as missing.
@@ -1168,8 +1180,10 @@ fn register_merge_callbacks(
             merge.set_run_state("Inspecting".into());
             merge.set_error_code("".into());
 
-            match merge_preview(&XmlFileReader, &inputs) {
-                Ok(changes) => {
+            match merge_preview_with_country(&XmlFileReader, &inputs) {
+                Ok((changes, country)) => {
+                    let prefix = catalog_countries::effective_rules(country).output_prefix;
+                    merge.set_output_prefix(prefix.into());
                     let stage =
                         merge_transition(next, MergeEvent::InspectionFinished).expect("legal");
                     let mut flow = flow.borrow_mut();
@@ -1300,14 +1314,10 @@ fn register_merge_callbacks(
                 Ok(next) => next,
                 Err(_) => return,
             };
-            // The date is the only output field left in the view; the
-            // folder comes from the configured route (T7).
-            let fecha = merge.get_fecha().to_string();
-            let fecha = fecha.trim();
-            if fecha.is_empty() {
-                merge.set_error_code("MISSING_INPUT".into());
-                return;
-            }
+            // S1/S3: no manual date input. The run id takes today's local
+            // date from the same clock source `plan_today` plans the folder
+            // with, keeping its `merge-<YYYY-MM-DD>-<counter>` shape.
+            let today = chrono::Local::now().format("%Y-%m-%d").to_string();
             // S3: without a configured output root nothing is written. The
             // pushed `output_root_ready` only refreshes at startup/pick/
             // clear, so the live config is re-read here: a root that was
@@ -1335,7 +1345,7 @@ fn register_merge_callbacks(
             let run_id = {
                 let mut flow = flow.borrow_mut();
                 flow.merge_counter += 1;
-                format!("merge-{fecha}-{}", flow.merge_counter)
+                format!("merge-{today}-{}", flow.merge_counter)
             };
             merge.set_run_state("Applying".into());
             merge.set_error_code("".into());
@@ -1346,7 +1356,7 @@ fn register_merge_callbacks(
                 let flow = flow.borrow();
                 let review = flow.merge_review.as_ref().expect("checked above");
                 let inputs = merge_inputs_from(&merge);
-                merge_manual(&XmlFileReader, &inputs, fecha, &run_id, review)
+                merge_manual(&XmlFileReader, &inputs, &run_id, review)
             };
             let bundle = match outcome {
                 Ok(bundle) => bundle,

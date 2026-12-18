@@ -145,12 +145,12 @@ fn manual_all_approved_reproduces_approve_all_byte_for_byte() {
     let mut inputs = catalog_inputs();
     inputs.artifacts = Some(artifact_inputs(&dir));
 
-    let reference = merge_approve_all(&XmlFileReader, &inputs, "2026-12-01", "run-1").unwrap();
+    let reference = merge_approve_all(&XmlFileReader, &inputs, "run-1").unwrap();
 
     let changes = merge_preview(&XmlFileReader, &inputs).unwrap();
     let mut review = MergeReview::new(changes);
     review.set_global(Decision::Approved);
-    let manual = merge_manual(&XmlFileReader, &inputs, "2026-12-01", "run-1", &review).unwrap();
+    let manual = merge_manual(&XmlFileReader, &inputs, "run-1", &review).unwrap();
 
     let _ = std::fs::remove_dir_all(&dir);
 
@@ -199,14 +199,7 @@ fn a_rejected_change_preserves_the_pre_merge_value_and_the_report_explains_it() 
     // guard above requires to be complete.
     review.set_global(Decision::Approved);
     review.set_attribute(&target.entity.key(), &target.attribute, Decision::Rejected);
-    let bundle = merge_manual(
-        &XmlFileReader,
-        &catalog_inputs(),
-        "2026-12-01",
-        "run-1",
-        &review,
-    )
-    .unwrap();
+    let bundle = merge_manual(&XmlFileReader, &catalog_inputs(), "run-1", &review).unwrap();
 
     // The output keeps the clean <images> for that product...
     let manual_tree = parse_xml(&bundle.files[0].1).unwrap();
@@ -235,33 +228,18 @@ fn merge_manual_refuses_unresolved_decisions_with_unresolved() {
     assert!(!changes.is_empty());
     // Everything pending: nothing may be written.
     let review = MergeReview::new(changes);
-    let error = merge_manual(
-        &XmlFileReader,
-        &catalog_inputs(),
-        "2026-12-01",
-        "run-1",
-        &review,
-    )
-    .unwrap_err();
+    let error = merge_manual(&XmlFileReader, &catalog_inputs(), "run-1", &review).unwrap_err();
     assert_eq!(error.code(), "UNRESOLVED");
 }
 
 #[test]
 fn the_decision_record_is_the_only_manual_report_difference() {
-    let reference =
-        merge_approve_all(&XmlFileReader, &catalog_inputs(), "2026-12-01", "run-1").unwrap();
+    let reference = merge_approve_all(&XmlFileReader, &catalog_inputs(), "run-1").unwrap();
 
     let changes = merge_preview(&XmlFileReader, &catalog_inputs()).unwrap();
     let mut review = MergeReview::new(changes);
     review.set_global(Decision::Approved);
-    let manual = merge_manual(
-        &XmlFileReader,
-        &catalog_inputs(),
-        "2026-12-01",
-        "run-1",
-        &review,
-    )
-    .unwrap();
+    let manual = merge_manual(&XmlFileReader, &catalog_inputs(), "run-1", &review).unwrap();
 
     // Approve-all has no record at all.
     let reference_value = serde_json::to_value(&reference.report).unwrap();
@@ -284,8 +262,8 @@ fn the_decision_record_is_the_only_manual_report_difference() {
 
     // ...inside the same two-file bundle: the record adds no output.
     assert_eq!(manual.files.len(), 2);
-    assert_eq!(manual.files[0].0, "NI-2026-12-01-master.xml");
-    assert_eq!(manual.files[1].0, "NI-2026-12-01-sales.xml");
+    assert_eq!(manual.files[0].0, "NI-cargaX-master.xml");
+    assert_eq!(manual.files[1].0, "NI-cargaX-sales.xml");
 }
 
 #[test]
@@ -355,8 +333,7 @@ fn merge_manual_reads_nothing_while_any_decision_is_pending() {
         reads: std::cell::Cell::new(0),
     };
     let review = MergeReview::new(changes);
-    let error =
-        merge_manual(&reader, &catalog_inputs(), "2026-12-01", "run-1", &review).unwrap_err();
+    let error = merge_manual(&reader, &catalog_inputs(), "run-1", &review).unwrap_err();
     assert_eq!(error.code(), "UNRESOLVED");
     assert_eq!(
         reader.reads.get(),

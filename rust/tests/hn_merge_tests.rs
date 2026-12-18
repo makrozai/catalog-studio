@@ -16,10 +16,6 @@ use catalog_domain::{ArtifactReport, Country, MergeReport, XmlDocument, XmlNode,
 use catalog_infrastructure::{XmlFileReader, canonicalize, compare, parse_xml};
 use std::path::{Path, PathBuf};
 
-/// The merge run date the captured baselines record (the same verification
-/// run NI's approved `NI-2026-12-01-*` outputs came from).
-const FECHA: &str = "2026-12-01";
-
 const CLEAN_MASTER: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../fixtures/hn/current-generated/HN-cargaX-master.xml"
@@ -199,21 +195,21 @@ fn count_in(root: &XmlNode, container: &str, element: &str) -> usize {
 
 #[test]
 fn approve_all_names_every_output_for_the_hn_country() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let names: Vec<String> = bundle.files.iter().map(|(name, _)| name.clone()).collect();
     assert_eq!(
         names,
-        ["HN-2026-12-01-master.xml", "HN-2026-12-01-sales.xml"]
+        ["HN-cargaX-master.xml", "HN-cargaX-sales.xml"]
     );
     assert_eq!(
         bundle.manifest.outputs,
-        ["HN-2026-12-01-master.xml", "HN-2026-12-01-sales.xml"]
+        ["HN-cargaX-master.xml", "HN-cargaX-sales.xml"]
     );
 }
 
 #[test]
 fn the_manifest_records_the_real_hn_country() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     assert_eq!(bundle.manifest.country, Country::Hn);
     assert_eq!(bundle.manifest.flow, "merge");
 }
@@ -247,7 +243,6 @@ fn an_unknown_catalog_id_is_an_explicit_error_instead_of_a_silent_fallback() {
             baseline_sales: dir.join("base-sales.xml"),
             artifacts: None,
         },
-        FECHA,
         "run-1",
     )
     .unwrap_err();
@@ -290,7 +285,6 @@ fn staging_and_generated_inputs_must_belong_to_the_same_country() {
             baseline_sales: dir.join("base-sales.xml"),
             artifacts: None,
         },
-        FECHA,
         "run-1",
     )
     .unwrap_err();
@@ -354,9 +348,9 @@ fn the_artifact_phase_covers_the_hn_price_books_and_inventory() {
     let dir = temp_root("artifacts");
     let mut merge_inputs = inputs();
     merge_inputs.artifacts = Some(hn_artifact_inputs(&dir));
-    let bundle = merge_approve_all(&XmlFileReader, &merge_inputs, FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &merge_inputs, "run-1").unwrap();
 
-    // Names mirror NI's pattern with the HN country prefix.
+    // S2: the merged artifacts carry the same clean-generation names.
     let names: Vec<String> = bundle
         .artifacts
         .iter()
@@ -365,9 +359,9 @@ fn the_artifact_phase_covers_the_hn_price_books_and_inventory() {
     assert_eq!(
         names,
         [
-            "HN-2026-12-01-pricebook-list.xml",
-            "HN-2026-12-01-pricebook-sale.xml",
-            "HN-2026-12-01-inventory.xml"
+            "HN-cargaX-pricebook-HNL_list_price.xml",
+            "HN-cargaX-pricebook-HNL_sale_price.xml",
+            "HN-cargaX-inventory.xml"
         ]
     );
     assert_eq!(bundle.manifest.artifacts, names);
@@ -528,7 +522,7 @@ fn capture_the_hn_merge_baselines() {
     std::fs::copy(STAGING_SALES, fixture_dir.join("backup_storefront_HN.xml")).unwrap();
 
     // Approve-all outputs, its decision report, and the manual variant.
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     for (name, body) in &bundle.files {
         std::fs::write(fixture_dir.join(name), repository_text(body)).unwrap();
     }
@@ -539,7 +533,7 @@ fn capture_the_hn_merge_baselines() {
     .unwrap();
 
     let (review, _) = scripted_review();
-    let manual = merge_manual(&XmlFileReader, &inputs(), FECHA, "run-1", &review).unwrap();
+    let manual = merge_manual(&XmlFileReader, &inputs(), "run-1", &review).unwrap();
     let manual_dir = fixture_dir.join("manual");
     std::fs::create_dir_all(&manual_dir).unwrap();
     for (name, body) in &manual.files {
@@ -558,21 +552,21 @@ fn capture_the_hn_merge_baselines() {
 
 #[test]
 fn approve_all_master_matches_the_captured_baseline_canonically() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
-    assert_eq!(bundle.files[0].0, "HN-2026-12-01-master.xml");
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
+    assert_eq!(bundle.files[0].0, "HN-cargaX-master.xml");
     assert_canonically_equal(&bundle.files[0].1, APPROVED_MASTER);
 }
 
 #[test]
 fn approve_all_sales_matches_the_captured_baseline_canonically() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
-    assert_eq!(bundle.files[1].0, "HN-2026-12-01-sales.xml");
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
+    assert_eq!(bundle.files[1].0, "HN-cargaX-sales.xml");
     assert_canonically_equal(&bundle.files[1].1, APPROVED_SALES);
 }
 
 #[test]
 fn the_decision_report_matches_the_captured_report_values() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let captured: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(APPROVED_REPORT).unwrap()).unwrap();
     assert_eq!(serde_json::to_value(&bundle.report).unwrap(), captured);
@@ -586,7 +580,7 @@ fn the_decision_report_matches_the_captured_report_values() {
 /// the merge's parent gate).
 #[test]
 fn merged_sales_links_products_to_root_brand_categories() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let merged = parse_xml(&bundle.files[1].1).unwrap();
     let brands = [
         "alcatel", "apple", "deco", "eccos", "honor", "motorola", "samsung", "tcl", "xiaomi", "zte",
@@ -625,7 +619,7 @@ fn merged_sales_links_products_to_root_brand_categories() {
 /// pinned totals of this fixture pair.
 #[test]
 fn the_merged_structure_is_pinned_independently() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), FECHA, "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let merged_master = parse_xml(&bundle.files[0].1).unwrap();
     let merged_sales = parse_xml(&bundle.files[1].1).unwrap();
     let clean_master = XmlFileReader.read(&PathBuf::from(CLEAN_MASTER)).unwrap();
@@ -721,11 +715,11 @@ fn product<'a>(root: &'a XmlNode, pid: &str) -> &'a XmlNode {
 #[test]
 fn the_scripted_manual_variant_matches_its_captured_outputs() {
     let (review, entity) = scripted_review();
-    let bundle = merge_manual(&XmlFileReader, &inputs(), FECHA, "run-1", &review).unwrap();
+    let bundle = merge_manual(&XmlFileReader, &inputs(), "run-1", &review).unwrap();
 
     // The manual run names its outputs for the HN country too.
-    assert_eq!(bundle.files[0].0, "HN-2026-12-01-master.xml");
-    assert_eq!(bundle.files[1].0, "HN-2026-12-01-sales.xml");
+    assert_eq!(bundle.files[0].0, "HN-cargaX-master.xml");
+    assert_eq!(bundle.files[1].0, "HN-cargaX-sales.xml");
     assert_eq!(bundle.manifest.country, Country::Hn);
 
     assert_canonically_equal(&bundle.files[0].1, MANUAL_MASTER);

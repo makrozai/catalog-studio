@@ -78,23 +78,23 @@ fn assert_canonically_equal(ours: &str, approved_path: &str) {
 
 #[test]
 fn approve_all_master_matches_the_approved_baseline_canonically() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "2026-12-01", "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let (name, body) = &bundle.files[0];
-    assert_eq!(name, "NI-2026-12-01-master.xml");
+    assert_eq!(name, "NI-cargaX-master.xml");
     assert_canonically_equal(body, APPROVED_MASTER);
 }
 
 #[test]
 fn approve_all_sales_matches_the_approved_baseline_canonically() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "2026-12-01", "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let (name, body) = &bundle.files[1];
-    assert_eq!(name, "NI-2026-12-01-sales.xml");
+    assert_eq!(name, "NI-cargaX-sales.xml");
     assert_canonically_equal(body, APPROVED_SALES);
 }
 
 #[test]
 fn the_decision_report_matches_the_approved_report_values() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "2026-12-01", "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     let approved: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(APPROVED_REPORT).unwrap()).unwrap();
     let ours = serde_json::to_value(&bundle.report).unwrap();
@@ -103,19 +103,19 @@ fn the_decision_report_matches_the_approved_report_values() {
 
 #[test]
 fn the_bundle_contains_only_the_two_importable_files() {
-    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "2026-12-01", "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     assert_eq!(bundle.files.len(), 2);
     assert_eq!(bundle.artifacts.len(), 0);
     assert_eq!(
         bundle.manifest.outputs,
-        ["NI-2026-12-01-master.xml", "NI-2026-12-01-sales.xml"]
+        ["NI-cargaX-master.xml", "NI-cargaX-sales.xml"]
     );
 }
 
 #[test]
 fn repeated_merges_are_byte_stable() {
-    let first = merge_approve_all(&XmlFileReader, &inputs(), "2026-12-01", "run-1").unwrap();
-    let second = merge_approve_all(&XmlFileReader, &inputs(), "2026-12-01", "run-1").unwrap();
+    let first = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
+    let second = merge_approve_all(&XmlFileReader, &inputs(), "run-1").unwrap();
     assert_eq!(first.files, second.files);
     assert_eq!(first.report, second.report);
 }
@@ -124,6 +124,6 @@ fn repeated_merges_are_byte_stable() {
 fn a_missing_input_is_reported_not_guessed() {
     let mut inputs = inputs();
     inputs.baseline_master = PathBuf::from("does-not-exist.xml");
-    let err = merge_approve_all(&XmlFileReader, &inputs, "2026-12-01", "run-1").unwrap_err();
+    let err = merge_approve_all(&XmlFileReader, &inputs, "run-1").unwrap_err();
     assert_eq!(err.code(), "MISSING_INPUT");
 }

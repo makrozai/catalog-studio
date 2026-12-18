@@ -19,8 +19,8 @@ GT is blocked and generates nothing; see `fixtures/gt/STATUS.md`.
    rewrites the folder, **Generar nuevo** uses `fecha_1`, **Cancelar** writes
    nothing. Without a configured folder the run is refused with
    "Configura la carpeta de salida en Configuraciones".
-3. Import in Business Manager: `NI-<fecha>-master.xml` first, then
-   `NI-<fecha>-sales.xml`, then reindex (`legacy/NI/CONTEXT.md:131-134`).
+3. Import in Business Manager: `NI-cargaX-master.xml` first, then
+   `NI-cargaX-sales.xml`, then reindex (`legacy/NI/CONTEXT.md:131-134`).
 4. Optional: staging merge (preview → review → decide → apply), or a
    sales-deletion preview for cleanup runs.
 
@@ -83,8 +83,8 @@ Findings are structured codes with counters, not free text
 
 From `legacy/NI/CONTEXT.md:131-134`:
 
-1. `NI-<fecha>-master.xml` → catalog `NI_master_catalog`
-2. `NI-<fecha>-sales.xml` → catalog `NI_catalog_storefront`
+1. `NI-cargaX-master.xml` → catalog `NI_master_catalog`
+2. `NI-cargaX-sales.xml` → catalog `NI_catalog_storefront`
 3. Reindex the site's search.
 
 The repository records import **modes only for HN**
@@ -104,9 +104,11 @@ Inputs — four explicit catalog paths, no folder discovery or date inference
 - staging: `backup_25-11-26_master_NI.xml`, `backup_25-11-26_storefront_NI.xml`
 - optional six artifact paths behind the "Incluir precios e inventario" toggle
   (`rust/ui/merge.slint:26-32`)
-- a `<fecha>` label (`rust/ui/merge.slint:33`); the destination is the
-  configured output root pushed as `output_root` (`rust/ui/merge.slint:34-38`),
-  so there is no output-folder picker
+- no date field: the preview lines render the clean-style names from the
+  country's `output_prefix` pushed as `output_prefix`
+  (`rust/ui/merge.slint:33-36`), and the destination is the configured output
+  root pushed as `output_root_ready`/`output_preview`
+  (`rust/ui/merge.slint:37-49`), so there is no output-folder picker
 
 Decision flow in the Merge view (`rust/ui/merge.slint:51-56`):
 **preview** (`start-inspection` shows every change with pending/approved/
@@ -116,11 +118,13 @@ reading anything while any decision is unresolved (`rust/src/lib.rs:1268-1276`),
 so no pending change is silently applied.
 
 Outputs land under `<ruta>\<YYYY-MM-DD>\NI\merge\`, written atomically: the
-two importable XMLs (`NI-<fecha>-master.xml`, `NI-<fecha>-sales.xml`), merged
-artifacts when enabled, `merge-decision.json` (the decision report, not a BM
-import), and `manifest.json`. A same-day rerun asks first (**Reemplazar** /
+two importable XMLs keep the clean-generation names
+(`NI-cargaX-master.xml`, `NI-cargaX-sales.xml`, from the country rules'
+`output_prefix`), merged artifacts when enabled with the same clean names,
+`merge-decision.json` (the decision report, not a BM import), and
+`manifest.json`. A same-day rerun asks first (**Reemplazar** /
 **Generar nuevo** / **Cancelar**), and Replace rewrites only
-`fecha\NI\merge` (`rust/crates/infrastructure/src/merge_emit.rs:10-44`,
+`<fecha>\NI\merge` (`rust/crates/infrastructure/src/merge_emit.rs:10-44`,
 `rust/src/lib.rs:1326-1343`,
 `docs/audit/2026-12-04-stage4a-merge-engine-verification.md:11`).
 
