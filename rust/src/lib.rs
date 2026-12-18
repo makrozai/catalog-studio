@@ -2201,3 +2201,26 @@ pub fn run() -> Result<(), slint::PlatformError> {
     });
     ui.run()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// R2-ni-placeholder-unpinned: the pre-inspection placeholder must be
+    /// NI's clean-generation rules prefix (`NI-cargaX`), matching the view's
+    /// default country toggle — the same value `merge_output_prefix`
+    /// derives for `Country::Ni`, never a neutral or other-country string.
+    #[test]
+    fn the_initial_merge_prefix_pins_the_ni_placeholder_value() {
+        assert_eq!(
+            initial_merge_output_prefix(),
+            merge_output_prefix(catalog_domain::Country::Ni),
+            "the placeholder must be the NI rules prefix"
+        );
+        assert_eq!(
+            initial_merge_output_prefix(),
+            "NI-cargaX",
+            "the placeholder value must stay NI-cargaX"
+        );
+    }
+}
