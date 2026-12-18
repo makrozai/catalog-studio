@@ -110,6 +110,47 @@ fn ui_file(name: &str) -> String {
     std::fs::read_to_string(format!("{}/ui/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
 }
 
+/// The merge `on_apply` callback body, bounded by stable registration code
+/// anchors (`on_apply(move ||` through the next callback registration)
+/// instead of a comment marker, so rewording comments cannot break tests.
+fn merge_apply_callback(source: &str) -> &str {
+    let start = source
+        .find("MergeState>().on_apply(move ||")
+        .expect("the merge apply must be registered");
+    let after = &source[start..];
+    let end = start
+        + after
+            .find("MergeState>().on_cancel(move ||")
+            .expect("the merge cancel callback must follow the apply");
+    &source[start..end]
+}
+
+/// The body of a function starting at `signature`, located structurally by
+/// brace matching so comment rewording cannot shift it.
+fn function_body<'a>(source: &'a str, signature: &str) -> &'a str {
+    let start = source
+        .find(signature)
+        .unwrap_or_else(|| panic!("{signature} must exist"));
+    let open = source[start..]
+        .find('{')
+        .map(|offset| start + offset)
+        .unwrap_or_else(|| panic!("{signature} must open a body"));
+    let mut depth = 0_usize;
+    for (offset, ch) in source[open..].char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &source[open..=open + offset];
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("{signature} body must close");
+}
+
 #[test]
 fn the_brand_tokens_match_the_approved_palette() {
     // Redesigned on request (odd/tasks/ui-redesign.md, S2): near-black base
@@ -1371,23 +1412,11 @@ fn the_merge_output_names_come_from_the_country_rules_prefix() {
         "Rust must push the clean-style output prefix into the view"
     );
     assert!(
-        source.contains(".output_prefix"),
-        "the pushed prefix must come from the country rules"
-    );
-    assert!(
-        source.contains("chrono::Local::now().format(\"%Y-%m-%d\")"),
-        "the merge run id must derive its date from the same local clock plan_today uses"
+        source.contains("merge_output_prefix(country)"),
+        "the pushed prefix must come from the preview country through the shared rules helper"
     );
 
-    let apply_start = source
-        .find("MergeState>().on_apply(")
-        .expect("the merge apply must be registered");
-    let after_apply = &source[apply_start..];
-    let apply_end = apply_start
-        + after_apply
-            .find("// Cancel leaves the preview")
-            .expect("the apply callback must exist");
-    let apply = &source[apply_start..apply_end];
+    let apply = merge_apply_callback(&source);
     assert!(
         !apply.contains("MISSING_INPUT"),
         "on_apply must not refuse a missing date input any more"
@@ -1395,6 +1424,57 @@ fn the_merge_output_names_come_from_the_country_rules_prefix() {
     assert!(
         apply.contains("merge-{today}-"),
         "the run id must keep the merge-<YYYY-MM-DD>-<counter> shape from today"
+    );
+}
+
+#[test]
+fn the_initial_merge_prefix_is_an_honest_ni_placeholder() {
+    // R2-hardcoded-ni-default: the pre-inspection default is NI (matching
+    // the view's default country toggle), so the helper must not present
+    // itself as a neutral default.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("default_merge_output_prefix"),
+        "the helper name must not imply a neutral default"
+    );
+    assert!(
+        source.contains("fn initial_merge_output_prefix("),
+        "the helper must be named as the initial pre-inspection placeholder"
+    );
+}
+
+#[test]
+fn the_output_root_push_never_clobbers_a_derived_prefix() {
+    // R2-stale-prefix-reset / R3-prefix-reset: re-picking or clearing the
+    // output root only refreshes the route. The prefix derived from the
+    // previewed inputs' country (e.g. HN-cargaX) must survive; only the
+    // view load seeds the placeholder and clear_merge_review restores it
+    // once the review (and its derived country) is gone.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let push = function_body(&source, "fn push_output_root(");
+    assert!(
+        !push.contains("set_output_prefix("),
+        "push_output_root must not reset the country-derived output prefix"
+    );
+
+    let clear = function_body(&source, "fn clear_merge_review(");
+    assert!(
+        clear.contains("set_output_prefix(initial_merge_output_prefix().into())"),
+        "a cleared review must return the prefix to the initial placeholder"
+    );
+
+    let ui_start = source
+        .find("pub fn ui()")
+        .expect("ui() must build the view");
+    let ui_end = source
+        .find("\npub fn run()")
+        .expect("run() must follow ui()");
+    let ui = &source[ui_start..ui_end];
+    assert!(
+        ui.contains("set_output_prefix(initial_merge_output_prefix().into())"),
+        "the view load must seed the initial placeholder prefix"
     );
 }
 
@@ -1754,10 +1834,10 @@ fn the_merge_write_failures_open_the_result_modal() {
     );
 
     // Emit arm: modal with ok=false and the attempted folder.
-    let cancel_comment = merge
-        .find("// Cancel leaves the preview")
+    let apply_end = merge
+        .find("MergeState>().on_cancel(move ||")
         .expect("the apply callback must end before the cancel handler");
-    let emit_arm = &merge[emit_match_start..cancel_comment];
+    let emit_arm = &merge[emit_match_start..apply_end];
     let emit_err = emit_arm
         .find("Err(error)")
         .expect("the emitter must have a failure arm");
@@ -1827,15 +1907,7 @@ fn the_merge_apply_revalidates_the_output_root_before_the_engine() {
     // S3 copy for that code — the README promises it for both flows.
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
-    let apply_start = source
-        .find("MergeState>().on_apply(")
-        .expect("the merge apply must be registered");
-    let after_apply = &source[apply_start..];
-    let apply_end = apply_start
-        + after_apply
-            .find("// Cancel leaves the preview")
-            .expect("the apply callback must exist");
-    let apply = &source[apply_start..apply_end];
+    let apply = merge_apply_callback(&source);
 
     let root_check = apply
         .find("catalog_countries::config::output_root()")

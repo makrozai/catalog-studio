@@ -403,6 +403,13 @@ pub fn merge_preview(
     merge_preview_with_country(reader, inputs).map(|(changes, _)| changes)
 }
 
+/// The clean-style output prefix for the merge flow's derived country:
+/// the same `rules.output_prefix` source `bundle_names` names the written
+/// files with. The view pushes this for the Salida/Resumen preview lines.
+pub fn merge_output_prefix(country: Country) -> &'static str {
+    effective_rules(country).output_prefix
+}
+
 /// The preview plus the country derived from the inputs' `catalog-id`s, so
 /// the view can render the clean-style output names before applying.
 pub fn merge_preview_with_country(

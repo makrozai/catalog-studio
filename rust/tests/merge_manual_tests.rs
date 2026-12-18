@@ -3,9 +3,10 @@
 
 use catalog_application::merge_review::{Decision, EntityId, MergeReview, MergeSource};
 use catalog_application::{
-    ArtifactInputs, MergeInputs, XmlReader, merge_approve_all, merge_manual, merge_preview,
+    ArtifactInputs, MergeInputs, XmlReader, merge_approve_all, merge_manual, merge_output_prefix,
+    merge_preview, merge_preview_with_country,
 };
-use catalog_domain::{XmlDocument, XmlNode, to_xml_string};
+use catalog_domain::{Country, XmlDocument, XmlNode, to_xml_string};
 use catalog_infrastructure::{XmlFileReader, parse_xml};
 use std::path::{Path, PathBuf};
 
@@ -25,6 +26,22 @@ const BASE_SALES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml"
 );
+const HN_CLEAN_MASTER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/current-generated/HN-cargaX-master.xml"
+);
+const HN_CLEAN_SALES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/current-generated/HN-cargaX-sales.xml"
+);
+const HN_BASE_MASTER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/merge-baseline/back_master_HN.xml"
+);
+const HN_BASE_SALES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/merge-baseline/backup_storefront_HN.xml"
+);
 
 /// The four catalog fixture inputs (the pair that reproduces the approved
 /// merge baseline), without artifacts.
@@ -36,6 +53,31 @@ fn catalog_inputs() -> MergeInputs {
         baseline_sales: PathBuf::from(BASE_SALES),
         artifacts: None,
     }
+}
+
+/// The four HN catalog fixture inputs, without artifacts.
+fn hn_inputs() -> MergeInputs {
+    MergeInputs {
+        generated_master: PathBuf::from(HN_CLEAN_MASTER),
+        generated_sales: PathBuf::from(HN_CLEAN_SALES),
+        baseline_master: PathBuf::from(HN_BASE_MASTER),
+        baseline_sales: PathBuf::from(HN_BASE_SALES),
+        artifacts: None,
+    }
+}
+
+#[test]
+fn the_preview_derives_the_output_prefix_from_the_inputs_country() {
+    // R3-derived-prefix-coverage: the pushed Salida/Resumen prefix must be
+    // tied to the country the preview derives from its inputs, never a
+    // silent NI default. Real HN fixtures -> HN rules prefix; NI -> NI.
+    let (_, ni) = merge_preview_with_country(&XmlFileReader, &catalog_inputs()).unwrap();
+    assert_eq!(ni, Country::Ni);
+    assert_eq!(merge_output_prefix(ni), "NI-cargaX");
+
+    let (_, hn) = merge_preview_with_country(&XmlFileReader, &hn_inputs()).unwrap();
+    assert_eq!(hn, Country::Hn);
+    assert_eq!(merge_output_prefix(hn), "HN-cargaX");
 }
 
 /// A minimal `<pricebooks>` document with one amount per table.

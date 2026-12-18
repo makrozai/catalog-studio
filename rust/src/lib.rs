@@ -28,7 +28,7 @@ use catalog_application::{
     ArtifactInputs, Artifacts, CleanBundle, DECISION_REPORT_FILE, Decision, GenerateCleanCatalog,
     InspectWorkbook, InspectionEvent, InspectionState, MergeBundle, MergeEvent, MergeInputs,
     MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, XmlReader, merge_manual,
-    merge_preview_with_country, transition,
+    merge_output_prefix, merge_preview_with_country, transition,
 };
 use catalog_infrastructure::{
     CalamineReader, OutputError, OutputPlan, OutputStrategy, ReplaceStash, XmlFileReader,
@@ -339,7 +339,9 @@ fn refresh_merge_view(ui: &MainWindow, flow: &FlowState) {
     merge.set_rows(merge_rows_model(review.rows(flow.merge_filter)));
 }
 
-/// Drops the review and clears everything the preview had pushed.
+/// Drops the review and clears everything the preview had pushed; with no
+/// derived country left, the prefix returns to the pre-inspection
+/// placeholder.
 fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
     flow.merge_review = None;
     flow.merge_filter = ReviewFilter::All;
@@ -351,14 +353,15 @@ fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
     merge.set_can_apply(false);
     merge.set_filter("all".into());
     merge.set_error_code("".into());
-    merge.set_output_prefix(default_merge_output_prefix().into());
+    merge.set_output_prefix(initial_merge_output_prefix().into());
 }
 
-/// The clean-style output prefix the merge view renders before the inputs'
-/// country is known: derived from the same country rules source the clean
+/// The placeholder prefix the merge view renders before any preview derives
+/// the inputs' country: NI, matching the view's default country toggle, not
+/// a neutral value. Derived from the same country rules source the clean
 /// generation (`bundle_names`/`rules.output_prefix`) uses.
-fn default_merge_output_prefix() -> &'static str {
-    catalog_countries::effective_rules(catalog_domain::Country::Ni).output_prefix
+fn initial_merge_output_prefix() -> &'static str {
+    merge_output_prefix(catalog_domain::Country::Ni)
 }
 
 /// The files the emitter writes into a merge run folder, in the order the
@@ -395,16 +398,14 @@ fn merge_result_summary(bundle: &MergeBundle, file_count: usize) -> String {
 /// disables it again. The Resumen line reads the destination preview
 /// (F4): today's date folder under the root, because the country segment
 /// only exists after the engine runs. Called when the view loads and
-/// from both Configuraciones output-root callbacks.
+/// from both Configuraciones output-root callbacks. Never touches
+/// `output_prefix`: a preview-derived country prefix must survive
+/// re-picking or clearing the route.
 fn push_output_root(ui: &MainWindow) {
     let root = catalog_countries::config::output_root().unwrap_or_default();
     let ready = !root.is_empty();
     let merge = ui.global::<MergeState>();
     merge.set_output_root_ready(ready);
-    // S2/S3: the preview lines render the clean-style names from a pushed
-    // prefix instead of a hardcoded country. Until the preview derives the
-    // real country from the inputs, the NI rules' prefix is the default.
-    merge.set_output_prefix(default_merge_output_prefix().into());
     // F4: `<root>\<YYYY-MM-DD>` from the same helper `plan_today` plans
     // with. An empty root previews nothing, exactly like `plan` treats
     // it as missing.
@@ -1182,7 +1183,7 @@ fn register_merge_callbacks(
 
             match merge_preview_with_country(&XmlFileReader, &inputs) {
                 Ok((changes, country)) => {
-                    let prefix = catalog_countries::effective_rules(country).output_prefix;
+                    let prefix = merge_output_prefix(country);
                     merge.set_output_prefix(prefix.into());
                     let stage =
                         merge_transition(next, MergeEvent::InspectionFinished).expect("legal");
@@ -2160,6 +2161,11 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
         settings.set_status_error(true);
     }
     push_image_defaults(&ui, "NI");
+    // S2/S3: seed the pre-inspection prefix placeholder at view load; a
+    // preview then derives the real prefix from the inputs' country and
+    // re-picking/clearing the output root never resets it.
+    ui.global::<MergeState>()
+        .set_output_prefix(initial_merge_output_prefix().into());
     // T7/S3: the merge view's Apply gate and Resumen read the configured
     // route from the first paint.
     push_output_root(&ui);
