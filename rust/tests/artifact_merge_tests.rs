@@ -482,7 +482,7 @@ fn the_report_counts_every_category_of_change_and_they_are_exhaustive() {
 
     let mut inputs = catalog_inputs();
     inputs.artifacts = Some(artifact_inputs);
-    let bundle = merge_approve_all(&XmlFileReader, &inputs, "2026-12-01", "run-1").unwrap();
+    let bundle = merge_approve_all(&XmlFileReader, &inputs, "run-1").unwrap();
 
     let _ = std::fs::remove_dir_all(&dir);
 
@@ -534,9 +534,9 @@ fn the_report_counts_every_category_of_change_and_they_are_exhaustive() {
             .map(|(name, _)| name.as_str())
             .collect::<Vec<_>>(),
         [
-            "NI-2026-12-01-pricebook-list.xml",
-            "NI-2026-12-01-pricebook-sale.xml",
-            "NI-2026-12-01-inventory.xml",
+            "NI-cargaX-pricebook-list.xml",
+            "NI-cargaX-pricebook-sale.xml",
+            "NI-cargaX-inventory.xml",
         ]
     );
     assert_eq!(

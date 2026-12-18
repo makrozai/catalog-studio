@@ -117,11 +117,15 @@ configured explicitly rather than inheriting NI behavior:
 - Artifact policies: price books `HNL_list_price` / `HNL_sale_price`,
   inventory `HN_ecomm_inventory`; artifact files behind the same toggle
   (feature spec S3, `odd/tasks/ni-hn-functional.md`).
-- Outputs: `HN-<fecha>-master.xml` / `HN-<fecha>-sales.xml`, mirroring NI's
-  naming, under `<ruta>\<YYYY-MM-DD>\HN\merge\` with `merge-decision.json`
-  and `manifest.json`; a same-day rerun asks first (**Reemplazar** /
-  **Generar nuevo** / **Cancelar**)
-  (`rust/crates/infrastructure/src/merge_emit.rs:10-44`,
+- Outputs keep the clean-generation names, derived from `rules.output_prefix`
+  (`bundle_names`): `HN-cargaX-master.xml` / `HN-cargaX-sales.xml`, plus
+  `HN-cargaX-pricebook-HNL_list_price.xml`,
+  `HN-cargaX-pricebook-HNL_sale_price.xml` and `HN-cargaX-inventory.xml` when
+  artifacts are enabled, under `<ruta>\<YYYY-MM-DD>\HN\merge\` with
+  `merge-decision.json` and `manifest.json`; a same-day rerun asks first
+  (**Reemplazar** / **Generar nuevo** / **Cancelar**)
+  (`rust/crates/application/src/merge_bundle.rs:294-315`,
+  `rust/crates/infrastructure/src/merge_emit.rs:10-44`,
   `rust/src/lib.rs:1326-1343`).
 - Flow: preview → review → decide → apply; unresolved decisions are refused
   before any read (`rust/src/lib.rs:1268-1276`).

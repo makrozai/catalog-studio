@@ -1,5 +1,5 @@
 import { FilledButton, LinearProgressIndicator, TextButton } from "@material";
-import { HorizontalBox, LineEdit, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
 import { BrandColors, BrandFonts } from "brand.slint";
 import { Toggle } from "widgets.slint";
 
@@ -30,7 +30,10 @@ export global MergeState {
     in-out property <string> staging_list: "";
     in-out property <string> staging_sale: "";
     in-out property <string> staging_inventory: "";
-    in-out property <string> fecha: "";
+    // S2/S3: the clean-style output prefix Rust pushes (`rules.output_prefix`,
+    // e.g. `NI-cargaX` / `HN-cargaX`), used by the Salida and Resumen preview
+    // lines so the merged files render the same names as the clean run.
+    in-out property <string> output_prefix: "";
     // S1/S3: whether Rust has pushed a non-empty configured output root
     // (view load, pick, clear). The Apply gate reads it; the Resumen
     // line reads `output_preview`. The root string itself has no reader
@@ -330,29 +333,6 @@ export component MergeReviewFlow inherits VerticalBox {
                 font-weight: 600;
             }
 
-            HorizontalBox {
-                spacing: 12px;
-                // The label and the date field sit at their relative
-                // sizes; the spare space stays empty instead of
-                // stretching the date input.
-                alignment: start;
-
-                Text {
-                    text: "Fecha";
-                    width: 22%;
-                    color: BrandColors.text;
-                    font-family: BrandFonts.body;
-                    font-size: 13px;
-                    overflow: elide;
-                }
-
-                LineEdit {
-                    width: 30%;
-                    text <=> MergeState.fecha;
-                    placeholder-text: "2026-12-03";
-                }
-            }
-
             if !MergeState.output_root_ready : Text {
                 text: "Configura la carpeta de salida en Configuraciones";
                 color: BrandColors.error;
@@ -362,7 +342,7 @@ export component MergeReviewFlow inherits VerticalBox {
             }
 
             Text {
-                text: "Salida: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml";
+                text: "Salida: \{MergeState.output_prefix}-master.xml · \{MergeState.output_prefix}-sales.xml";
                 color: BrandColors.action;
                 font-family: BrandFonts.mono;
                 font-size: 13px;
@@ -746,7 +726,7 @@ export component MergeReviewFlow inherits VerticalBox {
             }
 
             Text {
-                text: "Resumen: NI-\{MergeState.fecha}-master.xml · NI-\{MergeState.fecha}-sales.xml → \{MergeState.output_preview}\\…";
+                text: "Resumen: \{MergeState.output_prefix}-master.xml · \{MergeState.output_prefix}-sales.xml → \{MergeState.output_preview}\\…";
                 color: BrandColors.text_muted;
                 font-family: BrandFonts.mono;
                 font-size: 12px;
@@ -763,7 +743,6 @@ export component MergeReviewFlow inherits VerticalBox {
                 FilledButton {
                     text: "Aplicar decisiones";
                     enabled: MergeState.can_apply
-                        && MergeState.fecha != ""
                         && MergeState.output_root_ready;
                     clicked => { MergeState.apply(); }
                 }

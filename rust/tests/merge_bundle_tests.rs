@@ -8,8 +8,8 @@ use catalog_infrastructure::ReplaceStash;
 use catalog_infrastructure::merge_emit::emit_merge_bundle;
 use std::path::{Path, PathBuf};
 
-const MASTER_NAME: &str = "NI-2026-12-01-master.xml";
-const SALES_NAME: &str = "NI-2026-12-01-sales.xml";
+const MASTER_NAME: &str = "NI-cargaX-master.xml";
+const SALES_NAME: &str = "NI-cargaX-sales.xml";
 
 fn minimal_bundle(run_id: &str) -> MergeBundle {
     MergeBundle {

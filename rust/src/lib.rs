@@ -28,7 +28,7 @@ use catalog_application::{
     ArtifactInputs, Artifacts, CleanBundle, DECISION_REPORT_FILE, Decision, GenerateCleanCatalog,
     InspectWorkbook, InspectionEvent, InspectionState, MergeBundle, MergeEvent, MergeInputs,
     MergeReview, MergeStage, ProgressEvent, ReviewFilter, ReviewRow, XmlReader, merge_manual,
-    merge_preview, transition,
+    merge_output_prefix, merge_preview_with_country, transition,
 };
 use catalog_infrastructure::{
     CalamineReader, OutputError, OutputPlan, OutputStrategy, ReplaceStash, XmlFileReader,
@@ -339,7 +339,9 @@ fn refresh_merge_view(ui: &MainWindow, flow: &FlowState) {
     merge.set_rows(merge_rows_model(review.rows(flow.merge_filter)));
 }
 
-/// Drops the review and clears everything the preview had pushed.
+/// Drops the review and clears everything the preview had pushed; with no
+/// derived country left, the prefix returns to the pre-inspection
+/// placeholder.
 fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
     flow.merge_review = None;
     flow.merge_filter = ReviewFilter::All;
@@ -351,6 +353,15 @@ fn clear_merge_review(ui: &MainWindow, flow: &mut FlowState) {
     merge.set_can_apply(false);
     merge.set_filter("all".into());
     merge.set_error_code("".into());
+    merge.set_output_prefix(initial_merge_output_prefix().into());
+}
+
+/// The placeholder prefix the merge view renders before any preview derives
+/// the inputs' country: NI, matching the view's default country toggle, not
+/// a neutral value. Derived from the same country rules source the clean
+/// generation (`bundle_names`/`rules.output_prefix`) uses.
+fn initial_merge_output_prefix() -> &'static str {
+    merge_output_prefix(catalog_domain::Country::Ni)
 }
 
 /// The files the emitter writes into a merge run folder, in the order the
@@ -387,7 +398,9 @@ fn merge_result_summary(bundle: &MergeBundle, file_count: usize) -> String {
 /// disables it again. The Resumen line reads the destination preview
 /// (F4): today's date folder under the root, because the country segment
 /// only exists after the engine runs. Called when the view loads and
-/// from both Configuraciones output-root callbacks.
+/// from both Configuraciones output-root callbacks. Never touches
+/// `output_prefix`: a preview-derived country prefix must survive
+/// re-picking or clearing the route.
 fn push_output_root(ui: &MainWindow) {
     let root = catalog_countries::config::output_root().unwrap_or_default();
     let ready = !root.is_empty();
@@ -1168,8 +1181,10 @@ fn register_merge_callbacks(
             merge.set_run_state("Inspecting".into());
             merge.set_error_code("".into());
 
-            match merge_preview(&XmlFileReader, &inputs) {
-                Ok(changes) => {
+            match merge_preview_with_country(&XmlFileReader, &inputs) {
+                Ok((changes, country)) => {
+                    let prefix = merge_output_prefix(country);
+                    merge.set_output_prefix(prefix.into());
                     let stage =
                         merge_transition(next, MergeEvent::InspectionFinished).expect("legal");
                     let mut flow = flow.borrow_mut();
@@ -1300,14 +1315,10 @@ fn register_merge_callbacks(
                 Ok(next) => next,
                 Err(_) => return,
             };
-            // The date is the only output field left in the view; the
-            // folder comes from the configured route (T7).
-            let fecha = merge.get_fecha().to_string();
-            let fecha = fecha.trim();
-            if fecha.is_empty() {
-                merge.set_error_code("MISSING_INPUT".into());
-                return;
-            }
+            // S1/S3: no manual date input. The run id takes today's local
+            // date from the same clock source `plan_today` plans the folder
+            // with, keeping its `merge-<YYYY-MM-DD>-<counter>` shape.
+            let today = chrono::Local::now().format("%Y-%m-%d").to_string();
             // S3: without a configured output root nothing is written. The
             // pushed `output_root_ready` only refreshes at startup/pick/
             // clear, so the live config is re-read here: a root that was
@@ -1335,7 +1346,7 @@ fn register_merge_callbacks(
             let run_id = {
                 let mut flow = flow.borrow_mut();
                 flow.merge_counter += 1;
-                format!("merge-{fecha}-{}", flow.merge_counter)
+                format!("merge-{today}-{}", flow.merge_counter)
             };
             merge.set_run_state("Applying".into());
             merge.set_error_code("".into());
@@ -1346,7 +1357,7 @@ fn register_merge_callbacks(
                 let flow = flow.borrow();
                 let review = flow.merge_review.as_ref().expect("checked above");
                 let inputs = merge_inputs_from(&merge);
-                merge_manual(&XmlFileReader, &inputs, fecha, &run_id, review)
+                merge_manual(&XmlFileReader, &inputs, &run_id, review)
             };
             let bundle = match outcome {
                 Ok(bundle) => bundle,
@@ -2150,6 +2161,11 @@ pub fn ui() -> Result<MainWindow, slint::PlatformError> {
         settings.set_status_error(true);
     }
     push_image_defaults(&ui, "NI");
+    // S2/S3: seed the pre-inspection prefix placeholder at view load; a
+    // preview then derives the real prefix from the inputs' country and
+    // re-picking/clearing the output root never resets it.
+    ui.global::<MergeState>()
+        .set_output_prefix(initial_merge_output_prefix().into());
     // T7/S3: the merge view's Apply gate and Resumen read the configured
     // route from the first paint.
     push_output_root(&ui);
@@ -2184,4 +2200,27 @@ pub fn run() -> Result<(), slint::PlatformError> {
         spawn_update_check(&ui, false);
     });
     ui.run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// R2-ni-placeholder-unpinned: the pre-inspection placeholder must be
+    /// NI's clean-generation rules prefix (`NI-cargaX`), matching the view's
+    /// default country toggle — the same value `merge_output_prefix`
+    /// derives for `Country::Ni`, never a neutral or other-country string.
+    #[test]
+    fn the_initial_merge_prefix_pins_the_ni_placeholder_value() {
+        assert_eq!(
+            initial_merge_output_prefix(),
+            merge_output_prefix(catalog_domain::Country::Ni),
+            "the placeholder must be the NI rules prefix"
+        );
+        assert_eq!(
+            initial_merge_output_prefix(),
+            "NI-cargaX",
+            "the placeholder value must stay NI-cargaX"
+        );
+    }
 }

@@ -110,6 +110,149 @@ fn ui_file(name: &str) -> String {
     std::fs::read_to_string(format!("{}/ui/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
 }
 
+/// The merge `on_apply` callback body, bounded by stable registration code
+/// anchors (`on_apply(move ||` through the next callback registration)
+/// instead of a comment marker, so rewording comments cannot break tests.
+///
+/// Adjacency contract: the slice ends at the `on_cancel(move ||`
+/// registration that must immediately follow the apply registration.
+/// Registering any other callback between `on_apply` and `on_cancel` (or
+/// dropping `move` from either closure) is a contract change: it would fold
+/// that registration into the apply slice, so this helper fails loudly
+/// instead of silently absorbing it.
+fn merge_apply_callback(source: &str) -> &str {
+    let start = source
+        .find("MergeState>().on_apply(move ||")
+        .expect("merge_apply_callback contract: the merge apply must be registered as `MergeState>().on_apply(move ||`");
+    let after = &source[start..];
+    let end = start
+        + after
+            .find("MergeState>().on_cancel(move ||")
+            .expect("merge_apply_callback contract: the apply slice must end at the next callback registration (`on_cancel(move ||`) — inserting a callback between apply and cancel breaks the anchor");
+    let slice = &source[start..end];
+    // The anchor is the apply registration itself; any other registration
+    // found past it would have been folded into the slice, so a consumer
+    // assertion could be satisfied by text outside the apply callback.
+    let body = &slice["MergeState>().on_apply(move ||".len()..];
+    assert!(
+        !body.contains("MergeState>().on_"),
+        "merge_apply_callback contract: the apply slice must end at the next callback registration (`on_cancel`) — another registration was folded between apply and cancel"
+    );
+    slice
+}
+
+/// The `ui()` body, bounded by the `pub fn run()` that follows it.
+///
+/// Adjacency contract: `pub fn run()` must be the next top-level `pub fn`
+/// after `ui()`; inserting another function between them would extend the
+/// slice, so the panic message names this contract explicitly.
+fn ui_body(source: &str) -> &str {
+    let start = source
+        .find("pub fn ui()")
+        .expect("ui_body contract: `pub fn ui()` must build the view in lib.rs");
+    let after = &source[start..];
+    let end = after.find("\npub fn run()").expect(
+        "ui_body contract: the ui() slice ends at the next top-level function `pub fn run()` — inserting another function between ui() and run() breaks the anchor",
+    );
+    let body = &after[..end];
+    assert!(
+        !body["pub fn ui()".len()..].contains("\npub fn "),
+        "ui_body contract: the slice between ui() and run() must hold no other top-level `pub fn` — insert nothing between ui() and run()"
+    );
+    body
+}
+
+/// The body of a function starting at `signature`, located structurally by
+/// brace matching so comment rewording cannot shift it. Braces inside
+/// string literals, char literals and `//` / `/* */` comments are skipped,
+/// so an unbalanced brace in a literal cannot truncate the slice.
+fn function_body<'a>(source: &'a str, signature: &str) -> &'a str {
+    let start = source
+        .find(signature)
+        .unwrap_or_else(|| panic!("{signature} must exist"));
+    let open = source[start..]
+        .find('{')
+        .map(|offset| start + offset)
+        .unwrap_or_else(|| panic!("{signature} must open a body"));
+    let bytes = source.as_bytes();
+    let mut depth = 0_usize;
+    let mut i = open;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'/' if bytes.get(i + 1) == Some(&b'/') => {
+                i += 2;
+                while i < bytes.len() && bytes[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if bytes.get(i + 1) == Some(&b'*') => {
+                i += 2;
+                let mut nest = 1_usize;
+                while i < bytes.len() && nest > 0 {
+                    if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+                        nest += 1;
+                        i += 2;
+                    } else if bytes[i] == b'*' && bytes.get(i + 1) == Some(&b'/') {
+                        nest -= 1;
+                        i += 2;
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+            b'"' => {
+                i += 1;
+                while i < bytes.len() {
+                    if bytes[i] == b'\\' {
+                        i += 2;
+                    } else if bytes[i] == b'"' {
+                        i += 1;
+                        break;
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+            b'\'' => {
+                // Only a char literal skips its content; a lifetime tick
+                // (`'a`) is ordinary code.
+                let mut j = i + 1;
+                if bytes.get(j) == Some(&b'\\') {
+                    j += 1;
+                    let limit = (j + 16).min(bytes.len());
+                    while j < limit && bytes[j] != b'\'' {
+                        j += 1;
+                    }
+                    if bytes.get(j) == Some(&b'\'') {
+                        i = j + 1;
+                        continue;
+                    }
+                } else if let Some(ch) = source[j..].chars().next() {
+                    let close = j + ch.len_utf8();
+                    if bytes.get(close) == Some(&b'\'') {
+                        i = close + 1;
+                        continue;
+                    }
+                }
+                i += 1;
+            }
+            b'{' => {
+                depth += 1;
+                i += 1;
+            }
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &source[open..=i];
+                }
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    panic!("{signature} body must close");
+}
+
 #[test]
 fn the_brand_tokens_match_the_approved_palette() {
     // Redesigned on request (odd/tasks/ui-redesign.md, S2): near-black base
@@ -413,7 +556,7 @@ fn the_merge_state_exposes_its_inputs_review_and_callbacks() {
         "in-out property <int> rejected_count: 0;",
         "in-out property <bool> can_apply: false;",
         "in-out property <string> filter: \"all\";",
-        "in-out property <string> fecha: \"\";",
+        "in-out property <string> output_prefix: \"\";",
         "in-out property <bool> output_root_ready: false;",
     ] {
         assert!(source.contains(needle), "missing {needle}");
@@ -457,7 +600,7 @@ fn the_preview_is_invoked_from_exactly_one_callback() {
     // site would mean two sources of the changeset.
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
-    assert_eq!(source.matches("merge_preview(").count(), 1);
+    assert_eq!(source.matches("merge_preview_with_country(").count(), 1);
 }
 
 #[test]
@@ -725,7 +868,7 @@ fn the_exported_manifest_is_the_serde_json_contract() {
             r"C:\data\HN-cargaX-master.xml".to_string(),
             "HN-cargaX-sales.xml".to_string(),
         ],
-        outputs: vec!["HN-2026-12-03-master.xml".to_string()],
+        outputs: vec!["HN-cargaX-master.xml".to_string()],
         artifacts: vec![],
         reports: vec![],
         notes: vec!["quoted \"note\"\nsecond line".to_string()],
@@ -1268,12 +1411,17 @@ fn the_merge_apply_gate_reads_the_configured_route() {
     let flat: String = view.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
         "in-out property <bool> output_root_ready: false;",
-        "enabled: MergeState.can_apply && MergeState.fecha != \"\" && MergeState.output_root_ready;",
+        "enabled: MergeState.can_apply && MergeState.output_root_ready;",
+        r"Salida: \{MergeState.output_prefix}-master.xml · \{MergeState.output_prefix}-sales.xml",
         r"→ \{MergeState.output_preview}\\…",
         "Configura la carpeta de salida en Configuraciones",
     ] {
         assert!(flat.contains(needle), "missing {needle}");
     }
+    assert!(
+        !view.contains("fecha"),
+        "the merge view must not expose or render a date input"
+    );
     assert!(
         !view.contains("Ver resultado"),
         "the Completed card must not offer Ver resultado"
@@ -1295,8 +1443,10 @@ fn the_merge_resumen_previews_the_dated_destination_folder() {
         "MergeState must expose the destination preview"
     );
     assert!(
-        view.contains(r"→ \{MergeState.output_preview}\\…"),
-        "the Resumen must render the dated preview with the open country folder"
+        view.contains(
+            r"Resumen: \{MergeState.output_prefix}-master.xml · \{MergeState.output_prefix}-sales.xml → \{MergeState.output_preview}\\…"
+        ),
+        "the Resumen must render the clean-style names with the dated preview"
     );
     assert!(
         !view.contains(r"→ \{MergeState.output_root}"),
@@ -1327,6 +1477,222 @@ fn the_merge_resumen_previews_the_dated_destination_folder() {
     assert!(
         body.contains("\"{}\\\\{}\""),
         "the preview must join the root and today's date with a backslash"
+    );
+}
+
+#[test]
+fn the_merge_output_names_come_from_the_country_rules_prefix() {
+    // S1/S2/S3: no manual date input, and the preview lines render the same
+    // clean-generation names (`<prefix>-master.xml` / `-sales.xml`) from a
+    // Rust-pushed prefix, never a hardcoded NI string or a typed date.
+    let view = ui_file("merge.slint");
+    assert!(
+        !view.contains("fecha"),
+        "the merge view must not keep any fecha property or interpolation"
+    );
+    assert!(
+        !view.contains("text: \"Fecha\""),
+        "the Fecha field label must be gone"
+    );
+    assert!(
+        view.contains("in-out property <string> output_prefix: \"\";"),
+        "MergeState must expose the pushed output prefix"
+    );
+    assert!(
+        view.contains(r"Salida: \{MergeState.output_prefix}-master.xml"),
+        "the Salida line must render the pushed prefix"
+    );
+
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("get_fecha"),
+        "on_apply must not read a removed fecha input"
+    );
+    assert!(
+        source.contains("set_output_prefix("),
+        "Rust must push the clean-style output prefix into the view"
+    );
+    assert!(
+        source.contains("merge_output_prefix(country)"),
+        "the pushed prefix must come from the preview country through the shared rules helper"
+    );
+
+    let apply = merge_apply_callback(&source);
+    assert!(
+        !apply.contains("MISSING_INPUT"),
+        "on_apply must not refuse a missing date input any more"
+    );
+    assert!(
+        apply.contains("merge-{today}-"),
+        "the run id must keep the merge-<YYYY-MM-DD>-<counter> shape from today"
+    );
+    // R2-date-source-assertion-dropped: the run id's date must come from
+    // the same local clock `plan_today` plans the folder with, so the id
+    // and the destination folder date can never disagree.
+    assert!(
+        apply.contains("chrono::Local::now()"),
+        "the run id date must be read from the local clock (chrono::Local::now), the same clock plan_today uses"
+    );
+    assert!(
+        apply.contains(".format(\"%Y-%m-%d\")"),
+        "the run id must format the local date as YYYY-MM-DD, like plan_today's folder"
+    );
+}
+
+#[test]
+fn the_initial_merge_prefix_is_an_honest_ni_placeholder() {
+    // R2-hardcoded-ni-default: the pre-inspection default is NI (matching
+    // the view's default country toggle), so the helper must not present
+    // itself as a neutral default.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(
+        !source.contains("default_merge_output_prefix"),
+        "the helper name must not imply a neutral default"
+    );
+    assert!(
+        source.contains("fn initial_merge_output_prefix("),
+        "the helper must be named as the initial pre-inspection placeholder"
+    );
+    // R2-ni-placeholder-unpinned: the value itself is pinned behaviorally
+    // by the `the_initial_merge_prefix_pins_the_ni_placeholder_value` unit
+    // test in lib.rs (`initial_merge_output_prefix()` == the NI rules
+    // prefix == "NI-cargaX"), so the NI contract cannot drift while this
+    // test stays green. The view wiring (load and clear) is pinned by
+    // `the_output_root_push_never_clobbers_a_derived_prefix`.
+}
+
+#[test]
+fn the_apply_slice_ends_at_the_cancel_registration() {
+    // R3-apply-slice-adjacency: the slice must stop before `on_cancel`, so
+    // an assertion about the apply body can never be satisfied by text that
+    // lives in the next callback.
+    let synthetic = concat!(
+        "ui.global::<MergeState>().on_apply(move || {\n",
+        "    let _ = 1;\n",
+        "});\n",
+        "ui.global::<MergeState>().on_cancel(move || {});\n",
+    );
+    let apply = merge_apply_callback(synthetic);
+    assert!(
+        !apply.contains("on_cancel"),
+        "the apply slice must end before the cancel registration: {apply}"
+    );
+}
+
+#[test]
+#[should_panic(expected = "merge_apply_callback contract")]
+fn the_apply_slice_rejects_a_callback_folded_between_apply_and_cancel() {
+    // R3-apply-slice-adjacency: another registration between apply and
+    // cancel would be silently absorbed into the apply body, so the helper
+    // must fail with its contract message instead.
+    let synthetic = concat!(
+        "ui.global::<MergeState>().on_apply(move || {\n",
+        "    let _ = 1;\n",
+        "});\n",
+        "ui.global::<MergeState>().on_something_else(move || {});\n",
+        "ui.global::<MergeState>().on_cancel(move || {});\n",
+    );
+    let _ = merge_apply_callback(synthetic);
+}
+
+#[test]
+#[should_panic(expected = "merge_apply_callback contract")]
+fn the_apply_slice_names_the_adjacency_contract_when_cancel_is_missing() {
+    // R2-callback-order-anchor: a missing terminator must explain the
+    // adjacency contract instead of failing with a generic message.
+    let synthetic = "ui.global::<MergeState>().on_apply(move || { let _ = 1; });\n";
+    let _ = merge_apply_callback(synthetic);
+}
+
+#[test]
+fn function_body_ignores_braces_inside_literals_and_comments() {
+    // R2-brace-matching-ignores-lexicals / R3-brace-matcher-literals: a `}`
+    // inside a string, a char literal or a comment must not end the slice
+    // early, or the consuming assertions would inspect a truncated body
+    // and pass without ever reaching the real end of the function.
+    let synthetic = concat!(
+        "fn sample() {\n",
+        "    let brace = \"}\";\n",
+        "    let escaped = \"\\\"}\\\"\";\n",
+        "    let close = '}';\n",
+        "    let escaped_char = '\\'';\n",
+        "    // a } in a line comment\n",
+        "    /* a } in a block comment */\n",
+        "    set_output_prefix(\"tail-marker\");\n",
+        "}\n",
+    );
+    let body = function_body(synthetic, "fn sample(");
+    assert!(
+        body.contains("set_output_prefix(\"tail-marker\")"),
+        "a brace inside a literal or comment must not truncate the body: {body}"
+    );
+    assert!(
+        body.ends_with('}'),
+        "the body must run through its real closing brace: {body}"
+    );
+}
+
+#[test]
+fn function_body_still_closes_on_real_nested_braces() {
+    // PRESERVE: without any literal noise the helper still returns the
+    // whole function body, nested braces included.
+    let synthetic = concat!(
+        "fn sample() {\n",
+        "    if flag {\n",
+        "        set_output_prefix(\"tail-marker\");\n",
+        "    }\n",
+        "}\n",
+    );
+    let body = function_body(synthetic, "fn sample(");
+    assert!(
+        body.ends_with('}'),
+        "nested braces must still close the body: {body}"
+    );
+    assert!(body.contains("set_output_prefix(\"tail-marker\")"));
+}
+
+#[test]
+#[should_panic(expected = "ui_body contract")]
+fn ui_body_names_its_ordering_contract() {
+    // R2-callback-order-anchor: moving another function between ui() and
+    // run() must fail with the contract message, not a generic anchor miss.
+    let synthetic = concat!(
+        "pub fn ui() -> i32 {\n",
+        "    1\n",
+        "}\n",
+        "pub fn helper() {}\n",
+        "pub fn run() {}\n",
+    );
+    let _ = ui_body(synthetic);
+}
+
+#[test]
+fn the_output_root_push_never_clobbers_a_derived_prefix() {
+    // R2-stale-prefix-reset / R3-prefix-reset: re-picking or clearing the
+    // output root only refreshes the route. The prefix derived from the
+    // previewed inputs' country (e.g. HN-cargaX) must survive; only the
+    // view load seeds the placeholder and clear_merge_review restores it
+    // once the review (and its derived country) is gone.
+    let source =
+        std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let push = function_body(&source, "fn push_output_root(");
+    assert!(
+        !push.contains("set_output_prefix("),
+        "push_output_root must not reset the country-derived output prefix"
+    );
+
+    let clear = function_body(&source, "fn clear_merge_review(");
+    assert!(
+        clear.contains("set_output_prefix(initial_merge_output_prefix().into())"),
+        "a cleared review must return the prefix to the initial placeholder"
+    );
+
+    let ui = ui_body(&source);
+    assert!(
+        ui.contains("set_output_prefix(initial_merge_output_prefix().into())"),
+        "the view load must seed the initial placeholder prefix"
     );
 }
 
@@ -1685,11 +2051,13 @@ fn the_merge_write_failures_open_the_result_modal() {
         "a Replace clear failure must open the modal with the attempted folder"
     );
 
-    // Emit arm: modal with ok=false and the attempted folder.
-    let cancel_comment = merge
-        .find("// Cancel leaves the preview")
-        .expect("the apply callback must end before the cancel handler");
-    let emit_arm = &merge[emit_match_start..cancel_comment];
+    // Emit arm: modal with ok=false and the attempted folder. Same
+    // adjacency contract as `merge_apply_callback`: the apply slice ends at
+    // the `on_cancel` registration that immediately follows it.
+    let apply_end = merge
+        .find("MergeState>().on_cancel(move ||")
+        .expect("merge_apply_callback contract: the apply slice must end at the next callback registration (`on_cancel`)");
+    let emit_arm = &merge[emit_match_start..apply_end];
     let emit_err = emit_arm
         .find("Err(error)")
         .expect("the emitter must have a failure arm");
@@ -1759,15 +2127,7 @@ fn the_merge_apply_revalidates_the_output_root_before_the_engine() {
     // S3 copy for that code — the README promises it for both flows.
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
-    let apply_start = source
-        .find("MergeState>().on_apply(")
-        .expect("the merge apply must be registered");
-    let after_apply = &source[apply_start..];
-    let apply_end = apply_start
-        + after_apply
-            .find("// Cancel leaves the preview")
-            .expect("the apply callback must exist");
-    let apply = &source[apply_start..apply_end];
+    let apply = merge_apply_callback(&source);
 
     let root_check = apply
         .find("catalog_countries::config::output_root()")
@@ -1885,12 +2245,7 @@ fn ui_registers_the_extracted_conflict_and_run_result_callbacks() {
     let source =
         std::fs::read_to_string(format!("{}/src/lib.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
 
-    let ui_start = source.find("pub fn ui()").expect("ui() must exist");
-    let after_ui = &source[ui_start..];
-    let run_offset = after_ui
-        .find("pub fn run()")
-        .expect("run() must follow ui()");
-    let ui_body = &after_ui[..run_offset];
+    let ui_body = ui_body(&source);
 
     assert!(
         ui_body.contains("register_conflict_callbacks(&ui"),

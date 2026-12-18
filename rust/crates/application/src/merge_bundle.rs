@@ -11,7 +11,7 @@ use crate::engine::merge::{merge_master_decided, merge_sales_decided};
 use crate::generate_clean::iso_utc_now;
 use crate::merge_review::{Decision, DecisionJournal, MergeReview, MergeSource, ProposedChange};
 use crate::ports::XmlReader;
-use catalog_countries::effective_rules;
+use catalog_countries::{bundle_names, effective_rules};
 use catalog_domain::{
     ArtifactManifest, ArtifactReport, Country, DecisionRecord, MasterReport, MergeReport,
     ReadError, SalesReport, XmlDocument, XmlNode, to_xml_string,
@@ -23,8 +23,8 @@ use std::path::PathBuf;
 /// emitter writes the file under the same name, so the two cannot drift.
 pub const DECISION_REPORT_FILE: &str = "merge-decision.json";
 
-/// The four XML inputs, supplied explicitly by the caller. No discovery, no
-/// date inference: `<fecha>` and every path are the caller's decision.
+/// The four XML inputs, supplied explicitly by the caller. No discovery and
+/// no date inference inside the engine: every path is the caller's decision.
 #[derive(Debug, Clone)]
 pub struct MergeInputs {
     pub generated_master: PathBuf,
@@ -281,18 +281,19 @@ fn run_merges(
 fn merge_with(
     reader: &dyn XmlReader,
     inputs: &MergeInputs,
-    fecha: &str,
     run_id: &str,
     journal: &mut DecisionJournal<'_>,
     decisions: Option<DecisionRecord>,
 ) -> Result<MergeBundle, MergeError> {
     let merged = run_merges(reader, inputs, journal)?;
 
-    // Output names carry the derived country: `NI-<fecha>-*` for NI inputs,
-    // `HN-<fecha>-*` for HN inputs — the same pattern per country.
-    let prefix = merged.country.code();
-    let master_name = format!("{prefix}-{fecha}-master.xml");
-    let sales_name = format!("{prefix}-{fecha}-sales.xml");
+    // S2: the merged files carry the same names the clean generation emits
+    // for the derived country (`NI-cargaX-master.xml`, `HN-cargaX-master.xml`
+    // …), from the very same `rules.output_prefix` source `bundle_names`
+    // uses. Only the destination folder differs (`limpia\` vs `merge\`).
+    let names = bundle_names(effective_rules(merged.country));
+    let master_name = names.master;
+    let sales_name = names.sales;
 
     // Optional artifact phase: the three merged documents and their six
     // input paths. The catalog contract is untouched either way. The phase
@@ -306,9 +307,9 @@ fn merge_with(
     let mut extra_inputs: Vec<String> = Vec::new();
 
     if let Some(artifacts) = merged.artifacts {
-        let list_name = format!("{prefix}-{fecha}-pricebook-list.xml");
-        let sale_name = format!("{prefix}-{fecha}-pricebook-sale.xml");
-        let inventory_name = format!("{prefix}-{fecha}-inventory.xml");
+        let list_name = names.pricebook_list;
+        let sale_name = names.pricebook_sale;
+        let inventory_name = names.inventory;
 
         for (name, root) in [
             (list_name.clone(), artifacts.list),
@@ -377,20 +378,19 @@ fn merge_with(
 }
 
 /// Runs the approve-all merge over the four supplied inputs and returns the
-/// bundle in memory: `<country>-<fecha>-master.xml`,
-/// `<country>-<fecha>-sales.xml`, the decision report, and the manifest,
-/// where `<country>` is derived from the inputs' `catalog-id`s (`NI` for NI
-/// inputs, `HN` for HN inputs; unknown ids are the `UNKNOWN_CATALOG` error).
-/// Nothing is written to disk.
+/// bundle in memory: the clean-style `<prefix>-master.xml` and
+/// `<prefix>-sales.xml` names for the derived country, the decision report,
+/// and the manifest, where the country is derived from the inputs'
+/// `catalog-id`s (`NI` for NI inputs, `HN` for HN inputs; unknown ids are the
+/// `UNKNOWN_CATALOG` error). Nothing is written to disk.
 pub fn merge_approve_all(
     reader: &dyn XmlReader,
     inputs: &MergeInputs,
-    fecha: &str,
     run_id: &str,
 ) -> Result<MergeBundle, MergeError> {
     let mut decide = |_: &ProposedChange| Decision::Approved;
     let mut journal = DecisionJournal::new(&mut decide);
-    merge_with(reader, inputs, fecha, run_id, &mut journal, None)
+    merge_with(reader, inputs, run_id, &mut journal, None)
 }
 
 /// The preview: every change the merge would apply, in application order,
@@ -400,14 +400,31 @@ pub fn merge_preview(
     reader: &dyn XmlReader,
     inputs: &MergeInputs,
 ) -> Result<Vec<ProposedChange>, MergeError> {
+    merge_preview_with_country(reader, inputs).map(|(changes, _)| changes)
+}
+
+/// The clean-style output prefix for the merge flow's derived country:
+/// the same `rules.output_prefix` source `bundle_names` names the written
+/// files with. The view pushes this for the Salida/Resumen preview lines.
+pub fn merge_output_prefix(country: Country) -> &'static str {
+    effective_rules(country).output_prefix
+}
+
+/// The preview plus the country derived from the inputs' `catalog-id`s, so
+/// the view can render the clean-style output names before applying.
+pub fn merge_preview_with_country(
+    reader: &dyn XmlReader,
+    inputs: &MergeInputs,
+) -> Result<(Vec<ProposedChange>, Country), MergeError> {
     let mut decide = |_: &ProposedChange| Decision::Approved;
     let mut journal = DecisionJournal::new(&mut decide);
-    run_merges(reader, inputs, &mut journal)?;
-    Ok(journal
+    let merged = run_merges(reader, inputs, &mut journal)?;
+    let changes = journal
         .into_entries()
         .into_iter()
         .map(|entry| entry.change)
-        .collect())
+        .collect();
+    Ok((changes, merged.country))
 }
 
 /// The manual merge: every change resolves through `review`, the bundle
@@ -416,7 +433,6 @@ pub fn merge_preview(
 pub fn merge_manual(
     reader: &dyn XmlReader,
     inputs: &MergeInputs,
-    fecha: &str,
     run_id: &str,
     review: &MergeReview,
 ) -> Result<MergeBundle, MergeError> {
@@ -428,12 +444,5 @@ pub fn merge_manual(
     }
     let mut decide = review.decider();
     let mut journal = DecisionJournal::new(&mut decide);
-    merge_with(
-        reader,
-        inputs,
-        fecha,
-        run_id,
-        &mut journal,
-        Some(review.record()),
-    )
+    merge_with(reader, inputs, run_id, &mut journal, Some(review.record()))
 }

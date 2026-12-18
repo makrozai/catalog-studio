@@ -3,9 +3,10 @@
 
 use catalog_application::merge_review::{Decision, EntityId, MergeReview, MergeSource};
 use catalog_application::{
-    ArtifactInputs, MergeInputs, XmlReader, merge_approve_all, merge_manual, merge_preview,
+    ArtifactInputs, MergeInputs, XmlReader, merge_approve_all, merge_manual, merge_output_prefix,
+    merge_preview, merge_preview_with_country,
 };
-use catalog_domain::{XmlDocument, XmlNode, to_xml_string};
+use catalog_domain::{Country, XmlDocument, XmlNode, to_xml_string};
 use catalog_infrastructure::{XmlFileReader, parse_xml};
 use std::path::{Path, PathBuf};
 
@@ -25,6 +26,22 @@ const BASE_SALES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../fixtures/ni/merge-baseline/backup_25-11-26_storefront_NI.xml"
 );
+const HN_CLEAN_MASTER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/current-generated/HN-cargaX-master.xml"
+);
+const HN_CLEAN_SALES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/current-generated/HN-cargaX-sales.xml"
+);
+const HN_BASE_MASTER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/merge-baseline/back_master_HN.xml"
+);
+const HN_BASE_SALES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fixtures/hn/merge-baseline/backup_storefront_HN.xml"
+);
 
 /// The four catalog fixture inputs (the pair that reproduces the approved
 /// merge baseline), without artifacts.
@@ -36,6 +53,31 @@ fn catalog_inputs() -> MergeInputs {
         baseline_sales: PathBuf::from(BASE_SALES),
         artifacts: None,
     }
+}
+
+/// The four HN catalog fixture inputs, without artifacts.
+fn hn_inputs() -> MergeInputs {
+    MergeInputs {
+        generated_master: PathBuf::from(HN_CLEAN_MASTER),
+        generated_sales: PathBuf::from(HN_CLEAN_SALES),
+        baseline_master: PathBuf::from(HN_BASE_MASTER),
+        baseline_sales: PathBuf::from(HN_BASE_SALES),
+        artifacts: None,
+    }
+}
+
+#[test]
+fn the_preview_derives_the_output_prefix_from_the_inputs_country() {
+    // R3-derived-prefix-coverage: the pushed Salida/Resumen prefix must be
+    // tied to the country the preview derives from its inputs, never a
+    // silent NI default. Real HN fixtures -> HN rules prefix; NI -> NI.
+    let (_, ni) = merge_preview_with_country(&XmlFileReader, &catalog_inputs()).unwrap();
+    assert_eq!(ni, Country::Ni);
+    assert_eq!(merge_output_prefix(ni), "NI-cargaX");
+
+    let (_, hn) = merge_preview_with_country(&XmlFileReader, &hn_inputs()).unwrap();
+    assert_eq!(hn, Country::Hn);
+    assert_eq!(merge_output_prefix(hn), "HN-cargaX");
 }
 
 /// A minimal `<pricebooks>` document with one amount per table.
@@ -145,12 +187,12 @@ fn manual_all_approved_reproduces_approve_all_byte_for_byte() {
     let mut inputs = catalog_inputs();
     inputs.artifacts = Some(artifact_inputs(&dir));
 
-    let reference = merge_approve_all(&XmlFileReader, &inputs, "2026-12-01", "run-1").unwrap();
+    let reference = merge_approve_all(&XmlFileReader, &inputs, "run-1").unwrap();
 
     let changes = merge_preview(&XmlFileReader, &inputs).unwrap();
     let mut review = MergeReview::new(changes);
     review.set_global(Decision::Approved);
-    let manual = merge_manual(&XmlFileReader, &inputs, "2026-12-01", "run-1", &review).unwrap();
+    let manual = merge_manual(&XmlFileReader, &inputs, "run-1", &review).unwrap();
 
     let _ = std::fs::remove_dir_all(&dir);
 
@@ -199,14 +241,7 @@ fn a_rejected_change_preserves_the_pre_merge_value_and_the_report_explains_it() 
     // guard above requires to be complete.
     review.set_global(Decision::Approved);
     review.set_attribute(&target.entity.key(), &target.attribute, Decision::Rejected);
-    let bundle = merge_manual(
-        &XmlFileReader,
-        &catalog_inputs(),
-        "2026-12-01",
-        "run-1",
-        &review,
-    )
-    .unwrap();
+    let bundle = merge_manual(&XmlFileReader, &catalog_inputs(), "run-1", &review).unwrap();
 
     // The output keeps the clean <images> for that product...
     let manual_tree = parse_xml(&bundle.files[0].1).unwrap();
@@ -235,33 +270,18 @@ fn merge_manual_refuses_unresolved_decisions_with_unresolved() {
     assert!(!changes.is_empty());
     // Everything pending: nothing may be written.
     let review = MergeReview::new(changes);
-    let error = merge_manual(
-        &XmlFileReader,
-        &catalog_inputs(),
-        "2026-12-01",
-        "run-1",
-        &review,
-    )
-    .unwrap_err();
+    let error = merge_manual(&XmlFileReader, &catalog_inputs(), "run-1", &review).unwrap_err();
     assert_eq!(error.code(), "UNRESOLVED");
 }
 
 #[test]
 fn the_decision_record_is_the_only_manual_report_difference() {
-    let reference =
-        merge_approve_all(&XmlFileReader, &catalog_inputs(), "2026-12-01", "run-1").unwrap();
+    let reference = merge_approve_all(&XmlFileReader, &catalog_inputs(), "run-1").unwrap();
 
     let changes = merge_preview(&XmlFileReader, &catalog_inputs()).unwrap();
     let mut review = MergeReview::new(changes);
     review.set_global(Decision::Approved);
-    let manual = merge_manual(
-        &XmlFileReader,
-        &catalog_inputs(),
-        "2026-12-01",
-        "run-1",
-        &review,
-    )
-    .unwrap();
+    let manual = merge_manual(&XmlFileReader, &catalog_inputs(), "run-1", &review).unwrap();
 
     // Approve-all has no record at all.
     let reference_value = serde_json::to_value(&reference.report).unwrap();
@@ -284,8 +304,8 @@ fn the_decision_record_is_the_only_manual_report_difference() {
 
     // ...inside the same two-file bundle: the record adds no output.
     assert_eq!(manual.files.len(), 2);
-    assert_eq!(manual.files[0].0, "NI-2026-12-01-master.xml");
-    assert_eq!(manual.files[1].0, "NI-2026-12-01-sales.xml");
+    assert_eq!(manual.files[0].0, "NI-cargaX-master.xml");
+    assert_eq!(manual.files[1].0, "NI-cargaX-sales.xml");
 }
 
 #[test]
@@ -355,8 +375,7 @@ fn merge_manual_reads_nothing_while_any_decision_is_pending() {
         reads: std::cell::Cell::new(0),
     };
     let review = MergeReview::new(changes);
-    let error =
-        merge_manual(&reader, &catalog_inputs(), "2026-12-01", "run-1", &review).unwrap_err();
+    let error = merge_manual(&reader, &catalog_inputs(), "run-1", &review).unwrap_err();
     assert_eq!(error.code(), "UNRESOLVED");
     assert_eq!(
         reader.reads.get(),
