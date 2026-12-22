@@ -1,0 +1,2288 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tutorial — Catalog Studio</title>
+    <link rel="icon" href="assets/brand-logo.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --background: #121016;
+        --surface: #1a1722;
+        --surface-high: #242030;
+        --border: #2e2a38;
+        --text: #fffaca;
+        --text-muted: #b5aec6;
+        --action: #eb99ff;
+        --accent: #b342e8;
+        --error: #ff7b82;
+        --warning: #ffc857;
+        --success: #7ee2a8;
+        --font-heading: "Outfit", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-body: "Work Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+        --radius: 16px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 1.55;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+      }
+
+      a {
+        color: var(--action);
+      }
+
+      .deck {
+        position: relative;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background:
+          radial-gradient(1100px 620px at 88% -10%, rgba(179, 66, 232, 0.16), transparent 62%),
+          radial-gradient(900px 560px at -8% 108%, rgba(235, 153, 255, 0.09), transparent 60%),
+          var(--background);
+      }
+
+      /* Progress bar at the very top */
+      .progress-track {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.06);
+        z-index: 20;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), var(--action));
+        border-radius: 0 3px 3px 0;
+        transition: width 0.45s var(--ease);
+        box-shadow: 0 0 14px rgba(235, 153, 255, 0.45);
+      }
+
+      /* Top bar */
+      .topbar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px clamp(16px, 3vw, 32px) 12px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(18, 16, 22, 0.72);
+        backdrop-filter: blur(8px);
+        z-index: 10;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand img {
+        width: 28px;
+        height: 28px;
+        flex: none;
+      }
+
+      .brand strong {
+        font-family: var(--font-heading);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+
+      .brand .tag {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--background);
+        background: var(--action);
+        border-radius: 999px;
+        padding: 2px 9px;
+        white-space: nowrap;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .section-chip {
+        font-size: 12px;
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 4px 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 34vw;
+      }
+
+      .counter {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .counter b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .index-jump {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 6px 13px;
+        font-size: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 0.2s, background 0.2s, transform 0.2s;
+      }
+
+      .index-jump:hover {
+        border-color: var(--action);
+        background: var(--surface-high);
+      }
+
+      .index-jump:focus-visible,
+      .nav-btn:focus-visible,
+      .dot:focus-visible,
+      .index-card:focus-visible,
+      .cta:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--action);
+        outline-offset: 3px;
+      }
+
+      /* Stage + slides */
+      .stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        touch-action: pan-y;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        display: none;
+        overflow-y: auto;
+        padding: clamp(20px, 3.4vw, 44px) clamp(18px, 3.6vw, 48px);
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+
+      .slide.active {
+        display: block;
+      }
+
+      .slide-inner {
+        max-width: 1160px;
+        margin: 0 auto;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: clamp(14px, 2vh, 22px);
+      }
+
+      /* Entrance animations (re-run when slide becomes active) */
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translate3d(0, 22px, 0);
+        }
+        to {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes slideLeft {
+        from {
+          opacity: 0;
+          transform: translate3d(30px, 0, 0);
+        }
+        to {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+      }
+
+      @keyframes zoomIn {
+        from {
+          opacity: 0;
+          transform: scale(0.94);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .slide.active .reveal {
+        animation: fadeUp 0.6s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 75ms);
+      }
+
+      .slide.active .reveal-left {
+        animation-name: slideLeft;
+      }
+
+      .slide.active .reveal-zoom {
+        animation-name: zoomIn;
+        animation-duration: 0.7s;
+      }
+
+      .slide.active .reveal-fade {
+        animation-name: fadeIn;
+      }
+
+      .slide-merge-overview .shot-frame img {
+        max-height: 30vh;
+      }
+
+      /* Common typography */
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--action);
+      }
+
+      .kicker::before {
+        content: "";
+        width: 22px;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, var(--accent), var(--action));
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: var(--font-heading);
+        margin: 0;
+        line-height: 1.12;
+        font-weight: 600;
+      }
+
+      h1 {
+        font-size: clamp(38px, 6vw, 68px);
+        letter-spacing: -0.02em;
+      }
+
+      h2 {
+        font-size: clamp(26px, 3.4vw, 40px);
+        letter-spacing: -0.015em;
+      }
+
+      h3 {
+        font-size: clamp(15px, 1.4vw, 18px);
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .lead {
+        color: var(--text-muted);
+        font-size: clamp(15px, 1.5vw, 19px);
+        max-width: 72ch;
+      }
+
+      .muted {
+        color: var(--text-muted);
+      }
+
+      .small {
+        font-size: 12.5px;
+      }
+
+      code,
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+      }
+
+      code {
+        background: var(--surface-high);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 1px 6px;
+        color: var(--action);
+        overflow-wrap: anywhere;
+      }
+
+      ul.clean {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      ul.clean li {
+        position: relative;
+        padding-left: 20px;
+        color: var(--text-muted);
+      }
+
+      ul.clean li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 0.62em;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--action);
+        opacity: 0.85;
+      }
+
+      ul.clean li strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Cover */
+      .cover {
+        align-items: flex-start;
+        gap: clamp(16px, 2.4vh, 26px);
+      }
+
+      .cover h1 span {
+        display: block;
+        background: linear-gradient(100deg, var(--text) 10%, var(--action) 65%, var(--accent));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .cover-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 7px 15px;
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+        box-shadow: 0 0 0 0 rgba(126, 226, 168, 0.55);
+        animation: pulse 2.4s ease-out infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(126, 226, 168, 0.5);
+        }
+        70% {
+          box-shadow: 0 0 0 9px rgba(126, 226, 168, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(126, 226, 168, 0);
+        }
+      }
+
+      .cover-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--action);
+        color: var(--background);
+        font-weight: 600;
+        padding: 11px 22px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.2s var(--ease), box-shadow 0.2s;
+        box-shadow: 0 8px 26px rgba(235, 153, 255, 0.22);
+      }
+
+      .cta:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(235, 153, 255, 0.32);
+      }
+
+      .cta.ghost {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+        box-shadow: none;
+      }
+
+      .cta.ghost:hover {
+        border-color: var(--action);
+        background: var(--surface);
+      }
+
+      .key-hints {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        color: var(--text-muted);
+        font-size: 12.5px;
+      }
+
+      kbd {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        background: var(--surface-high);
+        border: 1px solid var(--border);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        padding: 2px 6px;
+        color: var(--text);
+      }
+
+      /* Index */
+      .index-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 12px;
+      }
+
+      .index-card {
+        position: relative;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 16px 16px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        transition: transform 0.22s var(--ease), border-color 0.22s, background 0.22s;
+        overflow: hidden;
+      }
+
+      .index-card::after {
+        content: "→";
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        color: var(--text-muted);
+        font-size: 15px;
+        transition: transform 0.22s var(--ease), color 0.22s;
+      }
+
+      .index-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--action);
+        background: var(--surface-high);
+      }
+
+      .index-card:hover::after {
+        transform: translateX(3px);
+        color: var(--action);
+      }
+
+      .index-card .num {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--action);
+        letter-spacing: 0.08em;
+      }
+
+      .index-card h3 {
+        font-size: 17px;
+        padding-right: 22px;
+      }
+
+      .index-card p {
+        color: var(--text-muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .index-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+      }
+
+      /* Panels / objective-function-use cards */
+      .cards-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .cards-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .panel .label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--action);
+      }
+
+      .panel .label .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        flex: none;
+      }
+
+      .panel p,
+      .panel li {
+        font-size: 14px;
+      }
+
+      .panel.accent {
+        border-color: rgba(235, 153, 255, 0.35);
+        background: linear-gradient(160deg, rgba(179, 66, 232, 0.12), var(--surface) 62%);
+      }
+
+      .panel.warn {
+        border-color: rgba(255, 200, 87, 0.35);
+        background: linear-gradient(160deg, rgba(255, 200, 87, 0.09), var(--surface) 62%);
+      }
+
+      .panel.warn .label {
+        color: var(--warning);
+      }
+
+      .panel.ok {
+        border-color: rgba(126, 226, 168, 0.35);
+      }
+
+      .panel.ok .label {
+        color: var(--success);
+      }
+
+      /* Step list */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        counter-reset: step;
+      }
+
+      .step {
+        position: relative;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        padding: 16px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .step .step-n {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(235, 153, 255, 0.14);
+        color: var(--action);
+        border: 1px solid rgba(235, 153, 255, 0.3);
+      }
+
+      .step h3 {
+        font-size: 15px;
+      }
+
+      .step p {
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+
+      /* Screenshots */
+      .shots {
+        display: grid;
+        gap: 12px;
+      }
+
+      .shots.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .shot {
+        margin: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .shot-frame {
+        position: relative;
+        border-radius: 9px;
+        overflow: hidden;
+        background: #0c0a10;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .shot-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 46vh;
+        object-fit: contain;
+      }
+
+      .shot-frame.tall {
+        max-height: 420px;
+        overflow-y: auto;
+        align-items: flex-start;
+        justify-content: flex-start;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+
+      .shot-frame.tall img {
+        flex: none;
+        height: auto;
+        max-height: none;
+        object-fit: initial;
+      }
+
+      .shot figcaption {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 0 4px 4px;
+        font-size: 12.5px;
+        color: var(--text-muted);
+        line-height: 1.4;
+      }
+
+      .shot .paso {
+        flex: none;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--background);
+        background: var(--action);
+        border-radius: 6px;
+        padding: 2px 7px;
+        margin-top: 1px;
+      }
+
+      .shot-placeholder {
+        margin: 0;
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+        background: rgba(26, 23, 34, 0.55);
+        padding: 18px;
+        min-height: 116px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--text-muted);
+      }
+
+      .shot-placeholder .ph-icon {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--action);
+      }
+
+      .shot-placeholder .ph-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .shot-placeholder strong {
+        display: block;
+        color: var(--text);
+        font-family: var(--font-heading);
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+
+      .shot-placeholder span {
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+
+      .shot-placeholder .tag {
+        flex: none;
+        align-self: flex-start;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--warning);
+        border: 1px solid rgba(255, 200, 87, 0.35);
+        background: rgba(255, 200, 87, 0.08);
+        border-radius: 999px;
+        padding: 2px 8px;
+      }
+
+      /* Folder tree visual */
+      .tree {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .tree-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 13px 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .tree-card .folder {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--action);
+      }
+
+      .tree-card strong {
+        font-family: var(--font-heading);
+        font-size: 15px;
+      }
+
+      .tree-card p {
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      .path-box {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 13px 16px;
+        font-family: var(--font-mono);
+        font-size: clamp(12px, 1.4vw, 14px);
+        color: var(--text);
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .path-box .hl {
+        color: var(--action);
+      }
+
+      .path-box .dim {
+        color: var(--text-muted);
+      }
+
+      .file-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .chip {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 4px 9px;
+      }
+
+      .chip.opt {
+        color: var(--text-muted);
+        border-style: dashed;
+      }
+
+      /* Validator highlight */
+      .validator-card {
+        border: 1px solid rgba(235, 153, 255, 0.4);
+        background:
+          radial-gradient(500px 220px at 100% 0%, rgba(179, 66, 232, 0.2), transparent 70%),
+          var(--surface);
+        border-radius: 18px;
+        padding: 22px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .validator-card h3 {
+        font-size: 20px;
+        margin-bottom: 4px;
+      }
+
+      .validator-card p {
+        color: var(--text-muted);
+        font-size: 13.5px;
+        max-width: 60ch;
+      }
+
+      .link-big {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        border-radius: 999px;
+        background: var(--action);
+        color: var(--background);
+        font-weight: 600;
+        padding: 12px 22px;
+        white-space: nowrap;
+        transition: transform 0.2s var(--ease), box-shadow 0.2s;
+        box-shadow: 0 8px 26px rgba(235, 153, 255, 0.22);
+      }
+
+      .link-big:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(235, 153, 255, 0.32);
+      }
+
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      .flow-step {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        position: relative;
+      }
+
+      .flow-step .n {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--action);
+      }
+
+      .flow-step h3 {
+        font-size: 14.5px;
+      }
+
+      .flow-step p {
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      /* Bottom controls */
+      .controls {
+        flex: none;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+        padding: 10px clamp(16px, 3vw, 32px) 12px;
+        border-top: 1px solid var(--border);
+        background: rgba(18, 16, 22, 0.78);
+        backdrop-filter: blur(8px);
+        z-index: 10;
+      }
+
+      .nav-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s, opacity 0.2s, transform 0.2s var(--ease);
+      }
+
+      .nav-btn:hover:not(:disabled) {
+        border-color: var(--action);
+        background: var(--surface-high);
+        transform: translateY(-1px);
+      }
+
+      .nav-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .nav-btn.prev {
+        justify-self: start;
+      }
+
+      .nav-btn.next {
+        justify-self: end;
+        background: var(--action);
+        color: var(--background);
+        border-color: var(--action);
+        font-weight: 600;
+      }
+
+      .nav-btn.next:hover:not(:disabled) {
+        background: #f2b8ff;
+        border-color: #f2b8ff;
+      }
+
+      .dots {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: var(--border);
+        cursor: pointer;
+        transition: width 0.25s var(--ease), background 0.25s;
+      }
+
+      .dot:hover {
+        background: var(--text-muted);
+      }
+
+      .dot.active {
+        width: 20px;
+        background: var(--action);
+      }
+
+      @media (max-width: 900px) {
+        .cards-3,
+        .shots.two,
+        .tree {
+          grid-template-columns: 1fr;
+        }
+        .steps,
+        .flow {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .shot-frame img {
+          max-height: 34vh;
+        }
+        .section-chip {
+          display: none;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .brand strong {
+          font-size: 13px;
+        }
+        .brand .tag {
+          display: none;
+        }
+        .cards-2,
+        .steps,
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .controls {
+          padding: 8px 12px 10px;
+        }
+        .nav-btn {
+          padding: 8px 12px;
+          font-size: 12px;
+        }
+        .dots {
+          max-width: 150px;
+        }
+        .dot {
+          width: 6px;
+          height: 6px;
+        }
+        .dot.active {
+          width: 14px;
+        }
+        .index-jump {
+          padding: 5px 10px;
+        }
+      }
+
+      @media (max-height: 620px) {
+        .slide-inner {
+          justify-content: flex-start;
+        }
+        .shot-frame img {
+          max-height: 32vh;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .slide.active .reveal {
+          animation: none;
+        }
+        .pulse-dot {
+          animation: none;
+        }
+        .progress-fill,
+        .nav-btn,
+        .index-card,
+        .cta {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck" id="deck">
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/brand-logo.svg" alt="" />
+          <strong>Catalog Studio</strong>
+          <span class="tag">Tutorial</span>
+        </div>
+        <div class="topbar-right">
+          <span class="section-chip" id="section-chip">Portada</span>
+          <span class="counter" id="counter" aria-live="polite"><b>01</b> / 16</span>
+          <button class="index-jump" type="button" data-goto="1" title="Ir al índice">Índice</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-label="Presentación de tutorial">
+        <!-- 1 · Portada -->
+        <section class="slide active" data-title="Portada" aria-label="Portada">
+          <div class="slide-inner cover">
+            <span class="cover-badge reveal" style="--i: 0">
+              <span class="pulse-dot"></span>
+              Tutorial interactivo · 16 diapositivas
+            </span>
+            <h1 class="reveal" style="--i: 1">
+              Catalog Studio
+              <span>paso a paso</span>
+            </h1>
+            <p class="lead reveal" style="--i: 2">
+              Aprende a generar los XML de carga del catálogo desde cero, sin
+              conocimientos técnicos. Te mostramos cada pantalla real y qué hacer
+              en cada paso.
+            </p>
+            <div class="cover-actions reveal" style="--i: 3">
+              <button class="cta" type="button" data-goto="1">
+                Empezar por el índice
+                <span aria-hidden="true">→</span>
+              </button>
+              <button class="cta ghost" type="button" data-goto="2">
+                Ir directo a Generar
+              </button>
+            </div>
+            <div class="key-hints reveal" style="--i: 4">
+              <span><kbd>←</kbd> <kbd>→</kbd> para navegar</span>
+              <span>o usa los botones <strong>Anterior</strong> / <strong>Siguiente</strong></span>
+              <span>en pantalla táctil, desliza</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 · Índice -->
+        <section class="slide" data-title="Índice" aria-label="Índice de secciones">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Índice</span>
+              <h2>Todo lo que puede hacer la aplicación</h2>
+              <p class="lead">
+                Haz clic en cualquier tarjeta para ir directo a esa sección.
+                Cada una explica su objetivo, su función y cómo usarla.
+              </p>
+            </div>
+
+            <div class="index-grid">
+              <button class="index-card reveal" style="--i: 1" type="button" data-goto="2">
+                <span class="num">01 · SECCIÓN</span>
+                <h3>Generar (Generate)</h3>
+                <p>Crea desde cero los XML maestros y de ventas a partir de un Excel canónico.</p>
+              </button>
+              <button class="index-card reveal" style="--i: 2" type="button" data-goto="8">
+                <span class="num">02 · SECCIÓN</span>
+                <h3>Merge</h3>
+                <p>Fusiona el catálogo nuevo con lo que ya tienes en staging y revisa cada cambio.</p>
+              </button>
+              <button class="index-card reveal" style="--i: 3" type="button" data-goto="10">
+                <span class="num">03 · SECCIÓN</span>
+                <h3>Catalog</h3>
+                <p>Explora productos y categorías, revisa el detalle y el XML crudo.</p>
+              </button>
+              <button class="index-card reveal" style="--i: 4" type="button" data-goto="11">
+                <span class="num">04 · SECCIÓN</span>
+                <h3>Deletion</h3>
+                <p>Detecta lo que sobra en el storefront y genera la lista de eliminación.</p>
+              </button>
+              <button class="index-card reveal" style="--i: 5" type="button" data-goto="12">
+                <span class="num">05 · SECCIÓN</span>
+                <h3>Configuraciones</h3>
+                <p>Valores por país, archivo <code>country-config.json</code> y carpeta de salida.</p>
+              </button>
+              <button class="index-card reveal" style="--i: 6" type="button" data-goto="15">
+                <span class="num">06 · SECCIÓN</span>
+                <h3>Acerca de</h3>
+                <p>Versión de la app, actualizaciones y ayuda.</p>
+              </button>
+              <button class="index-card reveal" style="--i: 7" type="button" data-goto="14">
+                <span class="num">07 · EXTRA</span>
+                <h3>Validador de XLSX</h3>
+                <p>Revisa tu Excel en el navegador antes de generar los XML.</p>
+              </button>
+            </div>
+
+            <div class="index-foot reveal" style="--i: 8">
+              <span class="small muted">
+                ¿Solo quieres revisar un Excel rápido?
+              </span>
+              <a class="cta ghost" href="../" target="_blank" rel="noopener">
+                Abrir el Validador de XLSX ↗
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 · Generar overview -->
+        <section class="slide" data-title="Generar" aria-label="Generar: objetivo y función">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Sección 1 · Generar</span>
+              <h2>Generar catálogo</h2>
+              <p class="lead">
+                Es la sección principal: convierte un Excel con los datos del
+                catálogo en los archivos XML listos para subir a Business Manager.
+              </p>
+            </div>
+
+            <div class="cards-3">
+              <div class="panel accent reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Producir los XML limpios de <strong>master</strong> y
+                  <strong>sales</strong> para los países <strong>NI</strong>
+                  (Nicaragua) y <strong>HN</strong> (Honduras), con validación
+                  previa de errores.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función</span>
+                <ul class="clean">
+                  <li>Lee el <strong>XLSX canónico</strong> de 4 pestañas.</li>
+                  <li>Inspecciona estructura, columnas y celdas.</li>
+                  <li>Genera los XML y, si activas <strong>Incluir artefactos</strong>, también precios e inventario.</li>
+                </ul>
+              </div>
+              <div class="panel reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>Cómo usarlo</span>
+                <ul class="clean">
+                  <li>Elige país e imágenes.</li>
+                  <li>Selecciona el XLSX e inspecciona.</li>
+                  <li>Genera y revisa el resultado.</li>
+                  <li>Busca los archivos en la carpeta de salida.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="panel ok reveal" style="--i: 4">
+              <span class="label"><span class="dot"></span>Antes de empezar</span>
+              <p>
+                Configura primero tu <strong>Carpeta de salida</strong> en
+                <strong>Configuraciones</strong>. Si no la configuras, la app te
+                avisará con: “Configura la carpeta de salida en Configuraciones”.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 · Generar paso 1 -->
+        <section class="slide" data-title="Generar · Paso 1" aria-label="Generar paso 1: país e imágenes">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Generar · Paso 1 de 4</span>
+              <h2>Elige el país y el tipo de imágenes</h2>
+              <p class="lead">
+                Abre <strong>Generate</strong> en el menú lateral. Primero define
+                para qué país vas a generar.
+              </p>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 1">
+                <div class="shot-frame">
+                  <img src="assets/01-generate-inicial.png" alt="Pantalla inicial de Generate con el país NI seleccionado" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 1</span>
+                  <span>
+                    Vista inicial: país <strong>NI</strong> seleccionado y tipo de
+                    imágenes <strong>Internal</strong>. Abajo puedes agregar una
+                    caché de imágenes opcional.
+                  </span>
+                </figcaption>
+              </figure>
+
+              <figure class="shot reveal reveal-zoom" style="--i: 2">
+                <div class="shot-frame">
+                  <img src="assets/02-pais-hn-external.png" alt="País HN seleccionado con imágenes External" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 1</span>
+                  <span>
+                    Cambia a <strong>HN</strong> y elige <strong>External</strong> si
+                    tus imágenes se verifican por URL. En NI se usa
+                    <strong>Internal</strong>.
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <p class="small muted reveal" style="--i: 3">
+              Nota: “External” solo se habilita cuando configuras
+              <code>image_external_url</code> en Configuraciones. Si no está
+              configurado, la app usa Internal.
+            </p>
+          </div>
+        </section>
+
+        <!-- 5 · Generar paso 2 -->
+        <section class="slide" data-title="Generar · Paso 2" aria-label="Generar paso 2: elegir XLSX">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Generar · Paso 2 de 4</span>
+              <h2>Selecciona el archivo Excel</h2>
+              <p class="lead">
+                Haz clic en el botón <strong>Seleccionar XLSX</strong> y elige el
+                libro canónico con los datos de tu catálogo.
+              </p>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 1">
+                <div class="shot-frame">
+                  <img src="assets/03-selector-xlsx-dialogo.png" alt="Diálogo del sistema para elegir el archivo XLSX" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 2</span>
+                  <span>
+                    Se abre el diálogo de archivos. Busca tu <code>.xlsx</code> y
+                    selecciónalo.
+                  </span>
+                </figcaption>
+              </figure>
+
+              <figure class="shot reveal reveal-zoom" style="--i: 2">
+                <div class="shot-frame">
+                  <img src="assets/08-dialogo-xlsx-archivo-elegido.png" alt="Diálogo con el archivo XLSX elegido" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 2</span>
+                  <span>
+                    Confirma el archivo elegido. El nombre aparece debajo del botón
+                    para que revises que es el correcto.
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="panel reveal" style="--i: 3">
+              <span class="label"><span class="dot"></span>¿Qué archivo uso?</span>
+              <p>
+                El <strong>XLSX canónico</strong> debe tener las 4 pestañas
+                esperadas y las columnas del país. Si tienes dudas, revísalo
+                primero con el <a href="../" target="_blank" rel="noopener">Validador de XLSX</a>.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 · Generar paso 3 -->
+        <section class="slide" data-title="Generar · Paso 3" aria-label="Generar paso 3: inspeccionar">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Generar · Paso 3 de 4</span>
+              <h2>Inspecciona antes de generar</h2>
+              <p class="lead">
+                La inspección revisa la estructura del Excel y te muestra errores,
+                advertencias e información antes de crear archivos.
+              </p>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 1">
+                <div class="shot-frame">
+                  <img src="assets/04-xlsx-seleccionado.png" alt="Excel seleccionado listo para inspeccionar" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 3</span>
+                  <span>
+                    Con el archivo cargado, la app muestra el botón para
+                    <strong>Inspeccionar</strong>.
+                  </span>
+                </figcaption>
+              </figure>
+
+              <figure class="shot reveal reveal-zoom" style="--i: 2">
+                <div class="shot-frame">
+                  <img src="assets/05-validacion-ok.png" alt="Resultado de inspección lista con 0 errores" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 3</span>
+                  <span>
+                    Resultado esperado: <strong>“Inspección lista — 0 errores”</strong>.
+                    Si hay errores, corrige el Excel y vuelve a seleccionarlo.
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="cards-2">
+              <div class="panel ok reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>0 errores</span>
+                <p>Todo en orden: puedes pasar a generar con tranquilidad.</p>
+              </div>
+              <div class="panel warn reveal" style="--i: 4">
+                <span class="label"><span class="dot"></span>Con errores</span>
+                <p>
+                  Los errores bloquean la generación salvo que decidas continuar.
+                  Revisa cada hallazgo (pestaña, columna o fila) y corrige el archivo.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7 · Generar paso 4 -->
+        <section class="slide" data-title="Generar · Paso 4" aria-label="Generar paso 4: ejecutar y resultado">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Generar · Paso 4 de 4</span>
+              <h2>Genera y revisa el resultado</h2>
+              <p class="lead">
+                Activa <strong>Incluir artefactos</strong> si necesitas también
+                pricebooks, inventario y, en HN, <code>phonepricingmatrix</code>.
+                Luego pulsa generar.
+              </p>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 1">
+                <div class="shot-frame">
+                  <img src="assets/06-corrida-completada.png" alt="Modal Corrida completada con ruta, 7 archivos y 0 errores" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 4</span>
+                  <span>
+                    Aparece el modal <strong>“Corrida completada”</strong> con la
+                    ruta, la cantidad de archivos (7 con artefactos) y 0 errores.
+                  </span>
+                </figcaption>
+              </figure>
+
+              <figure class="shot reveal reveal-zoom" style="--i: 2">
+                <div class="shot-frame">
+                  <img src="assets/07-resumen-generacion.png" alt="Resumen de generación completada en la pantalla" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 4</span>
+                  <span>
+                    También verás el resumen <strong>“Generación completada”</strong>.
+                    Usa <strong>Abrir carpeta de salida</strong> para ver los XML.
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="file-chips reveal" style="--i: 3">
+              <span class="chip">NI-cargaX-master.xml</span>
+              <span class="chip">NI-cargaX-sales.xml</span>
+              <span class="chip opt">pricebook-list.xml</span>
+              <span class="chip opt">pricebook-sale.xml</span>
+              <span class="chip opt">inventory.xml</span>
+              <span class="chip opt">phonepricingmatrix (HN)</span>
+              <span class="chip">manifest.json</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8 · Dónde quedan los archivos -->
+        <section class="slide" data-title="Generar · Salida" aria-label="Dónde quedan los archivos">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Generar · Resultado</span>
+              <h2>¿Dónde quedan los archivos?</h2>
+              <p class="lead">
+                No tienes que elegir carpeta cada vez: la app escribe sola dentro
+                de la <strong>Carpeta de salida</strong> configurada.
+              </p>
+            </div>
+
+            <div class="path-box reveal reveal-left" style="--i: 1">
+              <span class="hl">&lt;ruta&gt;</span>\<span class="hl">&lt;YYYY-MM-DD&gt;</span>\<span class="hl">&lt;NI|HN&gt;</span>\<span class="hl">limpia</span>\
+            </div>
+
+            <div class="tree">
+              <div class="tree-card reveal" style="--i: 2">
+                <span class="folder">limpia\</span>
+                <strong>Generación limpia</strong>
+                <p>XML de master y sales, artefactos opcionales y <code>manifest.json</code>.</p>
+              </div>
+              <div class="tree-card reveal" style="--i: 3">
+                <span class="folder">merge\</span>
+                <strong>Merge con staging</strong>
+                <p>XML fusionados, artefactos, <code>merge-decision.json</code> y <code>manifest.json</code>.</p>
+              </div>
+              <div class="tree-card reveal" style="--i: 4">
+                <span class="folder">Ejemplo real</span>
+                <strong>demo-tutorial</strong>
+                <p><code>2026-12-21\HN\limpia\</code> con los 7 archivos de la corrida.</p>
+              </div>
+            </div>
+
+            <div class="panel accent reveal" style="--i: 5">
+              <span class="label"><span class="dot"></span>Recuerda</span>
+              <p>
+                Si la carpeta configurada ya no existe o nunca se configuró, la app
+                no escribe nada y te muestra el aviso en rojo
+                <strong>“Configura la carpeta de salida en Configuraciones”</strong>.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9 · Merge -->
+        <section class="slide slide-merge-overview" data-title="Merge" aria-label="Merge: objetivo, función y uso">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Sección 2 · Merge</span>
+              <h2>Merge con staging</h2>
+              <p class="lead">
+                Fusiona el catálogo recién generado con lo que ya tienes en
+                Business Manager (staging), revisando cada cambio antes de aplicarlo.
+              </p>
+            </div>
+
+            <div class="cards-3">
+              <div class="panel accent reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Completar el catálogo limpio con datos que el Excel no trae
+                  (como asignaciones o categorías de staging) sin pisar lo que sí
+                  viene del Excel.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función</span>
+                <p>
+                  Toma dos XML limpios (master y sales), dos XML de staging
+                  (backup) y, si lo activas, artefactos de precios e inventario.
+                  Muestra cada cambio y aplica solo lo que apruebas.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>Cómo usarlo</span>
+                <ul class="clean">
+                  <li>Elige los XML limpios y los de staging.</li>
+                  <li>Activa <strong>Incluir precios e inventario</strong> si aplica.</li>
+                  <li>Inspecciona, decide y aplica.</li>
+                </ul>
+              </div>
+            </div>
+
+            <figure class="shot reveal reveal-zoom" style="--i: 4">
+              <div class="shot-frame">
+                <img src="assets/09-merge-vista-inicial.png" alt="Vista inicial de Merge con el aviso en rojo para configurar la carpeta de salida" loading="lazy" />
+              </div>
+              <figcaption>
+                <span class="paso">Inicio</span>
+                <span>
+                  Vista inicial de <strong>Merge</strong>. El aviso en rojo
+                  <strong>“Configura la carpeta de salida en Configuraciones”</strong>
+                  es esperado la primera vez: ve a Configuraciones, elige tu carpeta
+                  de salida y vuelve a Merge.
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 10 · Merge flujo -->
+        <section class="slide" data-title="Merge · Flujo" aria-label="Merge: flujo paso a paso">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Merge · Flujo</span>
+              <h2>Cuatro pasos: preview, revisar, decidir, aplicar</h2>
+            </div>
+
+            <div class="flow">
+              <div class="flow-step reveal" style="--i: 1">
+                <span class="n">01</span>
+                <h3>Inspeccionar</h3>
+                <p>Genera la vista previa con todos los cambios y contadores pendientes, aprobados y rechazados.</p>
+              </div>
+              <div class="flow-step reveal" style="--i: 2">
+                <span class="n">02</span>
+                <h3>Revisar</h3>
+                <p>Filtra por estado y revisa cada entidad o atributo que cambiaría.</p>
+              </div>
+              <div class="flow-step reveal" style="--i: 3">
+                <span class="n">03</span>
+                <h3>Decidir</h3>
+                <p>Aprobar o rechazar de forma global, por entidad o por atributo, con ajustes puntuales.</p>
+              </div>
+              <div class="flow-step reveal" style="--i: 4">
+                <span class="n">04</span>
+                <h3>Aplicar</h3>
+                <p>Si queda alguna decisión pendiente, la app no deja aplicar. Cuando todo está resuelto, escribe el resultado.</p>
+              </div>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 5">
+                <div class="shot-placeholder">
+                  <span class="tag">Captura pendiente</span>
+                  <div class="ph-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/></svg>
+                  </div>
+                  <span>
+                    <strong>Vista previa de Merge</strong>
+                    Lista de cambios con contadores y filtros por estado.
+                  </span>
+                </div>
+              </figure>
+              <figure class="shot reveal reveal-zoom" style="--i: 6">
+                <div class="shot-placeholder">
+                  <span class="tag">Captura pendiente</span>
+                  <div class="ph-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12l4 4L19 6"/></svg>
+                  </div>
+                  <span>
+                    <strong>Revisión y aprobación</strong>
+                    Cambios aprobados, rechazados y el botón de aplicar habilitado.
+                  </span>
+                </div>
+              </figure>
+            </div>
+
+            <div class="panel reveal" style="--i: 7">
+              <span class="label"><span class="dot"></span>Resultado del Merge</span>
+              <p>
+                Los archivos quedan en <code>&lt;ruta&gt;\&lt;fecha&gt;\&lt;país&gt;\merge\</code>
+                con los XML importables, <code>merge-decision.json</code> (reporte de
+                decisiones) y <code>manifest.json</code>.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11 · Catalog -->
+        <section class="slide" data-title="Catalog" aria-label="Catalog: objetivo, función y uso">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Sección 3 · Catalog</span>
+              <h2>Catalog: explora tu catálogo</h2>
+              <p class="lead">
+                Una vista de consulta para encontrar productos, ver su detalle y
+                revisar el XML crudo sin abrir archivos por separado.
+              </p>
+            </div>
+
+            <div class="cards-3">
+              <div class="panel accent reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Verificar rápido qué contiene el catálogo antes o después de
+                  generar los XML.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función</span>
+                <ul class="clean">
+                  <li>Búsqueda de productos y categorías.</li>
+                  <li>Vista de detalle con sus datos.</li>
+                  <li>Vista de <strong>XML crudo</strong> del elemento elegido.</li>
+                </ul>
+              </div>
+              <div class="panel reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>Cómo usarlo</span>
+                <ul class="clean">
+                  <li>Abre <strong>Catalog</strong> en el menú lateral.</li>
+                  <li>Escribe un código o nombre en el buscador.</li>
+                  <li>Selecciona un resultado y cambia entre detalle y XML crudo.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 4">
+                <div class="shot-placeholder">
+                  <span class="tag">Captura pendiente</span>
+                  <div class="ph-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+                  </div>
+                  <span>
+                    <strong>Búsqueda y resultados</strong>
+                    Lista filtrada de productos y categorías.
+                  </span>
+                </div>
+              </figure>
+              <figure class="shot reveal reveal-zoom" style="--i: 5">
+                <div class="shot-placeholder">
+                  <span class="tag">Captura pendiente</span>
+                  <div class="ph-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4l-4 8 4 8M16 4l4 8-4 8M13 5l-2 14"/></svg>
+                  </div>
+                  <span>
+                    <strong>Detalle y XML crudo</strong>
+                    Ficha del elemento con sus etiquetas XML.
+                  </span>
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12 · Deletion -->
+        <section class="slide" data-title="Deletion" aria-label="Deletion: objetivo, función y uso">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Sección 4 · Deletion</span>
+              <h2>Deletion: eliminar lo que sobra</h2>
+              <p class="lead">
+                Compara un export viejo del storefront contra el sales vigente y
+                detecta qué categorías y asignaciones ya no deberían existir.
+              </p>
+            </div>
+
+            <div class="cards-2">
+              <div class="panel accent reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Preparar la limpieza de un storefront generando la lista de
+                  eliminación para un flujo de limpieza controlado.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función</span>
+                <ul class="clean">
+                  <li>Compara <strong>export viejo</strong> vs. <strong>sales actual</strong>.</li>
+                  <li>Muestra un <strong>preview</strong> con conteo de categorías y asignaciones.</li>
+                  <li>Respeta el guard de dependencias y el orden XSD.</li>
+                  <li>Nombre de salida: <code>…-sales-ELIMINAR.xml</code>.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="panel reveal" style="--i: 3">
+              <span class="label"><span class="dot"></span>Cómo usarlo</span>
+              <ul class="clean">
+                <li>Abre <strong>Deletion</strong> y elige el país.</li>
+                <li>Selecciona el export viejo del storefront y el sales vigente.</li>
+                <li>Ejecuta la inspección y revisa los conteos del preview.</li>
+                <li>
+                  En esta versión la vista muestra la <strong>vista previa</strong>
+                  (no escribe todavía el archivo): úsala para verificar antes de
+                  aplicar la limpieza.
+                </li>
+              </ul>
+            </div>
+
+            <figure class="shot reveal reveal-zoom" style="--i: 4">
+              <div class="shot-placeholder">
+                <span class="tag">Captura pendiente</span>
+                <div class="ph-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+                </div>
+                <span>
+                  <strong>Preview de Deletion</strong>
+                  Conteos de categorías y asignaciones más el nombre del archivo de salida.
+                </span>
+              </div>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 13 · Configuraciones -->
+        <section class="slide" data-title="Configuraciones" aria-label="Configuraciones: valores por país">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Sección 5 · Configuraciones</span>
+              <h2>Configuraciones: lo que la app necesita saber</h2>
+              <p class="lead">
+                Aquí se guardan los valores de cada país y la ruta donde se escriben
+                los resultados. Es la primera parada antes de generar o mergear.
+              </p>
+            </div>
+
+            <div class="cards-3">
+              <div class="panel accent reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Centralizar los datos que cambian por país (NI/HN) y la carpeta
+                  de salida, sin tocar archivos a mano.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función</span>
+                <ul class="clean">
+                  <li>Valores por país guardados en <code>country-config.json</code> y aplicados al próximo proyecto.</li>
+                  <li>Catálogos, precios, salida, inventario, imágenes y artefactos por país.</li>
+                  <li>Carpeta de salida con vista previa de la ruta.</li>
+                </ul>
+              </div>
+              <div class="panel reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>Cómo usarlo</span>
+                <ul class="clean">
+                  <li>Abre <strong>Configuraciones</strong>.</li>
+                  <li>Elige el país NI o HN y completa sus valores.</li>
+                  <li>Define la <strong>Carpeta de salida</strong> y guarda.</li>
+                  <li>Verifica que la ruta mostrada sea la correcta.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="shots two">
+              <figure class="shot reveal reveal-zoom" style="--i: 4">
+                <div class="shot-frame">
+                  <img src="assets/10-config-hn.png" alt="Configuraciones con país HN: moneda HNL, catálogos HN, payment_term y precios" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 1</span>
+                  <span>
+                    Elegís el país y ves sus valores. Con <strong>HN</strong>:
+                    moneda <code>HNL</code>, catálogos
+                    <code>HN_master_catalog</code> y <code>HN_catalog_storefront</code>,
+                    <code>payment_term</code> y precios (opción vacía en
+                    <code>fixed_option_price</code> = usar <code>OFFER_PRICE</code> de
+                    la hoja; <code>prln_price</code> 10.00).
+                  </span>
+                </figcaption>
+              </figure>
+              <figure class="shot reveal reveal-zoom" style="--i: 5">
+                <div class="shot-frame">
+                  <img src="assets/12-config-ni.png" alt="Configuraciones con país NI: moneda NIO, NI_master_catalog y precios" loading="lazy" />
+                </div>
+                <figcaption>
+                  <span class="paso">Paso 1</span>
+                  <span>
+                    Cambia el selector a <strong>NI</strong> y los campos se
+                    actualizan: moneda <code>NIO</code>,
+                    <code>NI_master_catalog</code>,
+                    <code>fixed_option_price</code> 666.00 y
+                    <code>prln_price</code> 60.00.
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <p class="small muted reveal" style="--i: 6">
+              Los valores por país se guardan en <code>country-config.json</code> y se
+              aplican al próximo proyecto que generes o mergees. No hace falta
+              editarlo a mano salvo que sepas exactamente lo que haces.
+            </p>
+
+            <figure class="shot reveal reveal-zoom" style="--i: 7">
+              <div class="shot-frame tall" tabindex="0">
+                <img src="assets/11-config-completa.png" alt="Página completa de Configuraciones en HN: Catálogos, Precios, Salida, Inventario, Imágenes y Artefactos" loading="lazy" />
+              </div>
+              <figcaption>
+                <span class="paso">Recorrido completo</span>
+                <span>
+                  Página completa de Configuraciones en HN (desplázate dentro del
+                  marco): <strong>Catálogos → Precios → Salida</strong>
+                  (<code>HN-cargaX</code>, <code>HNL_list_price</code> /
+                  <code>HNL_sale_price</code> + sufijo) <strong>→ Inventario</strong>
+                  (<code>HN_ecomm_inventory</code>, asignación <code>1000</code>,
+                  toggles) <strong>→ Imágenes</strong> (<code>image_base_path</code>,
+                  <code>image_external_url</code> <code>claro.com.hn</code>,
+                  <code>image_check_url</code>) <strong>→ Artefactos</strong>
+                  (<code>phone_pricing</code> / <code>phonepricingmatrix</code>). Las
+                  secciones <strong>Actualización</strong> y <strong>Carpeta de salida</strong>
+                  no aparecen en esta captura; la Carpeta de salida se explica en la
+                  diapositiva siguiente.
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 14 · Configuraciones: carpeta de salida -->
+        <section class="slide" data-title="Configuraciones · Salida" aria-label="Configuraciones: carpeta de salida y conflicto del mismo día">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Configuraciones · Carpeta de salida</span>
+              <h2>Dónde se escriben los resultados</h2>
+              <p class="lead">
+                En <strong>Configuraciones</strong>, la sección
+                <strong>Carpeta de salida</strong> muestra la ruta configurada y los
+                botones <strong>Elegir carpeta</strong> / <strong>Quitar</strong>, más
+                el botón <strong>Guardar</strong>. La ruta que elijas se combina
+                siempre con la fecha, el país y el modo; la app crea las carpetas
+                necesarias automáticamente.
+              </p>
+            </div>
+
+            <div class="path-box reveal reveal-left" style="--i: 1">
+              <span class="hl">&lt;ruta&gt;</span>\<span class="hl">&lt;YYYY-MM-DD&gt;</span>\<span class="hl">&lt;NI|HN&gt;</span>\<span class="hl">&lt;limpia|merge&gt;</span>\
+            </div>
+
+            <div class="tree">
+              <div class="tree-card reveal" style="--i: 2">
+                <span class="folder">&lt;ruta&gt;</span>
+                <strong>Tu carpeta base</strong>
+                <p>La que eliges en Configuraciones. Debe existir (la app no la crea desde cero).</p>
+              </div>
+              <div class="tree-card reveal" style="--i: 3">
+                <span class="folder">&lt;fecha&gt;\&lt;país&gt;\</span>
+                <strong>Día y país</strong>
+                <p>Ejemplo: <code>2026-12-21\HN\</code>. Ordena las corridas por fecha.</p>
+              </div>
+              <div class="tree-card reveal" style="--i: 4">
+                <span class="folder">&lt;modo&gt;\</span>
+                <strong>limpia o merge</strong>
+                <p><code>limpia\</code> para Generate y <code>merge\</code> para Merge.</p>
+              </div>
+            </div>
+
+            <div class="panel accent reveal" style="--i: 5">
+              <span class="label"><span class="dot"></span>En la pantalla</span>
+              <p>
+                La sección <strong>Carpeta de salida</strong> muestra la ruta
+                configurada junto a los botones <strong>Elegir carpeta</strong> y
+                <strong>Quitar</strong>; después pulsa <strong>Guardar</strong> para
+                aplicar el cambio. Esa misma ruta es la que aparece en la corrida de
+                Generate (diapositiva 7, <code>06-corrida-completada.png</code>).
+              </p>
+            </div>
+
+            <div class="cards-2">
+              <div class="panel warn reveal" style="--i: 6">
+                <span class="label"><span class="dot"></span>Conflicto del mismo día</span>
+                <p>
+                  Si ya existe una corrida para esa fecha, país y modo, la app
+                  pregunta antes de escribir:
+                </p>
+                <ul class="clean">
+                  <li><strong>Reemplazar:</strong> reescribe la carpeta de ese día.</li>
+                  <li><strong>Generar nuevo:</strong> usa la primera fecha libre (<code>fecha_1</code>, <code>fecha_2</code>, …).</li>
+                  <li><strong>Cancelar:</strong> no escribe nada.</li>
+                </ul>
+              </div>
+              <div class="panel reveal" style="--i: 7">
+                <span class="label"><span class="dot"></span>Sin carpeta configurada</span>
+                <p>
+                  Generar y Merge se detienen y muestran
+                  <strong>“Configura la carpeta de salida en Configuraciones”</strong>.
+                  No se pierde nada: solo configura la ruta y vuelve a intentar.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 15 · Validador -->
+        <section class="slide" data-title="Validador de XLSX" aria-label="Validador de XLSX">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Extra · Validador de XLSX</span>
+              <h2>Valida tu Excel antes de generar</h2>
+              <p class="lead">
+                El validador vive en la misma página del proyecto y funciona en el
+                navegador: eliges el país, subes tu XLSX y ves los hallazgos al
+                instante. No necesitas abrir la app de escritorio.
+              </p>
+            </div>
+
+            <div class="cards-3">
+              <div class="panel accent reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Detecta problemas de formato en el Excel antes de gastar una
+                  corrida de generación.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función · qué revisa</span>
+                <ul class="clean">
+                  <li>Pestañas y columnas canónicas.</li>
+                  <li>Filas de cabecera y hojas vacías.</li>
+                  <li>Celdas en blanco (identidad = error).</li>
+                  <li>Moneda por país, códigos duplicados, categorías inexistentes, precios huérfanos y padres rotos.</li>
+                </ul>
+              </div>
+              <div class="panel reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>Cómo usarlo</span>
+                <ul class="clean">
+                  <li>Elige <strong>NI</strong> o <strong>HN</strong>.</li>
+                  <li>Selecciona tu archivo <code>.xlsx</code>.</li>
+                  <li>Lee el reporte: rojo = error, ámbar = advertencia.</li>
+                  <li>Corrige el Excel y vuelve a subirlo.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="validator-card reveal reveal-zoom" style="--i: 4">
+              <div>
+                <h3>Validador de XLSX</h3>
+                <p>
+                  Misma lógica que la app: estructura, columnas y controles
+                  cruzados, directo en tu navegador.
+                </p>
+              </div>
+              <a class="link-big" href="../" target="_blank" rel="noopener">
+                Abrir el Validador
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 16 · Acerca de y cierre -->
+        <section class="slide" data-title="Acerca de y cierre" aria-label="Acerca de, ayuda y cierre">
+          <div class="slide-inner">
+            <div class="reveal" style="--i: 0">
+              <span class="kicker">Sección 6 · Acerca de</span>
+              <h2>Acerca de Catalog Studio</h2>
+              <p class="lead">
+                Catalog Studio es una aplicación de escritorio para Windows y Linux
+                que genera los XML de carga de catálogos SFCC/Demandware para los
+                flujos NI y HN, con validación y resultados reproducibles.
+              </p>
+            </div>
+
+            <div class="cards-3">
+              <div class="panel reveal" style="--i: 1">
+                <span class="label"><span class="dot"></span>Objetivo</span>
+                <p>
+                  Reemplazar el flujo manual por una herramienta guiada: inspecciona,
+                  genera, hace merge y muestra los hallazgos de forma clara.
+                </p>
+              </div>
+              <div class="panel reveal" style="--i: 2">
+                <span class="label"><span class="dot"></span>Función</span>
+                <ul class="clean">
+                  <li>Muestra la versión instalada de la app.</li>
+                  <li>Revisa si hay una actualización disponible.</li>
+                  <li>Reúne información del proyecto y enlaces de ayuda.</li>
+                </ul>
+              </div>
+              <div class="panel reveal" style="--i: 3">
+                <span class="label"><span class="dot"></span>Cómo usarlo</span>
+                <p>
+                  Abre <strong>Acerca de</strong> desde el menú lateral para ver la
+                  versión instalada y buscar actualizaciones cuando quieras.
+                </p>
+              </div>
+            </div>
+
+            <div class="validator-card reveal reveal-zoom" style="--i: 4">
+              <div>
+                <h3>¡Listo para generar tus XML!</h3>
+                <p>
+                  Recuerda el orden: <strong>Configuraciones</strong> → carpeta de
+                  salida → <strong>Generate</strong> → elige país, XLSX, inspecciona y
+                  genera. Si dudas del Excel, pásalo por el validador.
+                </p>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px">
+                <button class="cta ghost" type="button" data-goto="1">Volver al índice</button>
+                <a class="link-big" href="../" target="_blank" rel="noopener">
+                  Validador
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+
+            <p class="small muted reveal" style="--i: 5">
+              Ayuda adicional: README del proyecto y guías de operaciones NI / HN.
+              Tutorial de Catalog Studio · publicado junto al validador en GitHub Pages.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <button class="nav-btn prev" id="prev-btn" type="button" aria-label="Diapositiva anterior">
+          <span aria-hidden="true">←</span> Anterior
+        </button>
+        <div class="dots" id="dots" role="tablist" aria-label="Ir a diapositiva"></div>
+        <button class="nav-btn next" id="next-btn" type="button" aria-label="Siguiente diapositiva">
+          Siguiente <span aria-hidden="true">→</span>
+        </button>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+        var total = slides.length;
+        var current = 0;
+        var dotsWrap = document.getElementById("dots");
+        var prevBtn = document.getElementById("prev-btn");
+        var nextBtn = document.getElementById("next-btn");
+        var counter = document.getElementById("counter");
+        var progressFill = document.getElementById("progress-fill");
+        var sectionChip = document.getElementById("section-chip");
+        var stage = document.getElementById("stage");
+
+        function pad2(n) {
+          return n < 10 ? "0" + n : "" + n;
+        }
+
+        // Build progress dots
+        var dots = slides.map(function (slide, i) {
+          var dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "dot";
+          dot.setAttribute("role", "tab");
+          dot.setAttribute("aria-label", "Diapositiva " + (i + 1) + ": " + (slide.dataset.title || ""));
+          dot.title = (i + 1) + ". " + (slide.dataset.title || "");
+          dot.addEventListener("click", function () {
+            goTo(i);
+          });
+          dotsWrap.appendChild(dot);
+          return dot;
+        });
+
+        function goTo(index, opts) {
+          opts = opts || {};
+          var next = Math.max(0, Math.min(total - 1, index));
+          if (next === current && !opts.force) {
+            return;
+          }
+          slides[current].classList.remove("active");
+          slides[current].setAttribute("aria-hidden", "true");
+          dots[current].classList.remove("active");
+          dots[current].setAttribute("aria-selected", "false");
+
+          current = next;
+
+          // Reset scroll position of the new slide
+          slides[current].scrollTop = 0;
+          slides[current].classList.add("active");
+          slides[current].setAttribute("aria-hidden", "false");
+          dots[current].classList.add("active");
+          dots[current].setAttribute("aria-selected", "true");
+
+          counter.innerHTML = "<b>" + pad2(current + 1) + "</b> / " + total;
+          progressFill.style.width = ((current + 1) / total) * 100 + "%";
+          sectionChip.textContent = slides[current].dataset.title || "";
+
+          prevBtn.disabled = current === 0;
+          nextBtn.disabled = current === total - 1;
+
+          try {
+            history.replaceState(null, "", "#s" + (current + 1));
+          } catch (err) {
+            /* file:// or sandboxed contexts may block history updates */
+          }
+        }
+
+        function next() {
+          if (current < total - 1) goTo(current + 1);
+        }
+
+        function prev() {
+          if (current > 0) goTo(current - 1);
+        }
+
+        prevBtn.addEventListener("click", prev);
+        nextBtn.addEventListener("click", next);
+
+        // Buttons / cards with data-goto
+        document.querySelectorAll("[data-goto]").forEach(function (el) {
+          el.addEventListener("click", function () {
+            var target = parseInt(el.getAttribute("data-goto"), 10);
+            if (!isNaN(target)) goTo(target);
+          });
+        });
+
+        // Keyboard navigation
+        document.addEventListener("keydown", function (e) {
+          if (e.defaultPrevented) return;
+          if (e.altKey || e.ctrlKey || e.metaKey) return;
+          var tag = (e.target && e.target.tagName) || "";
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+          var k = e.key;
+          if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown") {
+            e.preventDefault();
+            next();
+          } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") {
+            e.preventDefault();
+            prev();
+          } else if (k === "Home") {
+            e.preventDefault();
+            goTo(0);
+          } else if (k === "End") {
+            e.preventDefault();
+            goTo(total - 1);
+          } else if (k === " " || k === "Spacebar") {
+            // Let focused buttons/links handle Space natively (avoid double advance)
+            if (tag === "BUTTON" || tag === "A") return;
+            e.preventDefault();
+            if (e.shiftKey) prev();
+            else next();
+          }
+        });
+
+        // Touch / pointer swipe support
+        var startX = null;
+        var startY = null;
+        var pointerId = null;
+
+        stage.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse") return;
+          if (e.target.closest("a, button, input, textarea, select")) return;
+          pointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+        });
+
+        stage.addEventListener("pointerup", function (e) {
+          if (pointerId !== e.pointerId || startX === null) return;
+          var dx = e.clientX - startX;
+          var dy = e.clientY - startY;
+          startX = null;
+          startY = null;
+          pointerId = null;
+          if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
+          if (dx < 0) next();
+          else prev();
+        });
+
+        stage.addEventListener("pointercancel", function () {
+          startX = null;
+          startY = null;
+          pointerId = null;
+        });
+
+        // Initial slide from hash (#s3) if present
+        var initial = 0;
+        var match = /^#s(\d+)$/.exec(location.hash || "");
+        if (match) {
+          var parsed = parseInt(match[1], 10) - 1;
+          if (!isNaN(parsed)) initial = Math.max(0, Math.min(total - 1, parsed));
+        }
+        // Force initial render even if index is 0
+        slides[0].classList.remove("active");
+        goTo(initial, { force: true });
+      })();
+    </script>
+  </body>
+</html>

@@ -79,6 +79,60 @@
         margin: 0 0 28px;
       }
 
+      /* ---- hero banner linking to the tutorial deck (/tutorial/) ---- */
+      .tutorial-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text);
+        text-decoration: none;
+        transition: transform 160ms ease, border-color 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .tutorial-banner:hover {
+        transform: translateY(-2px);
+        border-color: var(--action);
+        box-shadow: 0 6px 16px rgb(0 0 0 / 35%);
+      }
+
+      .tutorial-banner:focus-visible {
+        outline: 2px solid var(--action);
+        outline-offset: 2px;
+      }
+
+      .tutorial-banner .tutorial-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .tutorial-banner .tutorial-title {
+        font-family: "Outfit", sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .tutorial-banner .tutorial-sub {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .tutorial-banner .tutorial-arrow {
+        font-family: "Outfit", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--action);
+        white-space: nowrap;
+      }
+
       .card {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -467,6 +521,12 @@
         .chip {
           transition: none;
         }
+        .tutorial-banner {
+          transition: none;
+        }
+        .tutorial-banner:hover {
+          transform: none;
+        }
       }
 
       .status p {
@@ -536,6 +596,17 @@
           <p class="subtitle">Catalog Studio — verifica el formato canónico antes de generarlo</p>
         </div>
       </header>
+
+      <a class="tutorial-banner" href="tutorial/">
+        <span class="tutorial-text">
+          <span class="tutorial-title">Nuevo: ver el tutorial de la app paso a paso →</span>
+          <span class="tutorial-sub">
+            Slides con capturas reales de cada sección: Generate, Merge, Catalog,
+            Deletion, Configuraciones y este validador.
+          </span>
+        </span>
+        <span class="tutorial-arrow">Abrir el tutorial</span>
+      </a>
 
       <section class="card">
         <h2>País</h2>
